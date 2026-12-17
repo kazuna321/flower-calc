@@ -70,7 +70,7 @@
     </header>
 
     <!-- Main Layout -->
-    <div class="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-[390px_1fr] gap-6 items-start">
       <!-- Left Control Panel -->
       <aside class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
         <!-- Flower Species Selector -->
@@ -97,43 +97,51 @@
           </select>
         </div>
 
-        <!-- Flower Counts -->
+        <!-- Global Flower Counts -->
         <div>
-          <div class="flex items-center justify-between mb-2">
-            <h2 class="text-sm font-semibold text-slate-700">現有花朵數量上限</h2>
+          <div class="flex items-center justify-between mb-1.5">
+            <h2 class="text-sm font-semibold text-slate-700">現有花朵總庫存（多田共用）</h2>
             <span id="totalFlowersHint" class="text-xs text-slate-400">共 0 朵</span>
           </div>
-          <p class="text-[11px] text-slate-400 mb-2">勾選「必用完」可強制將該色花朵全部擺上花田。</p>
+          <p class="text-[11px] text-slate-400 mb-2">勾選「必用完」可強制將該色花朵全部分配到田地中。</p>
           <div id="flowerInputs" class="grid grid-cols-2 gap-2.5"></div>
         </div>
 
-        <!-- Grid Size & Border Toggle -->
-        <div class="border-t border-slate-100 pt-4 space-y-3">
-          <h2 class="text-sm font-semibold text-slate-700">方陣尺寸設定</h2>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="rowsInput" class="block text-xs text-slate-500 mb-1">列數（高）</label>
-              <input id="rowsInput" type="number" min="3" max="20" value="9" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-            </div>
-            <div>
-              <label for="colsInput" class="block text-xs text-slate-500 mb-1">行數（寬）</label>
-              <input id="colsInput" type="number" min="3" max="20" value="9" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-            </div>
+        <!-- Allocation Mode -->
+        <div class="border-t border-slate-100 pt-4 space-y-2">
+          <h2 class="text-sm font-semibold text-slate-700">多田分配方式</h2>
+          <div class="grid grid-cols-1 gap-2">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer hover:border-emerald-300 transition">
+              <input type="radio" name="allocMode" value="sequential" checked class="mt-0.5 accent-emerald-600" />
+              <div>
+                <div class="text-xs font-bold text-slate-800">優先滿足第一塊田</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">先把花朵集中給「田地 1」算到最好，剩下的花再留給後面的田地。</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer hover:border-emerald-300 transition">
+              <input type="radio" name="allocMode" value="balanced" class="mt-0.5 accent-emerald-600" />
+              <div>
+                <div class="text-xs font-bold text-slate-800">多田平衡分配</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">所有田地同時計算，自動把花朵調度到最適合的那塊田，追求整體總產量最高。</div>
+              </div>
+            </label>
           </div>
-          <label class="flex items-center justify-between cursor-pointer pt-1">
+          <label class="flex items-center justify-between cursor-pointer pt-2">
             <span class="text-xs text-slate-600">顯示外圍可長花空地邊框（X）</span>
             <input id="showBorderToggle" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
           </label>
         </div>
 
-        <!-- Goals & Priority -->
-        <div class="border-t border-slate-100 pt-4">
-          <div class="flex items-center justify-between mb-1.5">
-            <h2 class="text-sm font-semibold text-slate-700">本次計算主目標（可多選）</h2>
-            <button id="clearGoalsBtn" type="button" class="text-[11px] font-medium text-slate-400 hover:text-rose-500 transition">全取消</button>
+        <!-- Fields Config -->
+        <div class="border-t border-slate-100 pt-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-700">田地設定（可多塊）</h2>
+            <button id="addFieldBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
+              + 新增田地
+            </button>
           </div>
-          <p class="text-[11px] text-slate-400 mb-2">依勾選順序自動編號，或按住左側 <span class="font-bold text-slate-500">⋮⋮</span> 拖曳排序。</p>
-          <div id="goalsList" class="space-y-2"></div>
+          <p class="text-[11px] text-slate-400">每塊田可獨立設定尺寸與主目標；依勾選順序編號，或按住 <span class="font-bold text-slate-500">⋮⋮</span> 拖曳排序。</p>
+          <div id="fieldsContainer" class="space-y-3"></div>
         </div>
 
         <!-- Search Params -->
@@ -142,11 +150,11 @@
           <div class="grid grid-cols-2 gap-3 mt-3">
             <div>
               <label for="restartsInput" class="block text-xs text-slate-500 mb-1">重啟次數（種子數）</label>
-              <input id="restartsInput" type="number" min="1" max="50" value="8" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm" />
+              <input id="restartsInput" type="number" min="1" max="50" value="6" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm" />
             </div>
             <div>
               <label for="itersInput" class="block text-xs text-slate-500 mb-1">單次迭代次數</label>
-              <input id="itersInput" type="number" min="10000" max="2000000" step="10000" value="150000" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm" />
+              <input id="itersInput" type="number" min="10000" max="2000000" step="10000" value="120000" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm" />
             </div>
           </div>
         </details>
@@ -175,28 +183,20 @@
 
       <!-- Right Results Area -->
       <main class="space-y-6">
-        <!-- Grid Visualization Card -->
+        <!-- Global Summary Card -->
         <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 class="text-base font-bold text-slate-800">最佳花田佈局</h2>
-            <div id="gridLegend" class="flex flex-wrap gap-2 text-xs"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-bold text-slate-800">總庫存使用與驗證總覽</h2>
+            <span id="verifyBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">尚未計算</span>
           </div>
-          <div class="overflow-x-auto pb-2">
-            <div id="gridContainer" class="inline-grid gap-1 mx-auto min-w-fit p-2 bg-slate-50 rounded-xl border border-slate-200"></div>
-          </div>
-          <div id="cellHoverInfo" class="mt-3 text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
-            提示：將滑鼠移至或點擊花田中的任一格子，可查看該格周圍空地數與目標鄰居判定貢獻。
+          <div id="gridLegend" class="flex flex-wrap gap-2 text-xs mb-3"></div>
+          <div id="globalStats" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
+            <div class="text-slate-400 col-span-full">請點擊左側「開始搜索最佳佈局」以進行計算。</div>
           </div>
         </section>
 
-        <!-- Metrics & Verification Card -->
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-base font-bold text-slate-800">雜交判定統計與獨立驗證</h2>
-            <span id="verifyBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">尚未計算</span>
-          </div>
-          <div id="statsCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-        </section>
+        <!-- Per-Field Results Container -->
+        <div id="fieldResultsContainer" class="space-y-6"></div>
 
         <!-- Plain Text Report Card -->
         <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
@@ -206,7 +206,7 @@
               一鍵複製報告
             </button>
           </div>
-          <textarea id="reportText" readonly rows="14" class="w-full font-mono text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700 focus:outline-none"></textarea>
+          <textarea id="reportText" readonly rows="16" class="w-full font-mono text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700 focus:outline-none"></textarea>
         </section>
       </main>
     </div>
@@ -220,11 +220,11 @@
       iceflower: {
         name: "冰凌花",
         flowers: {
-          white: { short: "白", name: "白冰凌花", bg: "#f8fafc", border: "#cbd5e1", text: "#334155", def: 30 },
-          orange: { short: "橙", name: "橙冰凌花", bg: "#ffedd5", border: "#fdba74", text: "#9a3412", def: 12 },
-          creamy: { short: "奶黃", name: "奶黃冰凌花", bg: "#fef9c3", border: "#fde047", text: "#854d0e", def: 10 },
-          lightblue: { short: "淺藍", name: "淺藍冰凌花", bg: "#dbeafe", border: "#93c5fd", text: "#1e40af", def: 8 },
-          red: { short: "紅", name: "紅冰凌花", bg: "#fee2e2", border: "#fca5a5", text: "#991b1b", def: 5 }
+          white: { short: "白", name: "白冰凌花", bg: "#f8fafc", border: "#cbd5e1", text: "#334155", def: 45 },
+          orange: { short: "橙", name: "橙冰凌花", bg: "#ffedd5", border: "#fdba74", text: "#9a3412", def: 15 },
+          creamy: { short: "奶黃", name: "奶黃冰凌花", bg: "#fef9c3", border: "#fde047", text: "#854d0e", def: 12 },
+          lightblue: { short: "淺藍", name: "淺藍冰凌花", bg: "#dbeafe", border: "#93c5fd", text: "#1e40af", def: 10 },
+          red: { short: "紅", name: "紅冰凌花", bg: "#fee2e2", border: "#fca5a5", text: "#991b1b", def: 8 }
         },
         rules: [
           { id: "r1", a: "white", b: "lightblue", out: "寒霜冰凌花", enabled: true },
@@ -424,7 +424,8 @@
 
     // UI State
     let currentSpeciesKey = "iceflower";
-    let currentRules = [];
+    let fields = [];
+    let fieldSeq = 1;
     let lastResult = null;
     let worker = null;
 
@@ -432,11 +433,9 @@
     const speciesSelect = document.getElementById("speciesSelect");
     const flowerInputs = document.getElementById("flowerInputs");
     const totalFlowersHint = document.getElementById("totalFlowersHint");
-    const rowsInput = document.getElementById("rowsInput");
-    const colsInput = document.getElementById("colsInput");
     const showBorderToggle = document.getElementById("showBorderToggle");
-    const goalsList = document.getElementById("goalsList");
-    const clearGoalsBtn = document.getElementById("clearGoalsBtn");
+    const addFieldBtn = document.getElementById("addFieldBtn");
+    const fieldsContainer = document.getElementById("fieldsContainer");
     const restartsInput = document.getElementById("restartsInput");
     const itersInput = document.getElementById("itersInput");
     const startBtn = document.getElementById("startBtn");
@@ -446,22 +445,47 @@
     const progressPct = document.getElementById("progressPct");
     const progressBar = document.getElementById("progressBar");
     const statusBadge = document.getElementById("statusBadge");
-    const gridContainer = document.getElementById("gridContainer");
     const gridLegend = document.getElementById("gridLegend");
-    const cellHoverInfo = document.getElementById("cellHoverInfo");
-    const statsCards = document.getElementById("statsCards");
+    const globalStats = document.getElementById("globalStats");
     const verifyBadge = document.getElementById("verifyBadge");
+    const fieldResultsContainer = document.getElementById("fieldResultsContainer");
     const reportText = document.getElementById("reportText");
     const copyBtn = document.getElementById("copyBtn");
+
+    function createFieldConfig(name, R = 7, C = 7, customRules = null) {
+      const sp = SPECIES_DB[currentSpeciesKey];
+      const rules = customRules
+        ? customRules.map(r => ({ ...r }))
+        : sp.rules.map(r => ({ ...r }));
+      return {
+        id: "f_" + (fieldSeq++),
+        name: name || `田地 ${fields.length + 1}`,
+        R,
+        C,
+        rules: normalizeRulesOrder(rules)
+      };
+    }
+
+    function normalizeRulesOrder(rules) {
+      return [...rules.filter(r => r.enabled), ...rules.filter(r => !r.enabled)];
+    }
 
     function loadSpecies(key) {
       currentSpeciesKey = key;
       const sp = SPECIES_DB[key];
-      currentRules = sp.rules.map(r => ({ ...r }));
-      normalizeRulesOrder();
+      fieldSeq = 1;
+      fields = [];
       lastResult = null;
 
-      // Render flower inputs + 必用完 checkbox
+      // 預設建立 2 塊田，讓使用者立刻能體驗多田協同
+      const r1 = sp.rules.map((r, i) => ({ ...r, enabled: i === 0 }));
+      const r2 = sp.rules.map((r, i) => ({ ...r, enabled: i === 1 || (sp.rules.length === 1 && i === 0) }));
+      fields.push(createFieldConfig("田地 1", 7, 7, r1));
+      if (sp.rules.length >= 2) {
+        fields.push(createFieldConfig("田地 2", 7, 7, r2));
+      }
+
+      // Render global flower inputs
       flowerInputs.innerHTML = "";
       Object.entries(sp.flowers).forEach(([fk, f]) => {
         const div = document.createElement("div");
@@ -473,7 +497,7 @@
               <span class="truncate">${f.name}</span>
             </label>
           </div>
-          <input data-flower="${fk}" type="number" min="0" max="200" value="${f.def}"
+          <input data-flower="${fk}" type="number" min="0" max="400" value="${f.def}"
             class="flower-count-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           <label class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer select-none">
             <input data-force="${fk}" type="checkbox" class="flower-force-input w-3.5 h-3.5 accent-emerald-600 rounded" />
@@ -485,13 +509,11 @@
       document.querySelectorAll(".flower-count-input").forEach(inp => {
         inp.addEventListener("input", updateTotalHint);
       });
+
       updateTotalHint();
-      renderGoals();
       renderLegend();
-      renderEmptyGrid();
-      statsCards.innerHTML = `<div class="text-xs text-slate-400 col-span-full">請點擊左側「開始搜索最佳佈局」以進行計算。</div>`;
-      verifyBadge.textContent = "尚未計算";
-      verifyBadge.className = "text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500";
+      renderFieldsConfig();
+      renderEmptyResults();
       reportText.value = "";
     }
 
@@ -503,83 +525,166 @@
       totalFlowersHint.textContent = `共 ${sum} 朵`;
     }
 
-    // 將已勾選的規則維持在前面，未勾選的排在後面
-    function normalizeRulesOrder() {
-      const enabled = currentRules.filter(r => r.enabled);
-      const disabled = currentRules.filter(r => !r.enabled);
-      currentRules = [...enabled, ...disabled];
+    function renderLegend() {
+      const sp = SPECIES_DB[currentSpeciesKey];
+      gridLegend.innerHTML = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-dashed border-slate-300">X 空地</span>`;
+      Object.values(sp.flowers).forEach(f => {
+        gridLegend.innerHTML += `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-medium" style="background:${f.bg};border-color:${f.border};color:${f.text}">${f.short}</span>`;
+      });
     }
 
-    function renderGoals() {
+    function renderEmptyResults() {
+      globalStats.innerHTML = `<div class="text-xs text-slate-400 col-span-full">請點擊左側「開始搜索最佳佈局」以進行計算。</div>`;
+      verifyBadge.textContent = "尚未計算";
+      verifyBadge.className = "text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500";
+      fieldResultsContainer.innerHTML = "";
+      fields.forEach(f => {
+        const card = document.createElement("section");
+        card.className = "bg-white rounded-2xl shadow-sm border border-slate-200 p-5";
+        card.innerHTML = `<h3 class="text-base font-bold text-slate-800 mb-2">${f.name}（${f.R} × ${f.C}）</h3><div class="text-xs text-slate-400">尚未計算佈局。</div>`;
+        fieldResultsContainer.appendChild(card);
+      });
+    }
+
+    function renderFieldsConfig() {
       const sp = SPECIES_DB[currentSpeciesKey];
-      goalsList.innerHTML = "";
-      let rank = 0;
+      fieldsContainer.innerHTML = "";
 
-      currentRules.forEach((rule, idx) => {
-        const fa = sp.flowers[rule.a];
-        const fb = sp.flowers[rule.b];
-        const isSelf = rule.a === rule.b;
-        const currentRank = rule.enabled ? ++rank : null;
+      fields.forEach((field, fIdx) => {
+        const box = document.createElement("div");
+        box.className = "rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2.5";
 
-        const row = document.createElement("div");
-        row.dataset.idx = idx;
-        row.dataset.id = rule.id;
-        row.className = `goal-item flex items-center gap-2 p-2.5 rounded-xl border text-xs select-none ${
-          rule.enabled
-            ? "bg-emerald-50/70 border-emerald-200 shadow-sm"
-            : "bg-slate-50 border-slate-200 opacity-75"
-        }`;
+        // Header: name + delete
+        const head = document.createElement("div");
+        head.className = "flex items-center gap-2";
+        head.innerHTML = `
+          <input type="text" value="${field.name}" data-fname="${fIdx}"
+            class="field-name-input flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          ${fields.length > 1 ? `<button type="button" data-del="${fIdx}" class="text-[11px] px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition">刪除</button>` : ""}
+        `;
+        box.appendChild(head);
 
-        row.innerHTML = `
-          <div class="drag-handle px-1 py-1 text-slate-400 hover:text-emerald-700 text-base leading-none shrink-0" title="按住拖曳調整順序">⋮⋮</div>
-          <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
-            <input type="checkbox" ${rule.enabled ? "checked" : ""} data-id="${rule.id}" class="goal-toggle w-4 h-4 accent-emerald-600 rounded shrink-0" />
-            <span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
-              rule.enabled
-                ? "bg-emerald-600 text-white shadow-sm"
-                : "bg-slate-200 text-slate-400"
-            }">${rule.enabled ? currentRank : "-"}</span>
-            <div class="truncate">
-              <div class="font-semibold text-slate-800 truncate">${rule.out}</div>
-              <div class="text-[11px] text-slate-500 truncate">${fa.short} + ${fb.short} ${isSelf ? '<span class="text-amber-600 font-medium">(自交)</span>' : ""}</div>
-            </div>
+        // Dimensions
+        const dims = document.createElement("div");
+        dims.className = "grid grid-cols-2 gap-2";
+        dims.innerHTML = `
+          <label class="flex items-center justify-between gap-1 text-[11px] text-slate-600 bg-white px-2 py-1 rounded-lg border border-slate-200">
+            <span>列(高)</span>
+            <input type="number" min="3" max="20" value="${field.R}" data-fr="${fIdx}" class="field-r-input w-12 text-right font-semibold focus:outline-none" />
+          </label>
+          <label class="flex items-center justify-between gap-1 text-[11px] text-slate-600 bg-white px-2 py-1 rounded-lg border border-slate-200">
+            <span>行(寬)</span>
+            <input type="number" min="3" max="20" value="${field.C}" data-fc="${fIdx}" class="field-c-input w-12 text-right font-semibold focus:outline-none" />
           </label>
         `;
-        goalsList.appendChild(row);
+        box.appendChild(dims);
+
+        // Goals header
+        const gHead = document.createElement("div");
+        gHead.className = "flex items-center justify-between pt-1";
+        gHead.innerHTML = `
+          <span class="text-[11px] font-semibold text-slate-600">主目標優先度</span>
+          <button type="button" data-clear="${fIdx}" class="text-[11px] text-slate-400 hover:text-rose-500 transition">全取消</button>
+        `;
+        box.appendChild(gHead);
+
+        // Goals list (draggable + auto numbering)
+        const listEl = document.createElement("div");
+        listEl.className = "space-y-1.5";
+        listEl.dataset.fidx = fIdx;
+        let rank = 0;
+
+        field.rules.forEach(rule => {
+          const fa = sp.flowers[rule.a];
+          const fb = sp.flowers[rule.b];
+          const isSelf = rule.a === rule.b;
+          const currentRank = rule.enabled ? ++rank : null;
+
+          const row = document.createElement("div");
+          row.dataset.id = rule.id;
+          row.className = `goal-item flex items-center gap-1.5 p-2 rounded-lg border text-xs select-none ${
+            rule.enabled ? "bg-emerald-50/80 border-emerald-200" : "bg-white border-slate-200 opacity-75"
+          }`;
+          row.innerHTML = `
+            <div class="drag-handle px-0.5 text-slate-400 hover:text-emerald-700 text-sm leading-none shrink-0" title="按住拖曳排序">⋮⋮</div>
+            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+              <input type="checkbox" ${rule.enabled ? "checked" : ""} data-fidx="${fIdx}" data-rid="${rule.id}" class="goal-toggle w-3.5 h-3.5 accent-emerald-600 rounded shrink-0" />
+              <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                rule.enabled ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-400"
+              }">${rule.enabled ? currentRank : "-"}</span>
+              <div class="truncate">
+                <div class="font-semibold text-slate-800 truncate text-[11px]">${rule.out}</div>
+                <div class="text-[10px] text-slate-500 truncate">${fa.short} + ${fb.short} ${isSelf ? '<span class="text-amber-600">(自交)</span>' : ""}</div>
+              </div>
+            </label>
+          `;
+          listEl.appendChild(row);
+        });
+
+        box.appendChild(listEl);
+        fieldsContainer.appendChild(box);
+        attachDragHandlers(listEl, fIdx);
       });
 
-      // 勾選即編號：勾選後自動排到已勾選區的最後一位；取消勾選後移到未勾選區
-      goalsList.querySelectorAll(".goal-toggle").forEach(cb => {
-        cb.addEventListener("change", e => {
-          const id = e.target.dataset.id;
-          const idx = currentRules.findIndex(r => r.id === id);
-          if (idx === -1) return;
-          const [item] = currentRules.splice(idx, 1);
-          item.enabled = e.target.checked;
-
-          if (item.enabled) {
-            const firstDisabled = currentRules.findIndex(r => !r.enabled);
-            if (firstDisabled === -1) currentRules.push(item);
-            else currentRules.splice(firstDisabled, 0, item);
-          } else {
-            currentRules.push(item);
-          }
-          renderGoals();
+      // Bind inputs
+      fieldsContainer.querySelectorAll(".field-name-input").forEach(inp => {
+        inp.addEventListener("input", e => {
+          fields[+e.target.dataset.fname].name = e.target.value || `田地 ${+e.target.dataset.fname + 1}`;
         });
       });
-
-      attachDragHandlers();
+      fieldsContainer.querySelectorAll(".field-r-input").forEach(inp => {
+        inp.addEventListener("change", e => {
+          fields[+e.target.dataset.fr].R = Math.max(3, Math.min(20, parseInt(e.target.value, 10) || 7));
+        });
+      });
+      fieldsContainer.querySelectorAll(".field-c-input").forEach(inp => {
+        inp.addEventListener("change", e => {
+          fields[+e.target.dataset.fc].C = Math.max(3, Math.min(20, parseInt(e.target.value, 10) || 7));
+        });
+      });
+      fieldsContainer.querySelectorAll("[data-del]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          const i = +e.currentTarget.dataset.del;
+          if (fields.length > 1) {
+            fields.splice(i, 1);
+            renderFieldsConfig();
+          }
+        });
+      });
+      fieldsContainer.querySelectorAll("[data-clear]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          const i = +e.currentTarget.dataset.clear;
+          fields[i].rules.forEach(r => (r.enabled = false));
+          renderFieldsConfig();
+        });
+      });
+      fieldsContainer.querySelectorAll(".goal-toggle").forEach(cb => {
+        cb.addEventListener("change", e => {
+          const fIdx = +e.target.dataset.fidx;
+          const rid = e.target.dataset.rid;
+          const rules = fields[fIdx].rules;
+          const idx = rules.findIndex(r => r.id === rid);
+          if (idx === -1) return;
+          const [item] = rules.splice(idx, 1);
+          item.enabled = e.target.checked;
+          if (item.enabled) {
+            const firstDisabled = rules.findIndex(r => !r.enabled);
+            if (firstDisabled === -1) rules.push(item);
+            else rules.splice(firstDisabled, 0, item);
+          } else {
+            rules.push(item);
+          }
+          renderFieldsConfig();
+        });
+      });
     }
 
-    // 支援滑鼠與手機觸控的拖曳排序（Pointer Events）
-    function attachDragHandlers() {
-      const items = [...goalsList.querySelectorAll(".goal-item")];
+    function attachDragHandlers(listEl, fIdx) {
+      const items = [...listEl.querySelectorAll(".goal-item")];
       let dragSrcEl = null;
-
       items.forEach(item => {
         const handle = item.querySelector(".drag-handle");
         if (!handle) return;
-
         handle.addEventListener("pointerdown", e => {
           e.preventDefault();
           dragSrcEl = item;
@@ -590,7 +695,7 @@
             const elemBelow = document.elementFromPoint(ev.clientX, ev.clientY);
             const targetItem = elemBelow ? elemBelow.closest(".goal-item") : null;
             items.forEach(el => el.classList.remove("drag-over"));
-            if (targetItem && targetItem !== dragSrcEl) {
+            if (targetItem && targetItem !== dragSrcEl && listEl.contains(targetItem)) {
               targetItem.classList.add("drag-over");
             }
           };
@@ -606,17 +711,15 @@
             dragSrcEl.classList.remove("dragging");
             items.forEach(el => el.classList.remove("drag-over"));
 
-            if (targetItem && targetItem !== dragSrcEl) {
-              const fromId = dragSrcEl.dataset.id;
-              const toId = targetItem.dataset.id;
-              const fromIdx = currentRules.findIndex(r => r.id === fromId);
-              const toIdx = currentRules.findIndex(r => r.id === toId);
+            if (targetItem && targetItem !== dragSrcEl && listEl.contains(targetItem)) {
+              const rules = fields[fIdx].rules;
+              const fromIdx = rules.findIndex(r => r.id === dragSrcEl.dataset.id);
+              const toIdx = rules.findIndex(r => r.id === targetItem.dataset.id);
               if (fromIdx !== -1 && toIdx !== -1) {
-                const [moved] = currentRules.splice(fromIdx, 1);
-                currentRules.splice(toIdx, 0, moved);
-                // 保持「已勾選在上、未勾選在下」
-                normalizeRulesOrder();
-                renderGoals();
+                const [moved] = rules.splice(fromIdx, 1);
+                rules.splice(toIdx, 0, moved);
+                fields[fIdx].rules = normalizeRulesOrder(rules);
+                renderFieldsConfig();
               }
             }
             dragSrcEl = null;
@@ -629,105 +732,7 @@
       });
     }
 
-    function renderLegend() {
-      const sp = SPECIES_DB[currentSpeciesKey];
-      gridLegend.innerHTML = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-dashed border-slate-300">X 空地</span>`;
-      Object.values(sp.flowers).forEach(f => {
-        gridLegend.innerHTML += `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-medium" style="background:${f.bg};border-color:${f.border};color:${f.text}">${f.short}</span>`;
-      });
-    }
-
-    function renderEmptyGrid() {
-      const R = Math.max(3, Math.min(20, parseInt(rowsInput.value, 10) || 9));
-      const C = Math.max(3, Math.min(20, parseInt(colsInput.value, 10) || 9));
-      renderGridData(new Array(R * C).fill(0), R, C);
-    }
-
-    function renderGridData(grid, R, C) {
-      const sp = SPECIES_DB[currentSpeciesKey];
-      const fKeys = Object.keys(sp.flowers);
-      const showBorder = showBorderToggle.checked;
-      const dR = showBorder ? R + 2 : R;
-      const dC = showBorder ? C + 2 : C;
-      gridContainer.style.gridTemplateColumns = `repeat(${dC}, minmax(30px, 42px))`;
-      gridContainer.innerHTML = "";
-
-      for (let r = 0; r < dR; r++) {
-        for (let c = 0; c < dC; c++) {
-          const isBorder = showBorder && (r === 0 || r === dR - 1 || c === 0 || c === dC - 1);
-          const ir = showBorder ? r - 1 : r;
-          const ic = showBorder ? c - 1 : c;
-          const cell = document.createElement("div");
-
-          if (isBorder) {
-            cell.className = "grid-cell rounded-lg border border-dashed border-slate-300 bg-slate-100/70 flex items-center justify-center text-[11px] font-medium text-slate-400 select-none";
-            cell.textContent = "X";
-            cell.title = "外圍可長花空地";
-          } else {
-            const val = grid[ir * C + ic];
-            if (val === 0) {
-              cell.className = "grid-cell rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-xs text-slate-300 cursor-pointer";
-              cell.textContent = "X";
-            } else {
-              const fk = fKeys[val - 1];
-              const f = sp.flowers[fk];
-              cell.className = "grid-cell rounded-lg border flex items-center justify-center text-[11px] font-bold cursor-pointer select-none shadow-sm";
-              cell.style.background = f.bg;
-              cell.style.borderColor = f.border;
-              cell.style.color = f.text;
-              cell.textContent = f.short;
-            }
-            const infoHandler = () => showCellDetails(grid, R, C, ir, ic);
-            cell.addEventListener("mouseenter", infoHandler);
-            cell.addEventListener("click", infoHandler);
-          }
-          gridContainer.appendChild(cell);
-        }
-      }
-    }
-
-    function showCellDetails(grid, R, C, r, c) {
-      const sp = SPECIES_DB[currentSpeciesKey];
-      const fKeys = Object.keys(sp.flowers);
-      const val = grid[r * C + c];
-      const dirs = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
-      let emptyCount = 0;
-      const neighborCounts = new Array(fKeys.length + 1).fill(0);
-      for (const [dr, dc] of dirs) {
-        const nr = r + dr, nc = c + dc;
-        if (nr < 0 || nr >= R || nc < 0 || nc >= C) {
-          emptyCount++;
-        } else {
-          const nv = grid[nr * C + nc];
-          if (nv === 0) emptyCount++;
-          else neighborCounts[nv]++;
-        }
-      }
-      if (val === 0) {
-        cellHoverInfo.innerHTML = `座標 (列 ${r + 1}, 行 ${c + 1})：<strong>空地 (X)</strong>｜周圍空地 ${emptyCount} 格。`;
-        return;
-      }
-      const fk = fKeys[val - 1];
-      const fname = sp.flowers[fk].name;
-      const contribs = [];
-      currentRules.forEach(rule => {
-        const ai = fKeys.indexOf(rule.a) + 1;
-        const bi = fKeys.indexOf(rule.b) + 1;
-        if (val === ai && val === bi) {
-          const n = emptyCount > 0 ? neighborCounts[bi] : 0;
-          if (n > 0) contribs.push(`${rule.out} +${n}`);
-        } else if (val === ai) {
-          const n = emptyCount > 0 ? neighborCounts[bi] : 0;
-          if (n > 0) contribs.push(`${rule.out} +${n}`);
-        } else if (val === bi) {
-          const n = emptyCount > 0 ? neighborCounts[ai] : 0;
-          if (n > 0) contribs.push(`${rule.out} +${n}`);
-        }
-      });
-      cellHoverInfo.innerHTML = `座標 (列 ${r + 1}, 行 ${c + 1})：<strong>${fname}</strong>｜周圍空地 <strong>${emptyCount}</strong> 格｜有效判定：${contribs.length ? contribs.join("、") : (emptyCount === 0 ? "無（周圍無空地）" : "無（周圍無目標花）")}`;
-    }
-
-    // 獨立全盤重算驗證
+    // 獨立全盤重算驗證（單塊田）
     function evaluateFullGrid(grid, R, C, rules, fKeys) {
       const dirs = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
       const ruleScores = rules.map(() => ({ aToB: 0, bToA: 0, total: 0 }));
@@ -739,9 +744,8 @@
           const nb = new Array(fKeys.length + 1).fill(0);
           for (const [dr, dc] of dirs) {
             const nr = r + dr, nc = c + dc;
-            if (nr < 0 || nr >= R || nc < 0 || nc >= C) {
-              hasEmpty = true;
-            } else {
+            if (nr < 0 || nr >= R || nc < 0 || nc >= C) hasEmpty = true;
+            else {
               const nv = grid[nr * C + nc];
               if (nv === 0) hasEmpty = true;
               else nb[nv]++;
@@ -770,7 +774,9 @@
       return ruleScores;
     }
 
-    // Inline Web Worker
+    // =========================================================================
+    // Inline Web Worker（支援「優先滿足第一塊田」與「多田平衡分配」）
+    // =========================================================================
     const workerCode = `
       function mulberry32(a) {
         return function() {
@@ -783,7 +789,7 @@
 
       const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 
-      function computeAllScores(grid, R, C, rulesIdx, numTypes) {
+      function computeFieldScores(grid, R, C, rulesIdx, numTypes) {
         const scores = new Int32Array(rulesIdx.length);
         const nb = new Int32Array(numTypes + 1);
         for (let r = 0; r < R; r++) {
@@ -793,8 +799,7 @@
             let hasEmpty = false;
             nb.fill(0);
             for (let d = 0; d < 8; d++) {
-              const nr = r + DIRS[d][0];
-              const nc = c + DIRS[d][1];
+              const nr = r + DIRS[d][0], nc = c + DIRS[d][1];
               if (nr < 0 || nr >= R || nc < 0 || nc >= C) hasEmpty = true;
               else {
                 const nv = grid[nr * C + nc];
@@ -805,9 +810,8 @@
             if (!hasEmpty) continue;
             for (let i = 0; i < rulesIdx.length; i++) {
               const ai = rulesIdx[i][0], bi = rulesIdx[i][1];
-              if (ai === bi) {
-                if (val === ai) scores[i] += nb[ai];
-              } else {
+              if (ai === bi) { if (val === ai) scores[i] += nb[ai]; }
+              else {
                 if (val === ai) scores[i] += nb[bi];
                 else if (val === bi) scores[i] += nb[ai];
               }
@@ -825,8 +829,7 @@
       }
 
       function scalarScore(scores) {
-        let s = 0;
-        let w = 1;
+        let s = 0, w = 1;
         for (let i = scores.length - 1; i >= 0; i--) {
           s += scores[i] * w;
           w *= 1000;
@@ -834,15 +837,42 @@
         return s;
       }
 
-      self.onmessage = function(e) {
-        const { R, C, counts, forceAll, activeRules, restarts, iters, seedBase } = e.data;
+      function cellDelta(grid, R, C, r, c, rulesIdx, delta, sign, nb) {
+        const val = grid[r * C + c];
+        if (val === 0) return;
+        let hasEmpty = false;
+        nb.fill(0);
+        for (let d = 0; d < 8; d++) {
+          const nr = r + DIRS[d][0], nc = c + DIRS[d][1];
+          if (nr < 0 || nr >= R || nc < 0 || nc >= C) hasEmpty = true;
+          else {
+            const nv = grid[nr * C + nc];
+            if (nv === 0) hasEmpty = true;
+            else nb[nv]++;
+          }
+        }
+        if (!hasEmpty) return;
+        for (let i = 0; i < rulesIdx.length; i++) {
+          const ai = rulesIdx[i][0], bi = rulesIdx[i][1];
+          if (ai === bi) { if (val === ai) delta[i] += sign * nb[ai]; }
+          else {
+            if (val === ai) delta[i] += sign * nb[bi];
+            else if (val === bi) delta[i] += sign * nb[ai];
+          }
+        }
+      }
+
+      // 單田模擬退火
+      function runSingleField(R, C, counts, forceAll, activeRules, restarts, iters, seedBase, progressCb) {
         const N = R * C;
         const numTypes = counts.length;
         const rulesIdx = activeRules.map(r => [r.ai, r.bi]);
         const nRules = rulesIdx.length;
         const nb = new Int32Array(numTypes + 1);
+        const mark = new Int32Array(N);
+        let stamp = 1;
 
-        let globalBestGrid = null;
+        let globalBestGrid = new Int32Array(N);
         let globalBestScores = new Int32Array(nRules).fill(-1);
         let bestSeed = seedBase;
 
@@ -860,138 +890,64 @@
           let ptr = 0;
           for (let t = 1; t <= numTypes; t++) {
             if (!forceAll[t - 1]) continue;
-            const lim = counts[t - 1];
-            for (let k = 0; k < lim && ptr < N; k++) {
-              grid[indices[ptr++]] = t;
-              used[t]++;
-            }
+            for (let k = 0; k < counts[t - 1] && ptr < N; k++) { grid[indices[ptr++]] = t; used[t]++; }
           }
           for (let t = 1; t <= numTypes; t++) {
             if (forceAll[t - 1]) continue;
-            const lim = counts[t - 1];
-            for (let k = 0; k < lim && ptr < N; k++) {
-              grid[indices[ptr++]] = t;
-              used[t]++;
-            }
+            for (let k = 0; k < counts[t - 1] && ptr < N; k++) { grid[indices[ptr++]] = t; used[t]++; }
           }
 
-          let curScores = computeAllScores(grid, R, C, rulesIdx, numTypes);
+          let curScores = computeFieldScores(grid, R, C, rulesIdx, numTypes);
           let bestScores = new Int32Array(curScores);
           let bestGrid = new Int32Array(grid);
           let curScalar = scalarScore(curScores);
 
-          const mark = new Int32Array(N);
-          let stamp = 1;
-
           const T0 = Math.pow(1000, Math.max(0, nRules - 1)) * 4;
           const T1 = 0.05;
-          const reportEvery = Math.max(5000, Math.floor(iters / 10));
+          const reportEvery = Math.max(5000, Math.floor(iters / 8));
 
           for (let it = 0; it < iters; it++) {
-            const progress = it / iters;
-            const temp = T0 * Math.pow(T1 / T0, progress);
-
+            const temp = T0 * Math.pow(T1 / T0, it / iters);
             const moveType = rng();
-            let i1 = Math.floor(rng() * N);
-            let i2 = -1;
+            let i1 = Math.floor(rng() * N), i2 = -1;
             let old1 = grid[i1], old2 = 0, new1 = 0, new2 = 0;
 
             if (moveType < 0.72) {
               i2 = Math.floor(rng() * N);
               if (i1 === i2 || grid[i1] === grid[i2]) continue;
-              old2 = grid[i2];
-              new1 = old2;
-              new2 = old1;
+              old2 = grid[i2]; new1 = old2; new2 = old1;
             } else {
               if (old1 > 0 && forceAll[old1 - 1]) continue;
               const t = Math.floor(rng() * (numTypes + 1));
-              if (t === old1) continue;
-              if (t > 0 && used[t] >= counts[t - 1]) continue;
+              if (t === old1 || (t > 0 && used[t] >= counts[t - 1])) continue;
               new1 = t;
             }
 
             stamp++;
             const aff = [];
             const r1 = (i1 / C) | 0, c1 = i1 % C;
-            for (let dr = -1; dr <= 1; dr++) {
-              for (let dc = -1; dc <= 1; dc++) {
-                const nr = r1 + dr, nc = c1 + dc;
+            for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+              const nr = r1 + dr, nc = c1 + dc;
+              if (nr >= 0 && nr < R && nc >= 0 && nc < C) {
+                const idx = nr * C + nc;
+                if (mark[idx] !== stamp) { mark[idx] = stamp; aff.push(idx); }
+              }
+            }
+            if (i2 !== -1) {
+              const r2 = (i2 / C) | 0, c2 = i2 % C;
+              for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+                const nr = r2 + dr, nc = c2 + dc;
                 if (nr >= 0 && nr < R && nc >= 0 && nc < C) {
                   const idx = nr * C + nc;
                   if (mark[idx] !== stamp) { mark[idx] = stamp; aff.push(idx); }
                 }
               }
             }
-            if (i2 !== -1) {
-              const r2 = (i2 / C) | 0, c2 = i2 % C;
-              for (let dr = -1; dr <= 1; dr++) {
-                for (let dc = -1; dc <= 1; dc++) {
-                  const nr = r2 + dr, nc = c2 + dc;
-                  if (nr >= 0 && nr < R && nc >= 0 && nc < C) {
-                    const idx = nr * C + nc;
-                    if (mark[idx] !== stamp) { mark[idx] = stamp; aff.push(idx); }
-                  }
-                }
-              }
-            }
 
             const delta = new Int32Array(nRules);
-            for (let k = 0; k < aff.length; k++) {
-              const idx = aff[k];
-              const val = grid[idx];
-              if (val === 0) continue;
-              const rr = (idx / C) | 0, cc = idx % C;
-              let hasEmpty = false;
-              nb.fill(0);
-              for (let d = 0; d < 8; d++) {
-                const nr = rr + DIRS[d][0], nc = cc + DIRS[d][1];
-                if (nr < 0 || nr >= R || nc < 0 || nc >= C) hasEmpty = true;
-                else {
-                  const nv = grid[nr * C + nc];
-                  if (nv === 0) hasEmpty = true;
-                  else nb[nv]++;
-                }
-              }
-              if (!hasEmpty) continue;
-              for (let r = 0; r < nRules; r++) {
-                const ai = rulesIdx[r][0], bi = rulesIdx[r][1];
-                if (ai === bi) { if (val === ai) delta[r] -= nb[ai]; }
-                else {
-                  if (val === ai) delta[r] -= nb[bi];
-                  else if (val === bi) delta[r] -= nb[ai];
-                }
-              }
-            }
-
-            grid[i1] = new1;
-            if (i2 !== -1) grid[i2] = new2;
-
-            for (let k = 0; k < aff.length; k++) {
-              const idx = aff[k];
-              const val = grid[idx];
-              if (val === 0) continue;
-              const rr = (idx / C) | 0, cc = idx % C;
-              let hasEmpty = false;
-              nb.fill(0);
-              for (let d = 0; d < 8; d++) {
-                const nr = rr + DIRS[d][0], nc = cc + DIRS[d][1];
-                if (nr < 0 || nr >= R || nc < 0 || nc >= C) hasEmpty = true;
-                else {
-                  const nv = grid[nr * C + nc];
-                  if (nv === 0) hasEmpty = true;
-                  else nb[nv]++;
-                }
-              }
-              if (!hasEmpty) continue;
-              for (let r = 0; r < nRules; r++) {
-                const ai = rulesIdx[r][0], bi = rulesIdx[r][1];
-                if (ai === bi) { if (val === ai) delta[r] += nb[ai]; }
-                else {
-                  if (val === ai) delta[r] += nb[bi];
-                  else if (val === bi) delta[r] += nb[ai];
-                }
-              }
-            }
+            for (let k = 0; k < aff.length; k++) cellDelta(grid, R, C, (aff[k] / C) | 0, aff[k] % C, rulesIdx, delta, -1, nb);
+            grid[i1] = new1; if (i2 !== -1) grid[i2] = new2;
+            for (let k = 0; k < aff.length; k++) cellDelta(grid, R, C, (aff[k] / C) | 0, aff[k] % C, rulesIdx, delta, +1, nb);
 
             const nextScores = new Int32Array(nRules);
             for (let r = 0; r < nRules; r++) nextScores[r] = curScores[r] + delta[r];
@@ -999,29 +955,16 @@
             const diff = nextScalar - curScalar;
 
             if (diff >= 0 || rng() < Math.exp(diff / temp)) {
-              curScores = nextScores;
-              curScalar = nextScalar;
-              if (i2 === -1) {
-                if (old1 > 0) used[old1]--;
-                if (new1 > 0) used[new1]++;
-              }
+              curScores = nextScores; curScalar = nextScalar;
+              if (i2 === -1) { if (old1 > 0) used[old1]--; if (new1 > 0) used[new1]++; }
               if (lexCompare(curScores, bestScores) > 0) {
                 bestScores = new Int32Array(curScores);
                 bestGrid = new Int32Array(grid);
               }
             } else {
-              grid[i1] = old1;
-              if (i2 !== -1) grid[i2] = old2;
+              grid[i1] = old1; if (i2 !== -1) grid[i2] = old2;
             }
-
-            if (it % reportEvery === 0) {
-              self.postMessage({
-                type: "progress",
-                restart: rs + 1,
-                restarts,
-                pct: Math.round(((rs + it / iters) / restarts) * 100)
-              });
-            }
+            if (it % reportEvery === 0 && progressCb) progressCb((rs + it / iters) / restarts);
           }
 
           if (lexCompare(bestScores, globalBestScores) > 0) {
@@ -1030,23 +973,235 @@
             bestSeed = seed;
           }
         }
+        return { grid: globalBestGrid, scores: globalBestScores, bestSeed };
+      }
 
-        self.postMessage({
-          type: "done",
-          grid: Array.from(globalBestGrid),
-          scores: Array.from(globalBestScores),
-          bestSeed
+      // 多田平衡分配（聯合模擬退火：支援跨田地交換花朵）
+      function runBalancedMultiField(fieldsData, counts, forceAll, restarts, iters, seedBase) {
+        const numFields = fieldsData.length;
+        const numTypes = counts.length;
+        const nb = new Int32Array(numTypes + 1);
+
+        // 建立所有格子的平鋪清單方便隨機抽樣
+        const allSlots = [];
+        fieldsData.forEach((f, fi) => {
+          for (let i = 0; i < f.R * f.C; i++) allSlots.push([fi, i]);
         });
+        const totalSlots = allSlots.length;
+
+        // 每個田地權重：依該田地主目標順序給定
+        const fieldRules = fieldsData.map(f => f.activeRules.map(r => [r.ai, r.bi]));
+        const marks = fieldsData.map(f => new Int32Array(f.R * f.C));
+        const stamps = new Int32Array(numFields);
+
+        let globalBestGrids = null;
+        let globalBestTotal = -1;
+        let globalBestScores = null;
+        let bestSeed = seedBase;
+
+        for (let rs = 0; rs < restarts; rs++) {
+          const seed = seedBase + rs * 9973;
+          const rng = mulberry32(seed);
+          const grids = fieldsData.map(f => new Int32Array(f.R * f.C));
+          const used = new Int32Array(numTypes + 1);
+
+          // 打亂所有田地的格子後隨機放入花朵
+          const perm = Array.from({ length: totalSlots }, (_, i) => i);
+          for (let i = totalSlots - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            [perm[i], perm[j]] = [perm[j], perm[i]];
+          }
+          let ptr = 0;
+          for (let t = 1; t <= numTypes; t++) {
+            if (!forceAll[t - 1]) continue;
+            for (let k = 0; k < counts[t - 1] && ptr < totalSlots; k++) {
+              const [fi, idx] = allSlots[perm[ptr++]];
+              grids[fi][idx] = t; used[t]++;
+            }
+          }
+          for (let t = 1; t <= numTypes; t++) {
+            if (forceAll[t - 1]) continue;
+            for (let k = 0; k < counts[t - 1] && ptr < totalSlots; k++) {
+              const [fi, idx] = allSlots[perm[ptr++]];
+              grids[fi][idx] = t; used[t]++;
+            }
+          }
+
+          // 計算初始分數（平衡模式以各田地「優先權加權總分」相加）
+          const curScores = fieldsData.map((f, fi) => computeFieldScores(grids[fi], f.R, f.C, fieldRules[fi], numTypes));
+          // 平衡模式下：第一優先權重 1000，第二 100，第三 10... 讓多田同時兼顧產量
+          function fieldBalancedScalar(sc) {
+            let s = 0, w = 1000;
+            for (let i = 0; i < sc.length; i++) {
+              s += sc[i] * w;
+              w = Math.max(10, Math.floor(w / 10));
+            }
+            return s;
+          }
+          let curTotal = curScores.reduce((acc, sc) => acc + fieldBalancedScalar(sc), 0);
+          let bestTotal = curTotal;
+          let bestGrids = grids.map(g => new Int32Array(g));
+          let bestScores = curScores.map(sc => new Int32Array(sc));
+
+          const T0 = 4000;
+          const T1 = 5;
+          const reportEvery = Math.max(5000, Math.floor(iters / 10));
+
+          for (let it = 0; it < iters; it++) {
+            const temp = T0 * Math.pow(T1 / T0, it / iters);
+            const moveType = rng();
+            const s1 = allSlots[Math.floor(rng() * totalSlots)];
+            const f1 = s1[0], i1 = s1[1];
+            const old1 = grids[f1][i1];
+
+            let f2 = -1, i2 = -1, old2 = 0, new1 = 0, new2 = 0;
+            if (moveType < 0.75) {
+              // 交換任意兩格（可能是同一塊田，也可能跨田地調度！）
+              const s2 = allSlots[Math.floor(rng() * totalSlots)];
+              f2 = s2[0]; i2 = s2[1];
+              if ((f1 === f2 && i1 === i2) || grids[f1][i1] === grids[f2][i2]) continue;
+              old2 = grids[f2][i2];
+              new1 = old2; new2 = old1;
+            } else {
+              if (old1 > 0 && forceAll[old1 - 1]) continue;
+              const t = Math.floor(rng() * (numTypes + 1));
+              if (t === old1 || (t > 0 && used[t] >= counts[t - 1])) continue;
+              new1 = t;
+            }
+
+            // 收集受影響的田地與格子
+            const affectedFields = (f2 !== -1 && f2 !== f1) ? [f1, f2] : [f1];
+            const affMap = {};
+            affectedFields.forEach(fi => { affMap[fi] = []; stamps[fi]++; });
+
+            const addAff = (fi, idx) => {
+              const R = fieldsData[fi].R, C = fieldsData[fi].C;
+              const r = (idx / C) | 0, c = idx % C;
+              const mk = marks[fi], st = stamps[fi], arr = affMap[fi];
+              for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < R && nc >= 0 && nc < C) {
+                  const ni = nr * C + nc;
+                  if (mk[ni] !== st) { mk[ni] = st; arr.push(ni); }
+                }
+              }
+            };
+            addAff(f1, i1);
+            if (f2 !== -1) addAff(f2, i2);
+
+            const deltas = {};
+            affectedFields.forEach(fi => {
+              const d = new Int32Array(fieldRules[fi].length);
+              const f = fieldsData[fi];
+              const arr = affMap[fi];
+              for (let k = 0; k < arr.length; k++) cellDelta(grids[fi], f.R, f.C, (arr[k] / f.C) | 0, arr[k] % f.C, fieldRules[fi], d, -1, nb);
+              deltas[fi] = d;
+            });
+
+            grids[f1][i1] = new1;
+            if (f2 !== -1) grids[f2][i2] = new2;
+
+            affectedFields.forEach(fi => {
+              const d = deltas[fi];
+              const f = fieldsData[fi];
+              const arr = affMap[fi];
+              for (let k = 0; k < arr.length; k++) cellDelta(grids[fi], f.R, f.C, (arr[k] / f.C) | 0, arr[k] % f.C, fieldRules[fi], d, +1, nb);
+            });
+
+            let diffTotal = 0;
+            const nextFieldScores = {};
+            affectedFields.forEach(fi => {
+              const oldSc = curScores[fi];
+              const d = deltas[fi];
+              const nSc = new Int32Array(oldSc.length);
+              for (let k = 0; k < oldSc.length; k++) nSc[k] = oldSc[k] + d[k];
+              nextFieldScores[fi] = nSc;
+              diffTotal += fieldBalancedScalar(nSc) - fieldBalancedScalar(oldSc);
+            });
+
+            if (diffTotal >= 0 || rng() < Math.exp(diffTotal / temp)) {
+              affectedFields.forEach(fi => { curScores[fi] = nextFieldScores[fi]; });
+              curTotal += diffTotal;
+              if (f2 === -1) { if (old1 > 0) used[old1]--; if (new1 > 0) used[new1]++; }
+              if (curTotal > bestTotal) {
+                bestTotal = curTotal;
+                bestGrids = grids.map(g => new Int32Array(g));
+                bestScores = curScores.map(sc => new Int32Array(sc));
+              }
+            } else {
+              grids[f1][i1] = old1;
+              if (f2 !== -1) grids[f2][i2] = old2;
+            }
+
+            if (it % reportEvery === 0) {
+              self.postMessage({
+                type: "progress",
+                label: "多田平衡分配中｜第 " + (rs + 1) + " / " + restarts + " 輪",
+                pct: Math.round(((rs + it / iters) / restarts) * 100)
+              });
+            }
+          }
+
+          if (bestTotal > globalBestTotal) {
+            globalBestTotal = bestTotal;
+            globalBestGrids = bestGrids;
+            globalBestScores = bestScores;
+            bestSeed = seed;
+          }
+        }
+
+        return {
+          grids: globalBestGrids.map(g => Array.from(g)),
+          scoresList: globalBestScores.map(sc => Array.from(sc)),
+          bestSeed
+        };
+      }
+
+      self.onmessage = function(e) {
+        const { mode, fieldsData, counts, forceAll, restarts, iters, seedBase } = e.data;
+
+        if (mode === "sequential") {
+          const remaining = counts.slice();
+          const grids = [];
+          const scoresList = [];
+          const seeds = [];
+          const totalF = fieldsData.length;
+
+          for (let fi = 0; fi < totalF; fi++) {
+            const f = fieldsData[fi];
+            const isLast = fi === totalF - 1;
+            // 最後一塊田才強制要求用完還沒用完的「必用完」花朵
+            const fieldForce = forceAll.map(isF => isF && isLast);
+            const res = runSingleField(f.R, f.C, remaining, fieldForce, f.activeRules, restarts, iters, seedBase + fi * 1009, p => {
+              self.postMessage({
+                type: "progress",
+                label: "正在計算「" + f.name + "」(" + (fi + 1) + "/" + totalF + ")",
+                pct: Math.round(((fi + p) / totalF) * 100)
+              });
+            });
+            grids.push(Array.from(res.grid));
+            scoresList.push(Array.from(res.scores));
+            seeds.push(res.bestSeed);
+            // 扣除已使用的花朵
+            for (let i = 0; i < res.grid.length; i++) {
+              const v = res.grid[i];
+              if (v > 0) remaining[v - 1] = Math.max(0, remaining[v - 1] - 1);
+            }
+          }
+          self.postMessage({ type: "done", grids, scoresList, bestSeed: seeds.join(", ") });
+        } else {
+          const res = runBalancedMultiField(fieldsData, counts, forceAll, restarts, iters, seedBase);
+          self.postMessage({ type: "done", grids: res.grids, scoresList: res.scoresList, bestSeed: String(res.bestSeed) });
+        }
       };
     `;
 
     function startSearch() {
       const sp = SPECIES_DB[currentSpeciesKey];
       const fKeys = Object.keys(sp.flowers);
-      const R = Math.max(3, Math.min(20, parseInt(rowsInput.value, 10) || 9));
-      const C = Math.max(3, Math.min(20, parseInt(colsInput.value, 10) || 9));
-      const restarts = Math.max(1, Math.min(50, parseInt(restartsInput.value, 10) || 8));
-      const iters = Math.max(10000, Math.min(2000000, parseInt(itersInput.value, 10) || 150000));
+      const mode = document.querySelector('input[name="allocMode"]:checked').value;
+      const restarts = Math.max(1, Math.min(50, parseInt(restartsInput.value, 10) || 6));
+      const iters = Math.max(10000, Math.min(2000000, parseInt(itersInput.value, 10) || 120000));
 
       const counts = fKeys.map(fk => {
         const inp = document.querySelector(`.flower-count-input[data-flower="${fk}"]`);
@@ -1057,23 +1212,26 @@
         return !!(cb && cb.checked);
       });
 
+      const totalCells = fields.reduce((acc, f) => acc + f.R * f.C, 0);
       const forcedSum = counts.reduce((acc, c, i) => acc + (forceAll[i] ? c : 0), 0);
-      if (forcedSum > R * C) {
-        alert(`「必用完」的花朵總數為 ${forcedSum} 朵，超過目前方陣大小 (${R}×${C} = ${R * C} 格)！請加大方陣尺寸或減少數量。`);
+      if (forcedSum > totalCells) {
+        alert(`「必用完」的花朵總數為 ${forcedSum} 朵，超過所有田地的總格數 (${totalCells} 格)！請加大田地或減少數量。`);
         return;
       }
 
-      const activeRules = currentRules
-        .filter(r => r.enabled)
-        .map(r => ({
-          ...r,
-          ai: fKeys.indexOf(r.a) + 1,
-          bi: fKeys.indexOf(r.b) + 1
-        }));
+      const fieldsData = fields.map(f => ({
+        name: f.name,
+        R: f.R,
+        C: f.C,
+        activeRules: f.rules.filter(r => r.enabled).map(r => ({ ...r, ai: fKeys.indexOf(r.a) + 1, bi: fKeys.indexOf(r.b) + 1 })),
+        allRules: f.rules.map(r => ({ ...r, ai: fKeys.indexOf(r.a) + 1, bi: fKeys.indexOf(r.b) + 1 }))
+      }));
 
-      if (activeRules.length === 0) {
-        alert("請至少勾選一個主目標！");
-        return;
+      for (const fd of fieldsData) {
+        if (fd.activeRules.length === 0) {
+          alert(`「${fd.name}」尚未勾選任何主目標，請至少勾選一個！`);
+          return;
+        }
       }
 
       if (worker) worker.terminate();
@@ -1093,7 +1251,7 @@
         if (d.type === "progress") {
           progressBar.style.width = d.pct + "%";
           progressPct.textContent = d.pct + "%";
-          progressText.textContent = `第 ${d.restart} / ${d.restarts} 輪模擬退火`;
+          progressText.textContent = d.label;
         } else if (d.type === "done") {
           progressBar.style.width = "100%";
           progressPct.textContent = "100%";
@@ -1102,133 +1260,242 @@
           stopBtn.classList.add("hidden");
           statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>計算完成</span>`;
 
-          const allRulesIdx = currentRules.map(r => ({
-            ...r,
-            ai: fKeys.indexOf(r.a) + 1,
-            bi: fKeys.indexOf(r.b) + 1
-          }));
-          const verifiedAll = evaluateFullGrid(d.grid, R, C, allRulesIdx, fKeys);
+          // 獨立全盤重算驗證
+          const totalUsed = new Array(fKeys.length).fill(0);
+          let allMatch = true;
+          const fieldResults = fieldsData.map((fd, fi) => {
+            const grid = d.grids[fi];
+            const verifiedAll = evaluateFullGrid(grid, fd.R, fd.C, fd.allRules, fKeys);
+            const fieldUsed = new Array(fKeys.length).fill(0);
+            grid.forEach(v => { if (v > 0) { fieldUsed[v - 1]++; totalUsed[v - 1]++; } });
 
-          let match = true;
-          activeRules.forEach((ar, i) => {
-            const fullIdx = allRulesIdx.findIndex(x => x.id === ar.id);
-            if (verifiedAll[fullIdx].total !== d.scores[i]) match = false;
+            fd.activeRules.forEach((ar, idx) => {
+              const fullIdx = fd.allRules.findIndex(x => x.id === ar.id);
+              if (verifiedAll[fullIdx].total !== d.scoresList[fi][idx]) allMatch = false;
+            });
+
+            return { ...fd, grid, verifiedAll, fieldUsed };
           });
 
-          const usedCheck = new Array(fKeys.length).fill(0);
-          d.grid.forEach(v => { if (v > 0) usedCheck[v - 1]++; });
           let forceOk = true;
-          forceAll.forEach((isF, i) => {
-            if (isF && usedCheck[i] !== counts[i]) forceOk = false;
-          });
+          forceAll.forEach((isF, i) => { if (isF && totalUsed[i] !== counts[i]) forceOk = false; });
 
-          lastResult = { grid: d.grid, R, C, counts, forceAll, verifiedAll, allRulesIdx, bestSeed: d.bestSeed, restarts, iters, match: match && forceOk, forceOk };
-          renderGridData(d.grid, R, C);
-          renderStatsAndReport();
+          lastResult = { mode, counts, forceAll, totalUsed, fieldResults, bestSeed: d.bestSeed, restarts, iters, match: allMatch && forceOk, forceOk };
+          renderAllResults();
         }
       };
 
-      worker.postMessage({ R, C, counts, forceAll, activeRules, restarts, iters, seedBase });
+      worker.postMessage({ mode, fieldsData, counts, forceAll, restarts, iters, seedBase });
     }
 
-    function renderStatsAndReport() {
+    function renderAllResults() {
       if (!lastResult) return;
       const sp = SPECIES_DB[currentSpeciesKey];
       const fKeys = Object.keys(sp.flowers);
-      const { grid, R, C, counts, forceAll, verifiedAll, allRulesIdx, bestSeed, restarts, iters, match, forceOk } = lastResult;
+      const { mode, counts, forceAll, totalUsed, fieldResults, bestSeed, restarts, iters, match, forceOk } = lastResult;
+      const showBorder = showBorderToggle.checked;
 
       verifyBadge.textContent = match ? "獨立全盤驗證通過（零誤差）" : (forceOk ? "判定驗證差異" : "必用完條件未達標");
       verifyBadge.className = match
         ? "text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"
         : "text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200";
 
-      const used = new Array(fKeys.length).fill(0);
-      grid.forEach(v => { if (v > 0) used[v - 1]++; });
-
-      statsCards.innerHTML = "";
-      let rank = 0;
-      allRulesIdx.forEach((rule, i) => {
-        const s = verifiedAll[i];
-        const fa = sp.flowers[rule.a];
-        const fb = sp.flowers[rule.b];
-        const isSelf = rule.a === rule.b;
-        const badgeText = rule.enabled ? `主目標 #${++rank}` : "參考";
+      // Global inventory cards
+      globalStats.innerHTML = "";
+      fKeys.forEach((fk, i) => {
+        const f = sp.flowers[fk];
+        const rem = counts[i] - totalUsed[i];
         const card = document.createElement("div");
-        card.className = `rounded-xl border p-3 ${rule.enabled ? "bg-emerald-50/40 border-emerald-200" : "bg-slate-50 border-slate-200"}`;
+        card.className = "rounded-xl border border-slate-200 bg-slate-50/70 p-2.5";
         card.innerHTML = `
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-bold text-slate-800">${rule.out}</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded ${rule.enabled ? "bg-emerald-100 text-emerald-700 font-semibold" : "bg-slate-200 text-slate-500"}">${badgeText}</span>
+          <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 truncate">
+            <span class="w-2.5 h-2.5 rounded-sm border shrink-0" style="background:${f.bg};border-color:${f.border}"></span>
+            <span class="truncate">${f.short}${forceAll[i] ? " (必)" : ""}</span>
           </div>
-          <div class="text-2xl font-extrabold text-emerald-900">${s.total}</div>
-          <div class="text-[11px] text-slate-500 mt-1">
-            ${isSelf ? `${fa.short} 自交：${s.total} 次` : `${fa.short}→${fb.short}：${s.aToB} ｜ ${fb.short}→${fa.short}：${s.bToA}`}
-          </div>
+          <div class="text-sm font-extrabold text-slate-900 mt-1">${totalUsed[i]} / ${counts[i]}</div>
+          <div class="text-[10px] ${rem === 0 ? "text-emerald-600" : "text-slate-400"}">剩餘 ${rem} 朵</div>
         `;
-        statsCards.appendChild(card);
+        globalStats.appendChild(card);
       });
 
-      const showBorder = showBorderToggle.checked;
+      // Render each field card
+      fieldResultsContainer.innerHTML = "";
+      fieldResults.forEach((fr, fi) => {
+        const card = document.createElement("section");
+        card.className = "bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4";
+
+        const header = document.createElement("div");
+        header.className = "flex flex-wrap items-center justify-between gap-2";
+        const usedSum = fr.fieldUsed.reduce((a, b) => a + b, 0);
+        header.innerHTML = `
+          <div>
+            <h3 class="text-base font-bold text-slate-800">${fr.name}（${fr.R} × ${fr.C}）</h3>
+            <p class="text-xs text-slate-500">本區使用 ${usedSum} 朵花</p>
+          </div>
+        `;
+        card.appendChild(header);
+
+        // Stats grid inside card
+        const sGrid = document.createElement("div");
+        sGrid.className = "grid grid-cols-2 sm:grid-cols-4 gap-2";
+        let rank = 0;
+        fr.allRules.forEach((rule, i) => {
+          const s = fr.verifiedAll[i];
+          const fa = sp.flowers[rule.a];
+          const fb = sp.flowers[rule.b];
+          const badge = rule.enabled ? `主目標 #${++rank}` : "參考";
+          const sc = document.createElement("div");
+          sc.className = `rounded-xl border p-2.5 ${rule.enabled ? "bg-emerald-50/50 border-emerald-200" : "bg-slate-50 border-slate-200"}`;
+          sc.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-slate-800 truncate">${rule.out}</span>
+              <span class="text-[9px] px-1.5 py-0.5 rounded shrink-0 ${rule.enabled ? "bg-emerald-100 text-emerald-700 font-semibold" : "bg-slate-200 text-slate-500"}">${badge}</span>
+            </div>
+            <div class="text-xl font-extrabold text-emerald-900 mt-0.5">${s.total}</div>
+            <div class="text-[10px] text-slate-500 truncate">
+              ${rule.a === rule.b ? `${fa.short}自交 ${s.total}` : `${fa.short}→${fb.short}:${s.aToB} / ${fb.short}→${fa.short}:${s.bToA}`}
+            </div>
+          `;
+          sGrid.appendChild(sc);
+        });
+        card.appendChild(sGrid);
+
+        // Grid visualization
+        const wrap = document.createElement("div");
+        wrap.className = "overflow-x-auto pb-1";
+        const gridEl = document.createElement("div");
+        gridEl.className = "inline-grid gap-1 mx-auto min-w-fit p-2 bg-slate-50 rounded-xl border border-slate-200";
+        const dR = showBorder ? fr.R + 2 : fr.R;
+        const dC = showBorder ? fr.C + 2 : fr.C;
+        gridEl.style.gridTemplateColumns = `repeat(${dC}, minmax(30px, 40px))`;
+
+        const hoverBox = document.createElement("div");
+        hoverBox.className = "text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100";
+        hoverBox.textContent = "提示：將滑鼠移至或點擊花田中的任一格子，可查看該格周圍空地數與判定貢獻。";
+
+        for (let r = 0; r < dR; r++) {
+          for (let c = 0; c < dC; c++) {
+            const isB = showBorder && (r === 0 || r === dR - 1 || c === 0 || c === dC - 1);
+            const ir = showBorder ? r - 1 : r;
+            const ic = showBorder ? c - 1 : c;
+            const cell = document.createElement("div");
+            if (isB) {
+              cell.className = "grid-cell rounded-lg border border-dashed border-slate-300 bg-slate-100/70 flex items-center justify-center text-[11px] text-slate-400 select-none";
+              cell.textContent = "X";
+            } else {
+              const val = fr.grid[ir * fr.C + ic];
+              if (val === 0) {
+                cell.className = "grid-cell rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-xs text-slate-300 cursor-pointer";
+                cell.textContent = "X";
+              } else {
+                const f = sp.flowers[fKeys[val - 1]];
+                cell.className = "grid-cell rounded-lg border flex items-center justify-center text-[11px] font-bold cursor-pointer select-none shadow-sm";
+                cell.style.background = f.bg;
+                cell.style.borderColor = f.border;
+                cell.style.color = f.text;
+                cell.textContent = f.short;
+              }
+              const showInfo = () => updateCellHover(hoverBox, fr, ir, ic, fKeys, sp);
+              cell.addEventListener("mouseenter", showInfo);
+              cell.addEventListener("click", showInfo);
+            }
+            gridEl.appendChild(cell);
+          }
+        }
+        wrap.appendChild(gridEl);
+        card.appendChild(wrap);
+        card.appendChild(hoverBox);
+        fieldResultsContainer.appendChild(card);
+      });
+
+      // Report text
+      const modeName = mode === "sequential" ? "優先滿足第一塊田" : "多田平衡分配";
       const lines = [];
-      lines.push(`【星布谷地花朵雜交計算器】${sp.name}`);
-      lines.push(`方陣尺寸：${R} × ${C}${showBorder ? "（外圍顯示可長花空地邊框）" : ""}`);
+      lines.push(`【星布谷地花朵雜交計算器】${sp.name}（AKA金花招魂計算器）`);
+      lines.push(`分配方式：${modeName}｜田地數量：${fieldResults.length} 塊`);
       lines.push(`獨立驗證：${match ? "通過（零誤差）" : "存在差異"}`);
       lines.push(`算法參數：模擬退火 + 8 鄰域增量計算｜重啟 ${restarts} 次 × ${iters.toLocaleString()} 次迭代｜最佳種子 ${bestSeed}`);
       lines.push("");
-      lines.push("【花朵使用與剩餘數量】");
+      lines.push("【總庫存使用與剩餘】");
       fKeys.forEach((fk, i) => {
-        const tag = forceAll[i] ? " [必用完]" : "";
-        lines.push(`${sp.flowers[fk].name}${tag}：使用 ${used[i]} / 上限 ${counts[i]}（剩餘 ${counts[i] - used[i]}）`);
+        lines.push(`${sp.flowers[fk].name}${forceAll[i] ? " [必用完]" : ""}：使用 ${totalUsed[i]} / 上限 ${counts[i]}（剩餘 ${counts[i] - totalUsed[i]}）`);
       });
-      lines.push("");
-      lines.push("【雜交判定次數】");
-      let rRank = 0;
-      allRulesIdx.forEach((rule, i) => {
-        const s = verifiedAll[i];
-        const fa = sp.flowers[rule.a];
-        const fb = sp.flowers[rule.b];
-        const tag = rule.enabled ? `[主目標 #${++rRank}]` : "[參考]";
-        if (rule.a === rule.b) {
-          lines.push(`${tag} ${rule.out}（${fa.short}自交）：總計 ${s.total}`);
-        } else {
-          lines.push(`${tag} ${rule.out}（${fa.short}+${fb.short}）：${fa.short}→${fb.short} ${s.aToB} + ${fb.short}→${fa.short} ${s.bToA} = 總計 ${s.total}`);
-        }
-      });
-      lines.push("");
-      lines.push("【最佳方陣佈局】");
-      const dR = showBorder ? R + 2 : R;
-      const dC = showBorder ? C + 2 : C;
-      for (let r = 0; r < dR; r++) {
-        const rowTokens = [];
-        for (let c = 0; c < dC; c++) {
-          const isB = showBorder && (r === 0 || r === dR - 1 || c === 0 || c === dC - 1);
-          if (isB) rowTokens.push("X");
-          else {
-            const val = grid[(showBorder ? r - 1 : r) * C + (showBorder ? c - 1 : c)];
-            rowTokens.push(val === 0 ? "X" : sp.flowers[fKeys[val - 1]].short);
+
+      fieldResults.forEach(fr => {
+        lines.push("");
+        lines.push(`==============================`);
+        lines.push(`【${fr.name}】尺寸：${fr.R} × ${fr.C}${showBorder ? "（外圍顯示可長花空地邊框）" : ""}`);
+        lines.push("花朵分布：" + fKeys.map((fk, i) => `${sp.flowers[fk].short} ${fr.fieldUsed[i]}`).join("｜"));
+        let rk = 0;
+        fr.allRules.forEach((rule, i) => {
+          const s = fr.verifiedAll[i];
+          const fa = sp.flowers[rule.a], fb = sp.flowers[rule.b];
+          const tag = rule.enabled ? `[主目標 #${++rk}]` : "[參考]";
+          lines.push(rule.a === rule.b
+            ? `${tag} ${rule.out}（${fa.short}自交）：總計 ${s.total}`
+            : `${tag} ${rule.out}（${fa.short}+${fb.short}）：${fa.short}→${fb.short} ${s.aToB} + ${fb.short}→${fa.short} ${s.bToA} = 總計 ${s.total}`);
+        });
+        const dR = showBorder ? fr.R + 2 : fr.R;
+        const dC = showBorder ? fr.C + 2 : fr.C;
+        for (let r = 0; r < dR; r++) {
+          const row = [];
+          for (let c = 0; c < dC; c++) {
+            const isB = showBorder && (r === 0 || r === dR - 1 || c === 0 || c === dC - 1);
+            if (isB) row.push("X");
+            else {
+              const v = fr.grid[(showBorder ? r - 1 : r) * fr.C + (showBorder ? c - 1 : c)];
+              row.push(v === 0 ? "X" : sp.flowers[fKeys[v - 1]].short);
+            }
           }
+          lines.push(row.join(" "));
         }
-        lines.push(rowTokens.join(" "));
-      }
+      });
       reportText.value = lines.join("\n");
+    }
+
+    function updateCellHover(box, fr, r, c, fKeys, sp) {
+      const val = fr.grid[r * fr.C + c];
+      const dirs = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      let emptyCount = 0;
+      const nb = new Array(fKeys.length + 1).fill(0);
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (nr < 0 || nr >= fr.R || nc < 0 || nc >= fr.C) emptyCount++;
+        else {
+          const nv = fr.grid[nr * fr.C + nc];
+          if (nv === 0) emptyCount++; else nb[nv]++;
+        }
+      }
+      if (val === 0) {
+        box.innerHTML = `座標 (列 ${r + 1}, 行 ${c + 1})：<strong>空地 (X)</strong>｜周圍空地 ${emptyCount} 格。`;
+        return;
+      }
+      const fname = sp.flowers[fKeys[val - 1]].name;
+      const contribs = [];
+      fr.allRules.forEach(rule => {
+        if (val === rule.ai && val === rule.bi) {
+          const n = emptyCount > 0 ? nb[rule.bi] : 0;
+          if (n > 0) contribs.push(`${rule.out} +${n}`);
+        } else if (val === rule.ai) {
+          const n = emptyCount > 0 ? nb[rule.bi] : 0;
+          if (n > 0) contribs.push(`${rule.out} +${n}`);
+        } else if (val === rule.bi) {
+          const n = emptyCount > 0 ? nb[rule.ai] : 0;
+          if (n > 0) contribs.push(`${rule.out} +${n}`);
+        }
+      });
+      box.innerHTML = `座標 (列 ${r + 1}, 行 ${c + 1})：<strong>${fname}</strong>｜周圍空地 <strong>${emptyCount}</strong> 格｜有效判定：${contribs.length ? contribs.join("、") : (emptyCount === 0 ? "無（周圍無空地）" : "無（周圍無目標花）")}`;
     }
 
     // Event Listeners
     speciesSelect.addEventListener("change", e => loadSpecies(e.target.value));
-    clearGoalsBtn.addEventListener("click", () => {
-      currentRules.forEach(r => (r.enabled = false));
-      renderGoals();
+    addFieldBtn.addEventListener("click", () => {
+      fields.push(createFieldConfig(`田地 ${fields.length + 1}`, 7, 7));
+      renderFieldsConfig();
     });
     showBorderToggle.addEventListener("change", () => {
-      if (lastResult) {
-        renderGridData(lastResult.grid, lastResult.R, lastResult.C);
-        renderStatsAndReport();
-      } else {
-        renderEmptyGrid();
-      }
+      if (lastResult) renderAllResults();
     });
-    rowsInput.addEventListener("change", () => { if (!lastResult) renderEmptyGrid(); });
-    colsInput.addEventListener("change", () => { if (!lastResult) renderEmptyGrid(); });
     startBtn.addEventListener("click", startSearch);
     stopBtn.addEventListener("click", () => {
       if (worker) worker.terminate();
