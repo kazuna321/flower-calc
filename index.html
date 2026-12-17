@@ -20,6 +20,17 @@
       z-index: 10;
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
     }
+    /* 加粗分類標題 */
+    select optgroup {
+      font-weight: 800;
+      color: #065f46;
+      background-color: #f1f5f9;
+    }
+    select option {
+      font-weight: 400;
+      color: #1e293b;
+      background-color: #ffffff;
+    }
   </style>
 </head>
 <body class="min-h-screen">
@@ -28,7 +39,7 @@
     <header class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div>
         <h1 class="text-2xl lg:text-3xl font-bold text-emerald-900 tracking-tight">星布谷地花朵雜交計算器</h1>
-        <p class="text-sm text-slate-500 mt-1">支援 13 種花・8 鄰域獨立空地判定・多目標字典序模擬退火優化</p>
+        <p class="text-sm text-slate-500 mt-1">杏鮑菇我請問往哪個方向拜可以出金花</p>
       </div>
       <div id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -70,6 +81,7 @@
             <h2 class="text-sm font-semibold text-slate-700">現有花朵數量上限</h2>
             <span id="totalFlowersHint" class="text-xs text-slate-400">共 0 朵</span>
           </div>
+          <p class="text-[11px] text-slate-400 mb-2">勾選「必用完」可強制將該色花朵全部擺上花田。</p>
           <div id="flowerInputs" class="grid grid-cols-2 gap-2.5"></div>
         </div>
 
@@ -179,7 +191,7 @@
 
   <script>
     // =========================================================================
-    // 13 種花資料庫（已套用最新名稱與配方修正）
+    // 13 種花資料庫
     // =========================================================================
     const SPECIES_DB = {
       iceflower: {
@@ -424,18 +436,24 @@
       currentRules = sp.rules.map(r => ({ ...r }));
       lastResult = null;
 
-      // Render flower inputs
+      // Render flower inputs + 必用完 checkbox
       flowerInputs.innerHTML = "";
       Object.entries(sp.flowers).forEach(([fk, f]) => {
         const div = document.createElement("div");
-        div.className = "flex flex-col";
+        div.className = "flex flex-col bg-slate-50/70 rounded-xl p-2 border border-slate-100";
         div.innerHTML = `
-          <label class="text-xs font-medium text-slate-600 mb-1 flex items-center gap-1.5">
-            <span class="w-3 h-3 rounded-sm inline-block border" style="background:${f.bg};border-color:${f.border}"></span>
-            <span>${f.name}</span>
-          </label>
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <label class="text-xs font-medium text-slate-700 flex items-center gap-1.5 truncate">
+              <span class="w-3 h-3 rounded-sm inline-block border shrink-0" style="background:${f.bg};border-color:${f.border}"></span>
+              <span class="truncate">${f.name}</span>
+            </label>
+          </div>
           <input data-flower="${fk}" type="number" min="0" max="200" value="${f.def}"
-            class="flower-count-input w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            class="flower-count-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer select-none">
+            <input data-force="${fk}" type="checkbox" class="flower-force-input w-3.5 h-3.5 accent-emerald-600 rounded" />
+            <span>必用完</span>
+          </label>
         `;
         flowerInputs.appendChild(div);
       });
@@ -665,27 +683,6 @@
 
       const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 
-      function evalCellContrib(grid, R, C, r, c, rulesIdx, activeMap) {
-        const val = grid[r * C + c];
-        if (val === 0) return null;
-        let hasEmpty = false;
-        const nb = activeMap;
-        nb.fill(0);
-        for (let d = 0; d < 8; d++) {
-          const nr = r + DIRS[d][0];
-          const nc = c + DIRS[d][1];
-          if (nr < 0 || nr >= R || nc < 0 || nc >= C) {
-            hasEmpty = true;
-          } else {
-            const nv = grid[nr * C + nc];
-            if (nv === 0) hasEmpty = true;
-            else nb[nv]++;
-          }
-        }
-        if (!hasEmpty) return null;
-        return nb;
-      }
-
       function computeAllScores(grid, R, C, rulesIdx, numTypes) {
         const scores = new Int32Array(rulesIdx.length);
         const nb = new Int32Array(numTypes + 1);
@@ -738,7 +735,7 @@
       }
 
       self.onmessage = function(e) {
-        const { R, C, counts, activeRules, restarts, iters, seedBase } = e.data;
+        const { R, C, counts, forceAll, activeRules, restarts, iters, seedBase } = e.data;
         const N = R * C;
         const numTypes = counts.length;
         const rulesIdx = activeRules.map(r => [r.ai, r.bi]);
@@ -755,7 +752,7 @@
           const grid = new Int32Array(N);
           const used = new Int32Array(numTypes + 1);
 
-          // Random initial placement
+          // Random initial placement: 優先放滿「必用完」的花
           const indices = Array.from({ length: N }, (_, i) => i);
           for (let i = N - 1; i > 0; i--) {
             const j = Math.floor(rng() * (i + 1));
@@ -763,6 +760,15 @@
           }
           let ptr = 0;
           for (let t = 1; t <= numTypes; t++) {
+            if (!forceAll[t - 1]) continue;
+            const lim = counts[t - 1];
+            for (let k = 0; k < lim && ptr < N; k++) {
+              grid[indices[ptr++]] = t;
+              used[t]++;
+            }
+          }
+          for (let t = 1; t <= numTypes; t++) {
+            if (forceAll[t - 1]) continue;
             const lim = counts[t - 1];
             for (let k = 0; k < lim && ptr < N; k++) {
               grid[indices[ptr++]] = t;
@@ -775,7 +781,6 @@
           let bestGrid = new Int32Array(grid);
           let curScalar = scalarScore(curScores);
 
-          // Collect affected cells for up to 2 positions (<= 18 cells)
           const mark = new Int32Array(N);
           let stamp = 1;
 
@@ -793,14 +798,15 @@
             let old1 = grid[i1], old2 = 0, new1 = 0, new2 = 0;
 
             if (moveType < 0.72) {
-              // Swap two cells
+              // Swap two cells (保持所有數量不變)
               i2 = Math.floor(rng() * N);
               if (i1 === i2 || grid[i1] === grid[i2]) continue;
               old2 = grid[i2];
               new1 = old2;
               new2 = old1;
             } else {
-              // Replace cell with empty or unused flower
+              // Replace cell: 如果原本是「必用完」的花，不允許移除/減少
+              if (old1 > 0 && forceAll[old1 - 1]) continue;
               const t = Math.floor(rng() * (numTypes + 1)); // 0..numTypes
               if (t === old1) continue;
               if (t > 0 && used[t] >= counts[t - 1]) continue;
@@ -912,7 +918,6 @@
                 bestGrid = new Int32Array(grid);
               }
             } else {
-              // Revert
               grid[i1] = old1;
               if (i2 !== -1) grid[i2] = old2;
             }
@@ -955,6 +960,17 @@
         const inp = document.querySelector(`.flower-count-input[data-flower="${fk}"]`);
         return Math.max(0, parseInt(inp.value, 10) || 0);
       });
+      const forceAll = fKeys.map(fk => {
+        const cb = document.querySelector(`.flower-force-input[data-force="${fk}"]`);
+        return !!(cb && cb.checked);
+      });
+
+      // 檢查「必用完」總數是否超過格子總數
+      const forcedSum = counts.reduce((acc, c, i) => acc + (forceAll[i] ? c : 0), 0);
+      if (forcedSum > R * C) {
+        alert(`「必用完」的花朵總數為 ${forcedSum} 朵，超過目前方陣大小 (${R}×${C} = ${R * C} 格)！請加大方陣尺寸或減少數量。`);
+        return;
+      }
 
       const activeRules = currentRules
         .filter(r => r.enabled)
@@ -1009,31 +1025,37 @@
             if (verifiedAll[fullIdx].total !== d.scores[i]) match = false;
           });
 
-          lastResult = { grid: d.grid, R, C, counts, verifiedAll, allRulesIdx, bestSeed: d.bestSeed, restarts, iters, match };
+          // 額外檢查必用完條件是否達成
+          const usedCheck = new Array(fKeys.length).fill(0);
+          d.grid.forEach(v => { if (v > 0) usedCheck[v - 1]++; });
+          let forceOk = true;
+          forceAll.forEach((isF, i) => {
+            if (isF && usedCheck[i] !== counts[i]) forceOk = false;
+          });
+
+          lastResult = { grid: d.grid, R, C, counts, forceAll, verifiedAll, allRulesIdx, bestSeed: d.bestSeed, restarts, iters, match: match && forceOk, forceOk };
           renderGridData(d.grid, R, C);
           renderStatsAndReport();
         }
       };
 
-      worker.postMessage({ R, C, counts, activeRules, restarts, iters, seedBase });
+      worker.postMessage({ R, C, counts, forceAll, activeRules, restarts, iters, seedBase });
     }
 
     function renderStatsAndReport() {
       if (!lastResult) return;
       const sp = SPECIES_DB[currentSpeciesKey];
       const fKeys = Object.keys(sp.flowers);
-      const { grid, R, C, counts, verifiedAll, allRulesIdx, bestSeed, restarts, iters, match } = lastResult;
+      const { grid, R, C, counts, forceAll, verifiedAll, allRulesIdx, bestSeed, restarts, iters, match, forceOk } = lastResult;
 
-      verifyBadge.textContent = match ? "獨立全盤驗證通過（零誤差）" : "驗證差異";
+      verifyBadge.textContent = match ? "獨立全盤驗證通過（零誤差）" : (forceOk ? "判定驗證差異" : "必用完條件未達標");
       verifyBadge.className = match
         ? "text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"
         : "text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200";
 
-      // Used counts
       const used = new Array(fKeys.length).fill(0);
       grid.forEach(v => { if (v > 0) used[v - 1]++; });
 
-      // Stats cards
       statsCards.innerHTML = "";
       allRulesIdx.forEach((rule, i) => {
         const s = verifiedAll[i];
@@ -1055,7 +1077,6 @@
         statsCards.appendChild(card);
       });
 
-      // Plain text report
       const showBorder = showBorderToggle.checked;
       const lines = [];
       lines.push(`【星布谷地花朵雜交計算器】${sp.name}`);
@@ -1065,7 +1086,8 @@
       lines.push("");
       lines.push("【花朵使用與剩餘數量】");
       fKeys.forEach((fk, i) => {
-        lines.push(`${sp.flowers[fk].name}：使用 ${used[i]} / 上限 ${counts[i]}（剩餘 ${counts[i] - used[i]}）`);
+        const tag = forceAll[i] ? " [必用完]" : "";
+        lines.push(`${sp.flowers[fk].name}${tag}：使用 ${used[i]} / 上限 ${counts[i]}（剩餘 ${counts[i] - used[i]}）`);
       });
       lines.push("");
       lines.push("【雜交判定次數】");
