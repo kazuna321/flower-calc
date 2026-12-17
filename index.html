@@ -31,6 +31,28 @@
       color: #1e293b;
       background-color: #ffffff;
     }
+    /* 拖曳排序樣式 */
+    .goal-item {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .goal-item.dragging {
+      opacity: 0.92;
+      transform: scale(1.02);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+      z-index: 50;
+      border-color: #10b981;
+      background-color: #ecfdf5;
+    }
+    .goal-item.drag-over {
+      border-top: 2px solid #10b981;
+    }
+    .drag-handle {
+      touch-action: none;
+      cursor: grab;
+    }
+    .drag-handle:active {
+      cursor: grabbing;
+    }
   </style>
 </head>
 <body class="min-h-screen">
@@ -39,7 +61,7 @@
     <header class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div>
         <h1 class="text-2xl lg:text-3xl font-bold text-emerald-900 tracking-tight">星布谷地花朵雜交計算器</h1>
-        <p class="text-sm text-slate-500 mt-1">杏鮑菇我請問往哪個方向拜可以出金花</p>
+        <p class="text-sm text-slate-500 mt-1">AKA金花招魂計算器</p>
       </div>
       <div id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -106,10 +128,11 @@
 
         <!-- Goals & Priority -->
         <div class="border-t border-slate-100 pt-4">
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center justify-between mb-1.5">
             <h2 class="text-sm font-semibold text-slate-700">本次計算主目標（可多選）</h2>
-            <span class="text-[11px] text-slate-400">由上至下優先</span>
+            <button id="clearGoalsBtn" type="button" class="text-[11px] font-medium text-slate-400 hover:text-rose-500 transition">全取消</button>
           </div>
+          <p class="text-[11px] text-slate-400 mb-2">依勾選順序自動編號，或按住左側 <span class="font-bold text-slate-500">⋮⋮</span> 拖曳排序。</p>
           <div id="goalsList" class="space-y-2"></div>
         </div>
 
@@ -413,6 +436,7 @@
     const colsInput = document.getElementById("colsInput");
     const showBorderToggle = document.getElementById("showBorderToggle");
     const goalsList = document.getElementById("goalsList");
+    const clearGoalsBtn = document.getElementById("clearGoalsBtn");
     const restartsInput = document.getElementById("restartsInput");
     const itersInput = document.getElementById("itersInput");
     const startBtn = document.getElementById("startBtn");
@@ -434,6 +458,7 @@
       currentSpeciesKey = key;
       const sp = SPECIES_DB[key];
       currentRules = sp.rules.map(r => ({ ...r }));
+      normalizeRulesOrder();
       lastResult = null;
 
       // Render flower inputs + 必用完 checkbox
@@ -478,53 +503,128 @@
       totalFlowersHint.textContent = `共 ${sum} 朵`;
     }
 
+    // 將已勾選的規則維持在前面，未勾選的排在後面
+    function normalizeRulesOrder() {
+      const enabled = currentRules.filter(r => r.enabled);
+      const disabled = currentRules.filter(r => !r.enabled);
+      currentRules = [...enabled, ...disabled];
+    }
+
     function renderGoals() {
       const sp = SPECIES_DB[currentSpeciesKey];
       goalsList.innerHTML = "";
+      let rank = 0;
+
       currentRules.forEach((rule, idx) => {
         const fa = sp.flowers[rule.a];
         const fb = sp.flowers[rule.b];
         const isSelf = rule.a === rule.b;
+        const currentRank = rule.enabled ? ++rank : null;
+
         const row = document.createElement("div");
-        row.className = `flex items-center justify-between gap-2 p-2 rounded-xl border text-xs ${rule.enabled ? "bg-emerald-50/60 border-emerald-200" : "bg-slate-50 border-slate-200 opacity-75"}`;
+        row.dataset.idx = idx;
+        row.dataset.id = rule.id;
+        row.className = `goal-item flex items-center gap-2 p-2.5 rounded-xl border text-xs select-none ${
+          rule.enabled
+            ? "bg-emerald-50/70 border-emerald-200 shadow-sm"
+            : "bg-slate-50 border-slate-200 opacity-75"
+        }`;
+
         row.innerHTML = `
-          <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
-            <input type="checkbox" ${rule.enabled ? "checked" : ""} data-idx="${idx}" class="goal-toggle w-4 h-4 accent-emerald-600 rounded shrink-0" />
+          <div class="drag-handle px-1 py-1 text-slate-400 hover:text-emerald-700 text-base leading-none shrink-0" title="按住拖曳調整順序">⋮⋮</div>
+          <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" ${rule.enabled ? "checked" : ""} data-id="${rule.id}" class="goal-toggle w-4 h-4 accent-emerald-600 rounded shrink-0" />
+            <span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
+              rule.enabled
+                ? "bg-emerald-600 text-white shadow-sm"
+                : "bg-slate-200 text-slate-400"
+            }">${rule.enabled ? currentRank : "-"}</span>
             <div class="truncate">
               <div class="font-semibold text-slate-800 truncate">${rule.out}</div>
               <div class="text-[11px] text-slate-500 truncate">${fa.short} + ${fb.short} ${isSelf ? '<span class="text-amber-600 font-medium">(自交)</span>' : ""}</div>
             </div>
           </label>
-          <div class="flex flex-col gap-0.5 shrink-0">
-            <button data-up="${idx}" ${idx === 0 ? "disabled" : ""} class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30">↑</button>
-            <button data-down="${idx}" ${idx === currentRules.length - 1 ? "disabled" : ""} class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30">↓</button>
-          </div>
         `;
         goalsList.appendChild(row);
       });
 
+      // 勾選即編號：勾選後自動排到已勾選區的最後一位；取消勾選後移到未勾選區
       goalsList.querySelectorAll(".goal-toggle").forEach(cb => {
         cb.addEventListener("change", e => {
-          currentRules[+e.target.dataset.idx].enabled = e.target.checked;
+          const id = e.target.dataset.id;
+          const idx = currentRules.findIndex(r => r.id === id);
+          if (idx === -1) return;
+          const [item] = currentRules.splice(idx, 1);
+          item.enabled = e.target.checked;
+
+          if (item.enabled) {
+            const firstDisabled = currentRules.findIndex(r => !r.enabled);
+            if (firstDisabled === -1) currentRules.push(item);
+            else currentRules.splice(firstDisabled, 0, item);
+          } else {
+            currentRules.push(item);
+          }
           renderGoals();
         });
       });
-      goalsList.querySelectorAll("[data-up]").forEach(btn => {
-        btn.addEventListener("click", e => {
-          const i = +e.currentTarget.dataset.up;
-          if (i > 0) {
-            [currentRules[i - 1], currentRules[i]] = [currentRules[i], currentRules[i - 1]];
-            renderGoals();
-          }
-        });
-      });
-      goalsList.querySelectorAll("[data-down]").forEach(btn => {
-        btn.addEventListener("click", e => {
-          const i = +e.currentTarget.dataset.down;
-          if (i < currentRules.length - 1) {
-            [currentRules[i + 1], currentRules[i]] = [currentRules[i], currentRules[i + 1]];
-            renderGoals();
-          }
+
+      attachDragHandlers();
+    }
+
+    // 支援滑鼠與手機觸控的拖曳排序（Pointer Events）
+    function attachDragHandlers() {
+      const items = [...goalsList.querySelectorAll(".goal-item")];
+      let dragSrcEl = null;
+
+      items.forEach(item => {
+        const handle = item.querySelector(".drag-handle");
+        if (!handle) return;
+
+        handle.addEventListener("pointerdown", e => {
+          e.preventDefault();
+          dragSrcEl = item;
+          item.classList.add("dragging");
+
+          const onMove = ev => {
+            if (!dragSrcEl) return;
+            const elemBelow = document.elementFromPoint(ev.clientX, ev.clientY);
+            const targetItem = elemBelow ? elemBelow.closest(".goal-item") : null;
+            items.forEach(el => el.classList.remove("drag-over"));
+            if (targetItem && targetItem !== dragSrcEl) {
+              targetItem.classList.add("drag-over");
+            }
+          };
+
+          const onUp = ev => {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
+
+            const elemBelow = document.elementFromPoint(ev.clientX, ev.clientY);
+            const targetItem = elemBelow ? elemBelow.closest(".goal-item") : null;
+
+            dragSrcEl.classList.remove("dragging");
+            items.forEach(el => el.classList.remove("drag-over"));
+
+            if (targetItem && targetItem !== dragSrcEl) {
+              const fromId = dragSrcEl.dataset.id;
+              const toId = targetItem.dataset.id;
+              const fromIdx = currentRules.findIndex(r => r.id === fromId);
+              const toIdx = currentRules.findIndex(r => r.id === toId);
+              if (fromIdx !== -1 && toIdx !== -1) {
+                const [moved] = currentRules.splice(fromIdx, 1);
+                currentRules.splice(toIdx, 0, moved);
+                // 保持「已勾選在上、未勾選在下」
+                normalizeRulesOrder();
+                renderGoals();
+              }
+            }
+            dragSrcEl = null;
+          };
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
         });
       });
     }
@@ -752,7 +852,6 @@
           const grid = new Int32Array(N);
           const used = new Int32Array(numTypes + 1);
 
-          // Random initial placement: 優先放滿「必用完」的花
           const indices = Array.from({ length: N }, (_, i) => i);
           for (let i = N - 1; i > 0; i--) {
             const j = Math.floor(rng() * (i + 1));
@@ -798,22 +897,19 @@
             let old1 = grid[i1], old2 = 0, new1 = 0, new2 = 0;
 
             if (moveType < 0.72) {
-              // Swap two cells (保持所有數量不變)
               i2 = Math.floor(rng() * N);
               if (i1 === i2 || grid[i1] === grid[i2]) continue;
               old2 = grid[i2];
               new1 = old2;
               new2 = old1;
             } else {
-              // Replace cell: 如果原本是「必用完」的花，不允許移除/減少
               if (old1 > 0 && forceAll[old1 - 1]) continue;
-              const t = Math.floor(rng() * (numTypes + 1)); // 0..numTypes
+              const t = Math.floor(rng() * (numTypes + 1));
               if (t === old1) continue;
               if (t > 0 && used[t] >= counts[t - 1]) continue;
               new1 = t;
             }
 
-            // Collect unique affected cells
             stamp++;
             const aff = [];
             const r1 = (i1 / C) | 0, c1 = i1 % C;
@@ -839,7 +935,6 @@
               }
             }
 
-            // Old contribution
             const delta = new Int32Array(nRules);
             for (let k = 0; k < aff.length; k++) {
               const idx = aff[k];
@@ -868,11 +963,9 @@
               }
             }
 
-            // Apply move
             grid[i1] = new1;
             if (i2 !== -1) grid[i2] = new2;
 
-            // New contribution
             for (let k = 0; k < aff.length; k++) {
               const idx = aff[k];
               const val = grid[idx];
@@ -900,7 +993,6 @@
               }
             }
 
-            // Compute new scores
             const nextScores = new Int32Array(nRules);
             for (let r = 0; r < nRules; r++) nextScores[r] = curScores[r] + delta[r];
             const nextScalar = scalarScore(nextScores);
@@ -965,7 +1057,6 @@
         return !!(cb && cb.checked);
       });
 
-      // 檢查「必用完」總數是否超過格子總數
       const forcedSum = counts.reduce((acc, c, i) => acc + (forceAll[i] ? c : 0), 0);
       if (forcedSum > R * C) {
         alert(`「必用完」的花朵總數為 ${forcedSum} 朵，超過目前方陣大小 (${R}×${C} = ${R * C} 格)！請加大方陣尺寸或減少數量。`);
@@ -1011,7 +1102,6 @@
           stopBtn.classList.add("hidden");
           statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>計算完成</span>`;
 
-          // 獨立全盤重算驗證
           const allRulesIdx = currentRules.map(r => ({
             ...r,
             ai: fKeys.indexOf(r.a) + 1,
@@ -1025,7 +1115,6 @@
             if (verifiedAll[fullIdx].total !== d.scores[i]) match = false;
           });
 
-          // 額外檢查必用完條件是否達成
           const usedCheck = new Array(fKeys.length).fill(0);
           d.grid.forEach(v => { if (v > 0) usedCheck[v - 1]++; });
           let forceOk = true;
@@ -1057,17 +1146,19 @@
       grid.forEach(v => { if (v > 0) used[v - 1]++; });
 
       statsCards.innerHTML = "";
+      let rank = 0;
       allRulesIdx.forEach((rule, i) => {
         const s = verifiedAll[i];
         const fa = sp.flowers[rule.a];
         const fb = sp.flowers[rule.b];
         const isSelf = rule.a === rule.b;
+        const badgeText = rule.enabled ? `主目標 #${++rank}` : "參考";
         const card = document.createElement("div");
         card.className = `rounded-xl border p-3 ${rule.enabled ? "bg-emerald-50/40 border-emerald-200" : "bg-slate-50 border-slate-200"}`;
         card.innerHTML = `
           <div class="flex items-center justify-between mb-1">
             <span class="text-xs font-bold text-slate-800">${rule.out}</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded ${rule.enabled ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-500"}">${rule.enabled ? "主目標" : "參考"}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded ${rule.enabled ? "bg-emerald-100 text-emerald-700 font-semibold" : "bg-slate-200 text-slate-500"}">${badgeText}</span>
           </div>
           <div class="text-2xl font-extrabold text-emerald-900">${s.total}</div>
           <div class="text-[11px] text-slate-500 mt-1">
@@ -1091,11 +1182,12 @@
       });
       lines.push("");
       lines.push("【雜交判定次數】");
+      let rRank = 0;
       allRulesIdx.forEach((rule, i) => {
         const s = verifiedAll[i];
         const fa = sp.flowers[rule.a];
         const fb = sp.flowers[rule.b];
-        const tag = rule.enabled ? "[主目標]" : "[參考]";
+        const tag = rule.enabled ? `[主目標 #${++rRank}]` : "[參考]";
         if (rule.a === rule.b) {
           lines.push(`${tag} ${rule.out}（${fa.short}自交）：總計 ${s.total}`);
         } else {
@@ -1123,6 +1215,10 @@
 
     // Event Listeners
     speciesSelect.addEventListener("change", e => loadSpecies(e.target.value));
+    clearGoalsBtn.addEventListener("click", () => {
+      currentRules.forEach(r => (r.enabled = false));
+      renderGoals();
+    });
     showBorderToggle.addEventListener("change", () => {
       if (lastResult) {
         renderGridData(lastResult.grid, lastResult.R, lastResult.C);
