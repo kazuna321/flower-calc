@@ -3,67 +3,79 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>星布谷地莊園規劃工具｜花朵雜交 & 農田變異</title>
+  <title>星布谷地星嶼規劃工具｜花朵雜交 & 農田變異</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --bg-cream: #f4efe6;
-      --card-bg: #fcfaf6;
-      --sage-900: #2a3b2c;
-      --sage-700: #3f5a40;
-      --sage-600: #527350;
-      --sage-500: #6b8f67;
-      --sage-100: #e5ece2;
-      --sage-50: #f0f5ee;
-      --wood-700: #7c583b;
-      --wood-500: #a47952;
-      --wood-200: #e3d5c3;
-      --border-warm: #dcd0be;
-      --text-main: #2e261f;
-      --text-muted: #6f6254;
+      --bg-cream: #fbf6ec;
+      --bg-cream-dot: rgba(188, 148, 102, 0.11);
+      --card-bg: #fffdf8;
+      --card-tint: #f6efe2;
+      --sage-900: #2f4d36;
+      --sage-700: #466e4e;
+      --sage-600: #5a8762;
+      --sage-500: #72a07a;
+      --sage-100: #e8f1e6;
+      --sage-50: #f3f8f1;
+      --caramel-700: #8c5a32;
+      --caramel-500: #b87c4b;
+      --caramel-200: #ebd8c0;
+      --border-warm: #e4d5c0;
+      --text-main: #3a2e23;
+      --text-muted: #7a6855;
     }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
       background-color: var(--bg-cream);
-      background-image: radial-gradient(rgba(164, 121, 82, 0.08) 1px, transparent 1px);
-      background-size: 20px 20px;
+      background-image:
+        radial-gradient(var(--bg-cream-dot) 1.2px, transparent 1.2px),
+        radial-gradient(rgba(114, 160, 122, 0.06) 1px, transparent 1px);
+      background-size: 24px 24px, 48px 48px;
+      background-position: 0 0, 12px 12px;
       color: var(--text-main);
     }
     .garden-card {
       background: var(--card-bg);
       border: 1.5px solid var(--border-warm);
-      box-shadow: 0 6px 22px -10px rgba(63, 90, 64, 0.14), inset 0 1px 0 rgba(255,255,255,0.8);
+      box-shadow:
+        0 10px 28px -12px rgba(140, 90, 50, 0.14),
+        0 2px 6px -2px rgba(140, 90, 50, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .garden-card:hover {
+      border-color: #dac5a8;
     }
     .grid-cell {
       aspect-ratio: 1 / 1;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
     }
     .grid-cell:hover {
-      transform: scale(1.07);
+      transform: scale(1.08);
       z-index: 10;
-      box-shadow: 0 4px 12px rgba(46, 38, 31, 0.16);
+      box-shadow: 0 6px 14px rgba(140, 90, 50, 0.18);
     }
     .paint-cell {
       aspect-ratio: 1 / 1;
       touch-action: none;
-      transition: transform 0.08s ease;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
     }
     .paint-cell:active {
-      transform: scale(0.95);
+      transform: scale(0.92);
     }
     .goal-item {
       transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
     }
     .goal-item.dragging {
-      opacity: 0.94;
+      opacity: 0.95;
       transform: scale(1.02);
-      box-shadow: 0 8px 20px rgba(63, 90, 64, 0.2);
+      box-shadow: 0 10px 24px rgba(70, 110, 78, 0.2);
       z-index: 50;
       border-color: var(--sage-500);
       background-color: var(--sage-50);
     }
     .goal-item.drag-over {
-      border-top: 2px solid var(--sage-600);
+      border-top: 2.5px solid var(--sage-600);
     }
     .drag-handle {
       touch-action: none;
@@ -73,30 +85,31 @@
       cursor: grabbing;
     }
     .tab-btn.active {
-      background-color: var(--sage-700);
+      background: linear-gradient(180deg, #5a8762 0%, #466e4e 100%);
       color: #ffffff;
-      box-shadow: 0 2px 8px rgba(63, 90, 64, 0.28);
+      box-shadow: 0 4px 12px rgba(70, 110, 78, 0.28);
     }
     .top-tool-btn.active {
       background-color: var(--card-bg);
       color: var(--sage-900);
-      box-shadow: 0 2px 10px rgba(124, 88, 59, 0.16);
-      border: 1px solid var(--wood-200);
+      box-shadow: 0 3px 10px rgba(140, 90, 50, 0.14);
+      border: 1px solid var(--caramel-200);
     }
     .farm-cell {
       aspect-ratio: 1 / 1;
       touch-action: none;
       user-select: none;
+      transition: transform 0.08s ease;
     }
     .farm-cell:hover {
-      outline: 2px solid var(--sage-700);
+      outline: 2px solid var(--caramel-500);
       z-index: 10;
     }
-    .stage-badge-normal { background: #fffdf9; border: 1px solid #d5c7b4; color: #2e261f; }
+    .stage-badge-normal { background: #fffdf9; border: 1px solid #dccbb3; color: #3a2e23; }
     .stage-badge-abundant { background: #fef3c7; border: 1.5px solid #c97a16; color: #8c4808; }
     .stage-badge-exotic { background: #f3e8ff; border: 1.5px solid #8a3ab9; color: #5b1d85; }
     .stamp-preview-valid {
-      background-color: rgba(82, 115, 80, 0.26) !important;
+      background-color: rgba(90, 135, 98, 0.26) !important;
       outline: 2px dashed var(--sage-700) !important;
       outline-offset: -2px;
       z-index: 20;
@@ -108,23 +121,29 @@
       z-index: 20;
     }
     .crop-chip {
-      background-color: #f7f2ea;
-      border: 1px solid #ddd0bd;
-      color: #4a3f35;
+      background-color: #faf4ea;
+      border: 1px solid #e2d3bc;
+      color: #4f4033;
+      transition: all 0.12s ease;
     }
     .crop-chip:hover {
-      background-color: #eee6d8;
-      border-color: #bfa98e;
+      background-color: #f2e8d6;
+      border-color: #cbb290;
     }
     .crop-chip.active {
       background-color: var(--sage-100);
       border: 1.5px solid var(--sage-700);
       color: var(--sage-900);
-      box-shadow: 0 2px 6px rgba(63, 90, 64, 0.16);
+      box-shadow: 0 3px 8px rgba(70, 110, 78, 0.18);
+    }
+    /* Soft warm button press feedback */
+    button:active {
+      transform: translateY(0.5px);
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #ede5d8; border-radius: 99px; }
-    ::-webkit-scrollbar-thumb { background: #c5b49c; border-radius: 99px; }
+    ::-webkit-scrollbar-track { background: #f3ebdd; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: #cfb89a; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #b89c78; }
   </style>
 </head>
 <body class="min-h-screen">
@@ -132,16 +151,16 @@
     <!-- Global Header with Dual-Tool Switcher -->
     <header class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div class="flex items-center gap-3">
-        <span id="headerIcon" class="w-10 h-10 rounded-2xl bg-[#e5ece2] border border-[#c8d5c3] flex items-center justify-center text-xl shadow-sm">🌼</span>
+        <span id="headerIcon" class="w-11 h-11 rounded-2xl bg-[#fef7e6] border-2 border-[#ebd8c0] flex items-center justify-center text-2xl shadow-sm">🌼</span>
         <div>
-          <h1 id="headerTitle" class="text-2xl lg:text-3xl font-bold text-[#2a3b2c] tracking-tight">星布谷地花朵雜交計算器</h1>
-          <p id="headerSub" class="text-xs sm:text-sm text-[#6f6254] mt-0.5 font-medium">AKA金花招魂計算器</p>
+          <h1 id="headerTitle" class="text-2xl lg:text-3xl font-extrabold text-[#2f4d36] tracking-tight">星布谷地花朵雜交計算器</h1>
+          <p id="headerSub" class="text-xs sm:text-sm text-[#7a6855] mt-0.5 font-medium">AKA金花招魂計算器</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
         <!-- Dual Tool Switch -->
-        <div class="bg-[#e3d5c3] p-1 rounded-2xl inline-flex gap-1 border border-[#e3dbd0]">
+        <div class="bg-[#ebd9c2] p-1 rounded-2xl inline-flex gap-1 border border-[#e3dbd0]">
           <button id="toolFlowerBtn" type="button" class="top-tool-btn active px-4 py-2 rounded-xl text-xs font-bold text-[#5c554c] transition">
             🌼 花朵雜交計算器
           </button>
@@ -150,7 +169,7 @@
           </button>
         </div>
 
-        <div id="statusBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#e5ece2] text-[#3f5a40] border border-[#c8d5c3]">
+        <div id="statusBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#e8f1e6] text-[#466e4e] border border-[#c4d8bf]">
           <span class="w-2 h-2 rounded-full bg-[#5b826a]"></span>
           <span>準備就緒</span>
         </div>
@@ -163,64 +182,64 @@
     <div id="toolFlowerView" class="grid grid-cols-1 lg:grid-cols-[390px_1fr] gap-6 items-start">
       <!-- Left Control Panel -->
       <aside class="garden-card rounded-3xl p-5 space-y-5">
-        <div class="bg-[#ede5d8] p-1 rounded-2xl grid grid-cols-2 gap-1 border border-[#dcd0be]">
-          <button id="modeSingleBtn" type="button" class="py-2 px-3 rounded-xl text-xs font-bold transition bg-white text-[#2a3b2c] shadow-sm">
+        <div class="bg-[#f2e8d8] p-1 rounded-2xl grid grid-cols-2 gap-1 border border-[#e4d5c0]">
+          <button id="modeSingleBtn" type="button" class="py-2 px-3 rounded-xl text-xs font-bold transition bg-white text-[#2f4d36] shadow-sm">
             單田快速計算
           </button>
-          <button id="modeMultiBtn" type="button" class="py-2 px-3 rounded-xl text-xs font-bold transition text-[#6f6254] hover:text-[#2a3b2c]">
+          <button id="modeMultiBtn" type="button" class="py-2 px-3 rounded-xl text-xs font-bold transition text-[#7a6855] hover:text-[#2f4d36]">
             多田協同規劃
           </button>
         </div>
 
         <div class="relative">
-          <label class="block text-xs font-bold text-[#3f5a40] mb-1.5">選擇花種</label>
-          <button id="speciesDropdownBtn" type="button" class="w-full flex items-center justify-between rounded-2xl border border-[#cbbfa9] bg-[#f7f2ea] hover:bg-[#ede5d8] px-3.5 py-2.5 text-sm font-bold text-[#2e261f] transition">
+          <label class="block text-xs font-bold text-[#466e4e] mb-1.5">選擇花種</label>
+          <button id="speciesDropdownBtn" type="button" class="w-full flex items-center justify-between rounded-2xl border border-[#cbbfa9] bg-[#faf4ea] hover:bg-[#f2e8d8] px-3.5 py-2.5 text-sm font-bold text-[#3a2e23] transition">
             <span id="speciesBtnLabel" class="flex items-center gap-2"></span>
-            <svg class="w-4 h-4 text-[#6f6254]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            <svg class="w-4 h-4 text-[#7a6855]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
           </button>
-          <div id="speciesMenu" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-2xl border border-[#dcd0be] shadow-xl z-40 max-h-80 overflow-y-auto p-2 space-y-2"></div>
+          <div id="speciesMenu" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-2xl border border-[#e4d5c0] shadow-xl z-40 max-h-80 overflow-y-auto p-2 space-y-2"></div>
         </div>
 
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <h2 class="text-xs font-bold text-[#3f5a40]">現有花朵數量上限</h2>
-            <span id="totalFlowersHint" class="text-[11px] font-semibold text-[#6f6254] bg-[#ede5d8] px-2 py-0.5 rounded-full">共 0 朵</span>
+            <h2 class="text-xs font-bold text-[#466e4e]">現有花朵數量上限</h2>
+            <span id="totalFlowersHint" class="text-[11px] font-semibold text-[#7a6855] bg-[#f2e8d8] px-2 py-0.5 rounded-full">共 0 朵</span>
           </div>
           <p class="text-[11px] text-[#948b7e] mb-2">勾選「必用完」可強制將該色花朵全數擺上花田。</p>
           <div id="flowerInputs" class="grid grid-cols-2 gap-2.5"></div>
         </div>
 
-        <div id="multiAllocSection" class="hidden border-t border-[#e3d5c3] pt-4 space-y-2">
-          <h2 class="text-xs font-bold text-[#3f5a40]">多田分配方式</h2>
+        <div id="multiAllocSection" class="hidden border-t border-[#ebd9c2] pt-4 space-y-2">
+          <h2 class="text-xs font-bold text-[#466e4e]">多田分配方式</h2>
           <div class="grid grid-cols-1 gap-2">
-            <label class="flex items-start gap-2.5 p-2.5 rounded-2xl border border-[#dcd0be] bg-[#f7f2ea] cursor-pointer hover:border-[#6f987f] transition">
-              <input type="radio" name="allocMode" value="sequential" checked class="mt-0.5 accent-[#3f5a40]" />
+            <label class="flex items-start gap-2.5 p-2.5 rounded-2xl border border-[#e4d5c0] bg-[#faf4ea] cursor-pointer hover:border-[#6f987f] transition">
+              <input type="radio" name="allocMode" value="sequential" checked class="mt-0.5 accent-[#466e4e]" />
               <div>
-                <div class="text-xs font-bold text-[#2e261f]">優先滿足第一塊田</div>
-                <div class="text-[11px] text-[#6f6254] mt-0.5">先集中給「田地 1」算到最好，剩下的花再留給後面的田地。</div>
+                <div class="text-xs font-bold text-[#3a2e23]">優先滿足第一塊田</div>
+                <div class="text-[11px] text-[#7a6855] mt-0.5">先集中給「田地 1」算到最好，剩下的花再留給後面的田地。</div>
               </div>
             </label>
-            <label class="flex items-start gap-2.5 p-2.5 rounded-2xl border border-[#dcd0be] bg-[#f7f2ea] cursor-pointer hover:border-[#6f987f] transition">
-              <input type="radio" name="allocMode" value="balanced" class="mt-0.5 accent-[#3f5a40]" />
+            <label class="flex items-start gap-2.5 p-2.5 rounded-2xl border border-[#e4d5c0] bg-[#faf4ea] cursor-pointer hover:border-[#6f987f] transition">
+              <input type="radio" name="allocMode" value="balanced" class="mt-0.5 accent-[#466e4e]" />
               <div>
-                <div class="text-xs font-bold text-[#2e261f]">多田平衡分配</div>
-                <div class="text-[11px] text-[#6f6254] mt-0.5">所有田地同時計算並自動調度花朵，追求整體總產量最高。</div>
+                <div class="text-xs font-bold text-[#3a2e23]">多田平衡分配</div>
+                <div class="text-[11px] text-[#7a6855] mt-0.5">所有田地同時計算並自動調度花朵，追求整體總產量最高。</div>
               </div>
             </label>
           </div>
         </div>
 
-        <div class="border-t border-[#e3d5c3] pt-3">
+        <div class="border-t border-[#ebd9c2] pt-3">
           <label class="flex items-center justify-between cursor-pointer">
             <span class="text-xs font-medium text-[#5c554c]">顯示外圍可長花空地邊框</span>
-            <input id="showBorderToggle" type="checkbox" checked class="w-4 h-4 accent-[#3f5a40] rounded" />
+            <input id="showBorderToggle" type="checkbox" checked class="w-4 h-4 accent-[#466e4e] rounded" />
           </label>
         </div>
 
-        <div class="border-t border-[#e3d5c3] pt-4 space-y-3">
+        <div class="border-t border-[#ebd9c2] pt-4 space-y-3">
           <div class="flex items-center justify-between">
-            <h2 id="fieldsSectionTitle" class="text-xs font-bold text-[#3f5a40]">花田尺寸與主目標</h2>
-            <button id="addFieldBtn" type="button" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-xl bg-[#e5ece2] text-[#3f5a40] border border-[#c8d5c3] hover:bg-[#dce8df] transition">
+            <h2 id="fieldsSectionTitle" class="text-xs font-bold text-[#466e4e]">花田尺寸與主目標</h2>
+            <button id="addFieldBtn" type="button" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-xl bg-[#e8f1e6] text-[#466e4e] border border-[#c4d8bf] hover:bg-[#dce8df] transition">
               + 新增田地
             </button>
           </div>
@@ -228,22 +247,22 @@
           <div id="fieldsContainer" class="space-y-3"></div>
         </div>
 
-        <details class="border-t border-[#e3d5c3] pt-3">
-          <summary class="text-xs font-semibold text-[#6f6254] cursor-pointer hover:text-[#2a3b2c] select-none">進階搜索參數</summary>
+        <details class="border-t border-[#ebd9c2] pt-3">
+          <summary class="text-xs font-semibold text-[#7a6855] cursor-pointer hover:text-[#2f4d36] select-none">進階搜索參數</summary>
           <div class="grid grid-cols-2 gap-3 mt-3">
             <div>
-              <label for="restartsInput" class="block text-[11px] text-[#6f6254] mb-1">重啟次數（種子數）</label>
-              <input id="restartsInput" type="number" min="1" max="50" value="6" class="w-full rounded-xl border border-[#cbbfa9] bg-[#f7f2ea] px-2.5 py-1.5 text-sm" />
+              <label for="restartsInput" class="block text-[11px] text-[#7a6855] mb-1">重啟次數（種子數）</label>
+              <input id="restartsInput" type="number" min="1" max="50" value="6" class="w-full rounded-xl border border-[#cbbfa9] bg-[#faf4ea] px-2.5 py-1.5 text-sm" />
             </div>
             <div>
-              <label for="itersInput" class="block text-[11px] text-[#6f6254] mb-1">單次迭代次數</label>
-              <input id="itersInput" type="number" min="10000" max="2000000" step="10000" value="120000" class="w-full rounded-xl border border-[#cbbfa9] bg-[#f7f2ea] px-2.5 py-1.5 text-sm" />
+              <label for="itersInput" class="block text-[11px] text-[#7a6855] mb-1">單次迭代次數</label>
+              <input id="itersInput" type="number" min="10000" max="2000000" step="10000" value="120000" class="w-full rounded-xl border border-[#cbbfa9] bg-[#faf4ea] px-2.5 py-1.5 text-sm" />
             </div>
           </div>
         </details>
 
         <div class="pt-1 flex gap-2">
-          <button id="startBtn" class="flex-1 bg-[#3f5a40] hover:bg-[#3d5a48] active:bg-[#2a3b2c] text-white font-bold py-3 px-4 rounded-2xl text-sm shadow-md shadow-[#3f5a40]/20 transition">
+          <button id="startBtn" class="flex-1 bg-[#466e4e] hover:bg-[#3d5a48] active:bg-[#2f4d36] text-white font-bold py-3 px-4 rounded-2xl text-sm shadow-md shadow-[#466e4e]/20 transition">
             開始搜索最佳佈局
           </button>
           <button id="stopBtn" disabled class="hidden bg-[#c96a64] hover:bg-[#b55a54] text-white font-bold py-3 px-4 rounded-2xl text-sm shadow-sm transition">
@@ -252,12 +271,35 @@
         </div>
 
         <div id="progressWrap" class="hidden space-y-1.5">
-          <div class="flex justify-between text-xs text-[#6f6254]">
+          <div class="flex justify-between text-xs text-[#7a6855]">
             <span id="progressText">計算中...</span>
             <span id="progressPct">0%</span>
           </div>
-          <div class="w-full h-2.5 bg-[#e3d5c3] rounded-full overflow-hidden">
+          <div class="w-full h-2.5 bg-[#ebd9c2] rounded-full overflow-hidden">
             <div id="progressBar" class="h-full bg-[#5b826a] rounded-full transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Unified Estate Save / Load System -->
+        <div class="border-t border-[#ebd9c2] pt-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-[#466e4e]">星嶼整合存檔（花朵 + 農田）</h2>
+            <span id="flowerAutoSaveHint" class="text-[10px] text-[#7a6855]">自動儲存已啟用</span>
+          </div>
+          <p class="text-[10px] text-[#7a6855]">與「農田變異規劃器」共用同一組存檔槽，會同時記住所有花種的數量上限、必用完勾選與農田配置。</p>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-slot="1" class="unified-save-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#e8f1e6] text-[#466e4e] border border-[#c4d8bf] hover:bg-[#dce8df]">存檔 1</button>
+            <button type="button" data-slot="2" class="unified-save-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#e8f1e6] text-[#466e4e] border border-[#c4d8bf] hover:bg-[#dce8df]">存檔 2</button>
+            <button type="button" data-slot="3" class="unified-save-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#e8f1e6] text-[#466e4e] border border-[#c4d8bf] hover:bg-[#dce8df]">存檔 3</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-load="1" class="unified-load-btn py-1.5 rounded-xl text-[11px] font-semibold bg-[#faf4ea] text-[#5c554c] border border-[#cbbfa9] hover:bg-[#f2e8d8]">讀取 1</button>
+            <button type="button" data-load="2" class="unified-load-btn py-1.5 rounded-xl text-[11px] font-semibold bg-[#faf4ea] text-[#5c554c] border border-[#cbbfa9] hover:bg-[#f2e8d8]">讀取 2</button>
+            <button type="button" data-load="3" class="unified-load-btn py-1.5 rounded-xl text-[11px] font-semibold bg-[#faf4ea] text-[#5c554c] border border-[#cbbfa9] hover:bg-[#f2e8d8]">讀取 3</button>
+          </div>
+          <div class="flex gap-1.5">
+            <button id="flowerExportBtn" type="button" class="flex-1 py-1.5 rounded-xl text-[11px] font-semibold bg-white text-[#466e4e] border border-[#c4d8bf] hover:bg-[#f3f8f1]">複製存檔碼</button>
+            <button id="flowerImportBtn" type="button" class="flex-1 py-1.5 rounded-xl text-[11px] font-semibold bg-white text-[#466e4e] border border-[#c4d8bf] hover:bg-[#f3f8f1]">貼上匯入</button>
           </div>
         </div>
       </aside>
@@ -266,29 +308,29 @@
       <main class="space-y-5">
         <div class="garden-card rounded-2xl p-1.5 inline-flex flex-wrap gap-1">
           <button type="button" data-tab="results" class="tab-btn active px-4 py-2 rounded-xl text-xs font-bold text-[#5c554c] transition">佈局結果</button>
-          <button type="button" data-tab="compare" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold text-[#5c554c] hover:bg-[#ede5d8] transition">比對我目前的擺法</button>
-          <button type="button" data-tab="report" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold text-[#5c554c] hover:bg-[#ede5d8] transition">純文字報告</button>
+          <button type="button" data-tab="compare" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold text-[#5c554c] hover:bg-[#f2e8d8] transition">比對我目前的擺法</button>
+          <button type="button" data-tab="report" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold text-[#5c554c] hover:bg-[#f2e8d8] transition">純文字報告</button>
         </div>
 
         <div id="tab-results" class="space-y-5">
-          <section id="adviceCard" class="hidden garden-card rounded-3xl p-4 bg-[#f0f5ee] border-[#c8d5c3]">
+          <section id="adviceCard" class="hidden garden-card rounded-3xl p-4 bg-[#f3f8f1] border-[#c4d8bf]">
             <div class="flex items-start gap-3">
               <span class="text-xl shrink-0">🌱</span>
-              <div class="text-xs leading-relaxed text-[#2a3b2c]" id="adviceContent"></div>
+              <div class="text-xs leading-relaxed text-[#2f4d36]" id="adviceContent"></div>
             </div>
           </section>
 
           <section class="garden-card rounded-3xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-base font-bold text-[#2a3b2c]">總庫存使用與驗證總覽</h2>
-              <span id="verifyBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-[#ede5d8] text-[#6f6254]">尚未計算</span>
+              <h2 class="text-base font-bold text-[#2f4d36]">總庫存使用與驗證總覽</h2>
+              <span id="verifyBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-[#f2e8d8] text-[#7a6855]">尚未計算</span>
             </div>
             <div id="gridLegend" class="flex flex-wrap gap-2 text-xs"></div>
             <div id="globalStats" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
               <div class="text-[#948b7e] col-span-full">請點擊左側「開始搜索最佳佈局」以進行計算。</div>
             </div>
-            <div id="multiTotalHybridsWrap" class="hidden border-t border-[#e3d5c3] pt-4 space-y-2.5">
-              <h3 class="text-xs font-bold text-[#3f5a40]">所有田地合計判定數（方便比較總產量）</h3>
+            <div id="multiTotalHybridsWrap" class="hidden border-t border-[#ebd9c2] pt-4 space-y-2.5">
+              <h3 class="text-xs font-bold text-[#466e4e]">所有田地合計判定數（方便比較總產量）</h3>
               <div id="multiTotalHybrids" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
             </div>
           </section>
@@ -300,26 +342,26 @@
           <section class="garden-card rounded-3xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="text-base font-bold text-[#2a3b2c]">小畫家模式：驗算我目前的擺法</h2>
-                <p class="text-xs text-[#6f6254] mt-0.5">選擇畫筆花色後，直接點擊或拖曳下方格子塗色，即時比較與優化佈局的效率差距（支援多田合計對比）。</p>
+                <h2 class="text-base font-bold text-[#2f4d36]">小畫家模式：驗算我目前的擺法</h2>
+                <p class="text-xs text-[#7a6855] mt-0.5">選擇畫筆花色後，直接點擊或拖曳下方格子塗色，即時比較與優化佈局的效率差距（支援多田合計對比）。</p>
               </div>
               <div class="flex items-center gap-2">
-                <button id="paintLoadOptBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#e5ece2] text-[#3f5a40] border border-[#c8d5c3] hover:bg-[#dce8df] transition">帶入優化結果</button>
-                <button id="paintClearBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#ede5d8] text-[#6f6254] hover:bg-[#dcd0be] transition">清空本區畫布</button>
+                <button id="paintLoadOptBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#e8f1e6] text-[#466e4e] border border-[#c4d8bf] hover:bg-[#dce8df] transition">帶入優化結果</button>
+                <button id="paintClearBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#f2e8d8] text-[#7a6855] hover:bg-[#e4d5c0] transition">清空本區畫布</button>
               </div>
             </div>
             <div id="paintFieldTabs" class="hidden flex flex-wrap items-center gap-1.5 pb-1"></div>
-            <div class="flex flex-wrap items-center gap-2 bg-[#f7f2ea] p-3 rounded-2xl border border-[#dcd0be]">
-              <span class="text-xs font-bold text-[#3f5a40] mr-1">畫筆：</span>
+            <div class="flex flex-wrap items-center gap-2 bg-[#faf4ea] p-3 rounded-2xl border border-[#e4d5c0]">
+              <span class="text-xs font-bold text-[#466e4e] mr-1">畫筆：</span>
               <div id="paintPalette" class="flex flex-wrap gap-1.5"></div>
             </div>
             <div class="overflow-x-auto pb-1 flex justify-center">
-              <div id="paintGrid" class="inline-grid gap-1 p-2.5 bg-[#ede5d8] rounded-2xl border border-[#dcd0be]"></div>
+              <div id="paintGrid" class="inline-grid gap-1 p-2.5 bg-[#f2e8d8] rounded-2xl border border-[#e4d5c0]"></div>
             </div>
-            <div class="border-t border-[#e3d5c3] pt-4 space-y-3">
+            <div class="border-t border-[#ebd9c2] pt-4 space-y-3">
               <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold text-[#2a3b2c]">效率比較結果（原本 vs 優化後）</h3>
-                <span id="compareTargetHint" class="text-[11px] text-[#6f6254]"></span>
+                <h3 class="text-sm font-bold text-[#2f4d36]">效率比較結果（原本 vs 優化後）</h3>
+                <span id="compareTargetHint" class="text-[11px] text-[#7a6855]"></span>
               </div>
               <div id="compareCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
             </div>
@@ -329,10 +371,10 @@
         <div id="tab-report" class="hidden">
           <section class="garden-card rounded-3xl p-5 space-y-3">
             <div class="flex items-center justify-between">
-              <h2 class="text-base font-bold text-[#2a3b2c]">標準化純文字報告</h2>
-              <button id="copyBtn" class="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-[#e5ece2] text-[#3f5a40] hover:bg-[#dce8df] border border-[#c8d5c3] transition">一鍵複製報告</button>
+              <h2 class="text-base font-bold text-[#2f4d36]">標準化純文字報告</h2>
+              <button id="copyBtn" class="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-[#e8f1e6] text-[#466e4e] hover:bg-[#dce8df] border border-[#c4d8bf] transition">一鍵複製報告</button>
             </div>
-            <textarea id="reportText" readonly rows="18" class="w-full font-mono text-xs bg-[#f7f2ea] border border-[#dcd0be] rounded-2xl p-3.5 text-[#3d3933] focus:outline-none"></textarea>
+            <textarea id="reportText" readonly rows="18" class="w-full font-mono text-xs bg-[#faf4ea] border border-[#e4d5c0] rounded-2xl p-3.5 text-[#3d3933] focus:outline-none"></textarea>
           </section>
         </div>
       </main>
@@ -345,31 +387,31 @@
       <!-- Farm Left Control Panel -->
       <aside class="garden-card rounded-3xl p-5 space-y-5">
         <!-- Farm Sub-Mode Switcher -->
-        <div class="bg-[#ede5d8] p-1 rounded-2xl grid grid-cols-2 gap-1 border border-[#dcd0be]">
-          <button id="farmSubVerifyBtn" type="button" class="py-2 px-2.5 rounded-xl text-xs font-bold transition bg-white text-[#2a3b2c] shadow-sm">
+        <div class="bg-[#f2e8d8] p-1 rounded-2xl grid grid-cols-2 gap-1 border border-[#e4d5c0]">
+          <button id="farmSubVerifyBtn" type="button" class="py-2 px-2.5 rounded-xl text-xs font-bold transition bg-white text-[#2f4d36] shadow-sm">
             🔍 驗算模式
           </button>
-          <button id="farmSubAutoBtn" type="button" class="py-2 px-2.5 rounded-xl text-xs font-bold transition text-[#6f6254] hover:text-[#2a3b2c]">
+          <button id="farmSubAutoBtn" type="button" class="py-2 px-2.5 rounded-xl text-xs font-bold transition text-[#7a6855] hover:text-[#2f4d36]">
             ✨ 自動排田
           </button>
         </div>
 
         <!-- Auto-Planner Controls (shown only in 自動排田 mode) -->
         <div id="farmAutoPanel" class="hidden space-y-4">
-          <div class="bg-[#f0f5ee] border border-[#c8d5c3] rounded-2xl p-3 space-y-2">
-            <div class="text-xs font-bold text-[#2a3b2c]">土坑畫布工具（先畫田地範圍）</div>
+          <div class="bg-[#f3f8f1] border border-[#c4d8bf] rounded-2xl p-3 space-y-2">
+            <div class="text-xs font-bold text-[#2f4d36]">土坑畫布工具（先畫田地範圍）</div>
             <p class="text-[10px] text-[#5c554c] leading-relaxed">在此模式下，格子只有「空地」與「土坑」。演算法會在土坑內自動幫你填入最佳作物組合！</p>
             <div class="grid grid-cols-2 gap-1.5 pt-1">
-              <button id="autoBrushSoilBtn" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-bold bg-[#3f5a40] text-white border border-[#3f5a40] shadow-sm transition">土坑畫筆</button>
-              <button id="autoBrushEraseBtn" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-bold bg-white text-[#6f6254] border border-[#cbbfa9] hover:bg-[#ede5d8] transition">橡皮擦</button>
-              <button id="autoFillZoneBtn" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-[#f7f2ea] text-[#3f5a40] border border-[#cbbfa9] hover:bg-[#e5ece2] transition">整區鋪滿土坑</button>
-              <button id="autoClearZoneBtn" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-[#f7f2ea] text-[#c96a64] border border-[#f5c6c3] hover:bg-[#feeceb] transition">清空本區土坑</button>
+              <button id="autoBrushSoilBtn" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-bold bg-[#466e4e] text-white border border-[#466e4e] shadow-sm transition">土坑畫筆</button>
+              <button id="autoBrushEraseBtn" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-bold bg-white text-[#7a6855] border border-[#cbbfa9] hover:bg-[#f2e8d8] transition">橡皮擦</button>
+              <button id="autoFillZoneBtn" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-[#faf4ea] text-[#466e4e] border border-[#cbbfa9] hover:bg-[#e8f1e6] transition">整區鋪滿土坑</button>
+              <button id="autoClearZoneBtn" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-[#faf4ea] text-[#c96a64] border border-[#f5c6c3] hover:bg-[#feeceb] transition">清空本區土坑</button>
             </div>
-            <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-[#c8d5c3]">
-              <button id="autoCopyFromVerifyBtn" type="button" class="py-1.5 px-2 rounded-xl text-[10px] font-bold bg-white text-[#3f5a40] border border-[#c8d5c3] hover:bg-[#e5ece2] transition">沿用目前田地形狀</button>
+            <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-[#c4d8bf]">
+              <button id="autoCopyFromVerifyBtn" type="button" class="py-1.5 px-2 rounded-xl text-[10px] font-bold bg-white text-[#466e4e] border border-[#c4d8bf] hover:bg-[#e8f1e6] transition">沿用目前田地形狀</button>
               <button id="autoClearAllSoilBtn" type="button" class="py-1.5 px-2 rounded-xl text-[10px] font-bold bg-white text-[#c96a64] border border-[#f5c6c3] hover:bg-[#feeceb] transition">清除所有土坑</button>
             </div>
-            <div class="text-[10px] text-[#3f5a40] font-semibold pt-0.5">
+            <div class="text-[10px] text-[#466e4e] font-semibold pt-0.5">
               目前已標註土坑：<span id="autoSoilCountText">0</span> 格（未標註將優先沿用驗算模式，若皆無則啟用預設 4 區）
             </div>
           </div>
@@ -377,39 +419,39 @@
           <!-- Auto-Planner Target Crop Selection (Click to rank) -->
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <h2 class="text-xs font-bold text-[#3f5a40]">排田目標（點擊編號排優先序）</h2>
+              <h2 class="text-xs font-bold text-[#466e4e]">排田目標（點擊編號排優先序）</h2>
               <button id="autoTargetClearBtn" type="button" class="text-[10px] text-[#948b7e] hover:text-[#c96a64] transition">清除</button>
             </div>
             <p class="text-[10px] text-[#948b7e]">點擊下方「目標作物」加入排程，預設可快速勾選常見高收益組合。</p>
             <div class="flex flex-wrap gap-1.5 mb-1">
-              <select id="autoTargetCropSel" class="flex-1 rounded-xl border border-[#cbbfa9] bg-[#f7f2ea] px-2 py-1.5 text-[11px] font-semibold text-[#2e261f] focus:outline-none">
+              <select id="autoTargetCropSel" class="flex-1 rounded-xl border border-[#cbbfa9] bg-[#faf4ea] px-2 py-1.5 text-[11px] font-semibold text-[#3a2e23] focus:outline-none">
               </select>
-              <select id="autoTargetTypeSel" class="w-24 rounded-xl border border-[#cbbfa9] bg-[#f7f2ea] px-2 py-1.5 text-[11px] font-semibold text-[#2e261f] focus:outline-none">
+              <select id="autoTargetTypeSel" class="w-24 rounded-xl border border-[#cbbfa9] bg-[#faf4ea] px-2 py-1.5 text-[11px] font-semibold text-[#3a2e23] focus:outline-none">
                 <option value="abundant">豐碩</option>
                 <option value="exotic">奇異</option>
                 <option value="king">果王</option>
               </select>
-              <button id="autoTargetAddBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#3f5a40] text-white text-[11px] font-bold hover:bg-[#3d5a48] transition">+ 加入</button>
+              <button id="autoTargetAddBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#466e4e] text-white text-[11px] font-bold hover:bg-[#3d5a48] transition">+ 加入</button>
             </div>
             <div id="autoTargetList" class="space-y-1.5"></div>
           </div>
 
-          <button id="autoGenerateBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-[#3f5a40] hover:bg-[#3d5a48] text-white font-bold text-sm shadow-md shadow-[#3f5a40]/20 transition">
+          <button id="autoGenerateBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-[#466e4e] hover:bg-[#3d5a48] text-white font-bold text-sm shadow-md shadow-[#466e4e]/20 transition">
             ✨ 開始計算最佳擺法
           </button>
-          <button id="autoApplyToVerifyBtn" type="button" class="w-full py-2 px-4 rounded-2xl bg-[#e5ece2] hover:bg-[#dce8df] text-[#2a3b2c] font-bold text-xs border border-[#c8d5c3] transition">
+          <button id="autoApplyToVerifyBtn" type="button" class="w-full py-2 px-4 rounded-2xl bg-[#e8f1e6] hover:bg-[#dce8df] text-[#2f4d36] font-bold text-xs border border-[#c4d8bf] transition">
             📋 套用結果至驗算模式
           </button>
         </div>
 
         <!-- Global Farm Quota -->
-        <div class="bg-[#f0f5ee] border border-[#c8d5c3] rounded-2xl p-3.5 space-y-2">
-          <div class="flex items-center justify-between text-xs font-bold text-[#2a3b2c]">
+        <div class="bg-[#f3f8f1] border border-[#c4d8bf] rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between text-xs font-bold text-[#2f4d36]">
             <span>全區總田地數量</span>
             <span id="farmTotalPlotsText">0 / 90 格</span>
           </div>
           <div class="w-full h-2.5 bg-[#dce8df] rounded-full overflow-hidden">
-            <div id="farmTotalPlotsBar" class="h-full bg-[#3f5a40] rounded-full transition-all duration-150" style="width: 0%"></div>
+            <div id="farmTotalPlotsBar" class="h-full bg-[#466e4e] rounded-full transition-all duration-150" style="width: 0%"></div>
           </div>
           <div id="farmTotalPlotsWarn" class="hidden text-[11px] font-bold text-[#c96a64]">⚠ 已超過遊戲上限 90 格田地！</div>
         </div>
@@ -417,23 +459,23 @@
         <!-- Custom Zone Map Layout (3x3 outer grid) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold text-[#3f5a40]">自定義區域地圖排列</h2>
-            <span class="text-[10px] text-[#6f6254]">點空白啟用・點編號切換</span>
+            <h2 class="text-xs font-bold text-[#466e4e]">自定義區域地圖排列</h2>
+            <span class="text-[10px] text-[#7a6855]">點空白啟用・點編號切換</span>
           </div>
           <p class="text-[11px] text-[#948b7e]">相鄰區域會自動計算跨區邊界判定！</p>
-          <div id="zoneMapGrid" class="grid grid-cols-3 gap-2 bg-[#ede5d8] p-2.5 rounded-2xl border border-[#dcd0be]"></div>
+          <div id="zoneMapGrid" class="grid grid-cols-3 gap-2 bg-[#f2e8d8] p-2.5 rounded-2xl border border-[#e4d5c0]"></div>
           <div class="flex flex-wrap gap-1.5 pt-1">
-            <button type="button" data-preset="2x2" class="zone-preset-btn text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-[#f7f2ea] border border-[#cbbfa9] hover:bg-[#e5ece2] text-[#3f5a40]">預設 2×2</button>
-            <button type="button" data-preset="12345" class="zone-preset-btn text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-[#f7f2ea] border border-[#cbbfa9] hover:bg-[#e5ece2] text-[#3f5a40]">123 / 45</button>
-            <button type="button" data-preset="123456" class="zone-preset-btn text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-[#f7f2ea] border border-[#cbbfa9] hover:bg-[#e5ece2] text-[#3f5a40]">123 / 456</button>
-            <button type="button" data-preset="123456v" class="zone-preset-btn text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-[#f7f2ea] border border-[#cbbfa9] hover:bg-[#e5ece2] text-[#3f5a40]">12 / 34 / 56</button>
+            <button type="button" data-preset="2x2" class="zone-preset-btn text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-[#faf4ea] border border-[#cbbfa9] hover:bg-[#e8f1e6] text-[#466e4e]">預設 2×2</button>
+            <button type="button" data-preset="12345" class="zone-preset-btn text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-[#faf4ea] border border-[#cbbfa9] hover:bg-[#e8f1e6] text-[#466e4e]">123 / 45</button>
+            <button type="button" data-preset="123456" class="zone-preset-btn text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-[#faf4ea] border border-[#cbbfa9] hover:bg-[#e8f1e6] text-[#466e4e]">123 / 456</button>
+            <button type="button" data-preset="123456v" class="zone-preset-btn text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-[#faf4ea] border border-[#cbbfa9] hover:bg-[#e8f1e6] text-[#466e4e]">12 / 34 / 56</button>
           </div>
         </div>
 
         <!-- Planting Goals (Priority 1/2/3) -->
-        <div class="border-t border-[#e3d5c3] pt-4 space-y-2">
+        <div class="border-t border-[#ebd9c2] pt-4 space-y-2">
           <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold text-[#3f5a40]">種植目標（點擊排優先序）</h2>
+            <h2 class="text-xs font-bold text-[#466e4e]">種植目標（點擊排優先序）</h2>
             <button id="farmGoalsClearBtn" type="button" class="text-[10px] text-[#948b7e] hover:text-[#c96a64] transition">清除</button>
           </div>
           <p class="text-[10px] text-[#948b7e]">依點擊順序編號（①→②→③），只點一個代表專攻單一目標。</p>
@@ -441,12 +483,12 @@
         </div>
 
         <!-- Seed Inventory (Default Unlimited + Restock Alert) -->
-        <div class="border-t border-[#e3d5c3] pt-4 space-y-2.5">
+        <div class="border-t border-[#ebd9c2] pt-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold text-[#3f5a40]">種子庫存模式</h2>
-            <div class="bg-[#ede5d8] p-0.5 rounded-xl inline-flex border border-[#dcd0be]">
-              <button id="invUnlimitedBtn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-[#2a3b2c] shadow-sm transition">不限</button>
-              <button id="invLimitedBtn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#6f6254] hover:text-[#2a3b2c] transition">庫存</button>
+            <h2 class="text-xs font-bold text-[#466e4e]">種子庫存模式</h2>
+            <div class="bg-[#f2e8d8] p-0.5 rounded-xl inline-flex border border-[#e4d5c0]">
+              <button id="invUnlimitedBtn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-[#2f4d36] shadow-sm transition">不限</button>
+              <button id="invLimitedBtn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#7a6855] hover:text-[#2f4d36] transition">庫存</button>
             </div>
           </div>
           <p id="invModeHint" class="text-[10px] text-[#948b7e]">目前為純規劃模式，不限制擺放數量。</p>
@@ -454,12 +496,12 @@
         </div>
 
         <!-- Brush Controls -->
-        <div id="farmBrushControlsWrap" class="border-t border-[#e3d5c3] pt-4 space-y-3">
-          <h2 class="text-xs font-bold text-[#3f5a40]">畫筆設定（塗色 / 模板）</h2>
+        <div id="farmBrushControlsWrap" class="border-t border-[#ebd9c2] pt-4 space-y-3">
+          <h2 class="text-xs font-bold text-[#466e4e]">畫筆設定（塗色 / 模板）</h2>
           <!-- Stage Switcher -->
-          <div class="grid grid-cols-4 gap-1 bg-[#ede5d8] p-1 rounded-xl border border-[#dcd0be]">
-            <button type="button" data-stage="erase" class="farm-stage-btn py-1.5 rounded-lg text-[11px] font-bold text-[#6f6254] transition">橡皮擦</button>
-            <button type="button" data-stage="normal" class="farm-stage-btn py-1.5 rounded-lg text-[11px] font-bold bg-white text-[#2a3b2c] shadow-sm transition">普通</button>
+          <div class="grid grid-cols-4 gap-1 bg-[#f2e8d8] p-1 rounded-xl border border-[#e4d5c0]">
+            <button type="button" data-stage="erase" class="farm-stage-btn py-1.5 rounded-lg text-[11px] font-bold text-[#7a6855] transition">橡皮擦</button>
+            <button type="button" data-stage="normal" class="farm-stage-btn py-1.5 rounded-lg text-[11px] font-bold bg-white text-[#2f4d36] shadow-sm transition">普通</button>
             <button type="button" data-stage="abundant" class="farm-stage-btn py-1.5 rounded-lg text-[11px] font-bold text-[#92400e] transition">豐碩</button>
             <button type="button" data-stage="exotic" class="farm-stage-btn py-1.5 rounded-lg text-[11px] font-bold text-[#6b21a8] transition">奇異</button>
           </div>
@@ -468,7 +510,7 @@
           <div class="space-y-1.5">
             <span class="text-[11px] font-semibold text-[#5c554c]">選擇作物（共 17 種）</span>
             <div id="farmCropPalette" class="grid grid-cols-3 gap-1.5 max-h-56 overflow-y-auto pr-1"></div>
-            <div id="selectedCropMeta" class="text-[11px] text-[#3f5a40] bg-[#f0f5ee] border border-[#c8d5c3] rounded-xl px-2.5 py-1.5 font-medium"></div>
+            <div id="selectedCropMeta" class="text-[11px] text-[#466e4e] bg-[#f3f8f1] border border-[#c4d8bf] rounded-xl px-2.5 py-1.5 font-medium"></div>
           </div>
 
           <!-- Quick Templates (Stamp Preview Mode) -->
@@ -478,45 +520,45 @@
               <button id="stampCancelBtn" type="button" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#feeceb] text-[#c96a64] hover:bg-[#fbd7d5] transition">取消蓋章 (ESC)</button>
             </div>
             <div class="grid grid-cols-2 gap-1.5">
-              <button id="tplKing3x3Btn" type="button" data-tpl="king3x3" class="tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#f7f2ea] text-[#4a443c] border border-[#cbbfa9] hover:bg-[#ede5d8] transition">
+              <button id="tplKing3x3Btn" type="button" data-tpl="king3x3" class="tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#faf4ea] text-[#4a443c] border border-[#cbbfa9] hover:bg-[#f2e8d8] transition">
                 3×3 雙豐碩果王陣
               </button>
-              <button id="tplKing2x2Btn" type="button" data-tpl="king2x2" class="tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#f7f2ea] text-[#4a443c] border border-[#cbbfa9] hover:bg-[#ede5d8] transition">
+              <button id="tplKing2x2Btn" type="button" data-tpl="king2x2" class="tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#faf4ea] text-[#4a443c] border border-[#cbbfa9] hover:bg-[#f2e8d8] transition">
                 2×2 基礎果王陣
               </button>
-              <button id="tplAbundant3x3Btn" type="button" data-tpl="abundant3x3" class="tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#f7f2ea] text-[#4a443c] border border-[#cbbfa9] hover:bg-[#ede5d8] transition">
+              <button id="tplAbundant3x3Btn" type="button" data-tpl="abundant3x3" class="tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#faf4ea] text-[#4a443c] border border-[#cbbfa9] hover:bg-[#f2e8d8] transition">
                 3×3 純同種豐碩區
               </button>
               <button id="tplClearZoneBtn" type="button" class="text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#feeceb] text-[#c96a64] border border-[#f5c6c3] hover:bg-[#fbd7d5] transition">
                 清空當前區域
               </button>
             </div>
-            <div id="stampBanner" class="hidden text-[11px] font-bold text-[#2a3b2c] bg-[#e5ece2] border border-[#c8d5c3] rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
+            <div id="stampBanner" class="hidden text-[11px] font-bold text-[#2f4d36] bg-[#e8f1e6] border border-[#c4d8bf] rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
               <span id="stampBannerText">請點擊地圖左上角起點，或按 ESC 取消</span>
-              <button id="stampConfirmBtn" type="button" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-[#3f5a40] text-white text-[10px] hover:bg-[#3d5a48]">確認蓋印</button>
+              <button id="stampConfirmBtn" type="button" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-[#466e4e] text-white text-[10px] hover:bg-[#3d5a48]">確認蓋印</button>
             </div>
           </div>
         </div>
 
         <!-- Local Save / Load System -->
-        <div class="border-t border-[#e3d5c3] pt-4 space-y-2.5">
+        <div class="border-t border-[#ebd9c2] pt-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold text-[#3f5a40]">本機存檔系統</h2>
-            <span id="farmAutoSaveHint" class="text-[10px] text-[#6f6254]">自動儲存已啟用</span>
+            <h2 class="text-xs font-bold text-[#466e4e]">星嶼整合存檔（農田 + 花朵）</h2>
+            <span id="farmAutoSaveHint" class="text-[10px] text-[#7a6855]">自動儲存已啟用</span>
           </div>
           <div class="grid grid-cols-3 gap-1.5">
-            <button type="button" data-slot="1" class="farm-save-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#e5ece2] text-[#3f5a40] border border-[#c8d5c3] hover:bg-[#dce8df]">存檔 1</button>
-            <button type="button" data-slot="2" class="farm-save-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#e5ece2] text-[#3f5a40] border border-[#c8d5c3] hover:bg-[#dce8df]">存檔 2</button>
-            <button type="button" data-slot="3" class="farm-save-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#e5ece2] text-[#3f5a40] border border-[#c8d5c3] hover:bg-[#dce8df]">存檔 3</button>
+            <button type="button" data-slot="1" class="farm-save-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#e8f1e6] text-[#466e4e] border border-[#c4d8bf] hover:bg-[#dce8df]">存檔 1</button>
+            <button type="button" data-slot="2" class="farm-save-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#e8f1e6] text-[#466e4e] border border-[#c4d8bf] hover:bg-[#dce8df]">存檔 2</button>
+            <button type="button" data-slot="3" class="farm-save-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#e8f1e6] text-[#466e4e] border border-[#c4d8bf] hover:bg-[#dce8df]">存檔 3</button>
           </div>
           <div class="grid grid-cols-3 gap-1.5">
-            <button type="button" data-load="1" class="farm-load-btn py-1.5 rounded-xl text-[11px] font-semibold bg-[#f7f2ea] text-[#5c554c] border border-[#cbbfa9] hover:bg-[#ede5d8]">讀取 1</button>
-            <button type="button" data-load="2" class="farm-load-btn py-1.5 rounded-xl text-[11px] font-semibold bg-[#f7f2ea] text-[#5c554c] border border-[#cbbfa9] hover:bg-[#ede5d8]">讀取 2</button>
-            <button type="button" data-load="3" class="farm-load-btn py-1.5 rounded-xl text-[11px] font-semibold bg-[#f7f2ea] text-[#5c554c] border border-[#cbbfa9] hover:bg-[#ede5d8]">讀取 3</button>
+            <button type="button" data-load="1" class="farm-load-btn py-1.5 rounded-xl text-[11px] font-semibold bg-[#faf4ea] text-[#5c554c] border border-[#cbbfa9] hover:bg-[#f2e8d8]">讀取 1</button>
+            <button type="button" data-load="2" class="farm-load-btn py-1.5 rounded-xl text-[11px] font-semibold bg-[#faf4ea] text-[#5c554c] border border-[#cbbfa9] hover:bg-[#f2e8d8]">讀取 2</button>
+            <button type="button" data-load="3" class="farm-load-btn py-1.5 rounded-xl text-[11px] font-semibold bg-[#faf4ea] text-[#5c554c] border border-[#cbbfa9] hover:bg-[#f2e8d8]">讀取 3</button>
           </div>
           <div class="flex gap-1.5">
-            <button id="farmExportBtn" type="button" class="flex-1 py-1.5 rounded-xl text-[11px] font-semibold bg-white text-[#3f5a40] border border-[#c8d5c3] hover:bg-[#f0f5ee]">複製存檔碼</button>
-            <button id="farmImportBtn" type="button" class="flex-1 py-1.5 rounded-xl text-[11px] font-semibold bg-white text-[#3f5a40] border border-[#c8d5c3] hover:bg-[#f0f5ee]">貼上匯入</button>
+            <button id="farmExportBtn" type="button" class="flex-1 py-1.5 rounded-xl text-[11px] font-semibold bg-white text-[#466e4e] border border-[#c4d8bf] hover:bg-[#f3f8f1]">複製存檔碼</button>
+            <button id="farmImportBtn" type="button" class="flex-1 py-1.5 rounded-xl text-[11px] font-semibold bg-white text-[#466e4e] border border-[#c4d8bf] hover:bg-[#f3f8f1]">貼上匯入</button>
           </div>
         </div>
       </aside>
@@ -527,10 +569,10 @@
         <section class="garden-card rounded-3xl p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base font-bold text-[#2a3b2c]">全區域變異判定總覽（含跨區邊界接縫）</h2>
-              <p class="text-xs text-[#6f6254]">判定規則：僅計算上下左右 4 格相鄰｜果王自動掃描所有 2×2 區塊（豐碩1 + 奇異1 + 普通2）</p>
+              <h2 class="text-base font-bold text-[#2f4d36]">全區域變異判定總覽（含跨區邊界接縫）</h2>
+              <p class="text-xs text-[#7a6855]">判定規則：僅計算上下左右 4 格相鄰｜果王自動掃描所有 2×2 區塊（豐碩1 + 奇異1 + 普通2）</p>
             </div>
-            <span id="farmActiveZoneBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-[#e5ece2] text-[#3f5a40] border border-[#c8d5c3]">編輯中：區域 1</span>
+            <span id="farmActiveZoneBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-[#e8f1e6] text-[#466e4e] border border-[#c4d8bf]">編輯中：區域 1</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -542,9 +584,9 @@
               <div class="text-xs font-bold text-[#6b21a8]">奇異判定總數（異種相鄰）</div>
               <div id="farmTotalExotic" class="text-2xl font-extrabold text-[#6b21a8] mt-1">0 <span class="text-xs font-medium">次</span></div>
             </div>
-            <div class="rounded-2xl border border-[#c8d5c3] bg-[#f0f5ee] p-3.5">
-              <div class="text-xs font-bold text-[#2a3b2c]">有效果王 2×2 組合數</div>
-              <div id="farmTotalKing" class="text-2xl font-extrabold text-[#2a3b2c] mt-1">0 <span class="text-xs font-medium">組</span></div>
+            <div class="rounded-2xl border border-[#c4d8bf] bg-[#f3f8f1] p-3.5">
+              <div class="text-xs font-bold text-[#2f4d36]">有效果王 2×2 組合數</div>
+              <div id="farmTotalKing" class="text-2xl font-extrabold text-[#2f4d36] mt-1">0 <span class="text-xs font-medium">組</span></div>
             </div>
           </div>
 
@@ -552,29 +594,29 @@
           <div id="farmCropSummary" class="flex flex-wrap gap-2 text-xs"></div>
 
           <!-- Collapsible Per-Crop Mutation Detail Table -->
-          <div class="border-t border-[#e3d5c3] pt-3">
-            <button id="farmDetailToggleBtn" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-2xl bg-[#f7f2ea] hover:bg-[#ede5d8] border border-[#dcd0be] text-xs font-bold text-[#3f5a40] transition">
+          <div class="border-t border-[#ebd9c2] pt-3">
+            <button id="farmDetailToggleBtn" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-2xl bg-[#faf4ea] hover:bg-[#f2e8d8] border border-[#e4d5c0] text-xs font-bold text-[#466e4e] transition">
               <span>▼ 查看各作物明細（豐碩 / 奇異 / 果王 / 合計）</span>
-              <span id="farmDetailToggleCount" class="text-[11px] font-semibold text-[#6f6254]">0 種作物</span>
+              <span id="farmDetailToggleCount" class="text-[11px] font-semibold text-[#7a6855]">0 種作物</span>
             </button>
-            <div id="farmDetailTableWrap" class="hidden mt-2.5 overflow-x-auto rounded-2xl border border-[#dcd0be]">
+            <div id="farmDetailTableWrap" class="hidden mt-2.5 overflow-x-auto rounded-2xl border border-[#e4d5c0]">
               <table class="w-full text-xs text-left border-collapse">
-                <thead class="bg-[#ede5d8] text-[#3f5a40] font-bold">
+                <thead class="bg-[#f2e8d8] text-[#466e4e] font-bold">
                   <tr>
-                    <th class="px-3 py-2 border-b border-[#dcd0be]">作物名稱</th>
-                    <th class="px-3 py-2 border-b border-[#dcd0be] text-center text-[#92400e]">豐碩</th>
-                    <th class="px-3 py-2 border-b border-[#dcd0be] text-center text-[#6b21a8]">奇異</th>
-                    <th class="px-3 py-2 border-b border-[#dcd0be] text-center text-[#2a3b2c]">果王參與</th>
-                    <th class="px-3 py-2 border-b border-[#dcd0be] text-center">合計</th>
+                    <th class="px-3 py-2 border-b border-[#e4d5c0]">作物名稱</th>
+                    <th class="px-3 py-2 border-b border-[#e4d5c0] text-center text-[#92400e]">豐碩</th>
+                    <th class="px-3 py-2 border-b border-[#e4d5c0] text-center text-[#6b21a8]">奇異</th>
+                    <th class="px-3 py-2 border-b border-[#e4d5c0] text-center text-[#2f4d36]">果王參與</th>
+                    <th class="px-3 py-2 border-b border-[#e4d5c0] text-center">合計</th>
                   </tr>
                 </thead>
-                <tbody id="farmDetailTableBody" class="bg-white divide-y divide-[#e3d5c3]"></tbody>
+                <tbody id="farmDetailTableBody" class="bg-white divide-y divide-[#ebd9c2]"></tbody>
               </table>
             </div>
           </div>
 
           <!-- Active Goals Summary -->
-          <div id="farmGoalsSummary" class="hidden text-[11px] text-[#2a3b2c] bg-[#f0f5ee] border border-[#c8d5c3] rounded-2xl px-3.5 py-2"></div>
+          <div id="farmGoalsSummary" class="hidden text-[11px] text-[#2f4d36] bg-[#f3f8f1] border border-[#c4d8bf] rounded-2xl px-3.5 py-2"></div>
 
           <!-- Seed Restock Alert Panel -->
           <div id="farmRestockPanel" class="hidden rounded-2xl border p-3.5 text-xs space-y-1"></div>
@@ -584,38 +626,38 @@
         <section class="garden-card rounded-3xl p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
-              <h3 id="farmZoneTitle" class="text-base font-bold text-[#2a3b2c]">區域 1（16 × 16）</h3>
+              <h3 id="farmZoneTitle" class="text-base font-bold text-[#2f4d36]">區域 1（16 × 16）</h3>
               <button id="farmDisableZoneBtn" type="button" class="text-[11px] px-2.5 py-1 rounded-lg text-[#c96a64] bg-[#feeceb] hover:bg-[#fbd7d5] transition">停用此區</button>
-              <div class="bg-[#ede5d8] p-0.5 rounded-xl inline-flex border border-[#dcd0be]">
-                <button id="farmViewSingleBtn" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-[#2a3b2c] shadow-sm transition">單區編輯</button>
-                <button id="farmViewOverviewBtn" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold text-[#6f6254] hover:text-[#2a3b2c] transition">全區預覽</button>
+              <div class="bg-[#f2e8d8] p-0.5 rounded-xl inline-flex border border-[#e4d5c0]">
+                <button id="farmViewSingleBtn" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-[#2f4d36] shadow-sm transition">單區編輯</button>
+                <button id="farmViewOverviewBtn" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold text-[#7a6855] hover:text-[#2f4d36] transition">全區預覽</button>
               </div>
-              <button id="farmFitScreenBtn" type="button" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#e5ece2] text-[#3f5a40] border border-[#c8d5c3] hover:bg-[#dce8df] transition">符合視窗大小</button>
+              <button id="farmFitScreenBtn" type="button" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#e8f1e6] text-[#466e4e] border border-[#c4d8bf] hover:bg-[#dce8df] transition">符合視窗大小</button>
             </div>
             <!-- Zone Load Meter -->
             <div class="w-full sm:w-72 space-y-1">
               <div class="flex justify-between text-xs font-bold">
                 <span class="text-[#5c554c]">本區負載量（每株 200）</span>
-                <span id="farmZoneLoadText" class="text-[#3f5a40]">0 / 10,000</span>
+                <span id="farmZoneLoadText" class="text-[#466e4e]">0 / 10,000</span>
               </div>
-              <div class="w-full h-2.5 bg-[#e3d5c3] rounded-full overflow-hidden">
+              <div class="w-full h-2.5 bg-[#ebd9c2] rounded-full overflow-hidden">
                 <div id="farmZoneLoadBar" class="h-full bg-[#5b826a] rounded-full transition-all duration-150" style="width: 0%"></div>
               </div>
-              <div id="farmZoneLoadWarn" class="text-[10px] font-bold text-[#6f6254]">建議控制在 8,500 以內，預留裝飾與建築負載。</div>
+              <div id="farmZoneLoadWarn" class="text-[10px] font-bold text-[#7a6855]">建議控制在 8,500 以內，預留裝飾與建築負載。</div>
             </div>
           </div>
 
           <!-- 16x16 Canvas (Single Zone Edit) -->
           <div id="farmSingleWrap" class="overflow-x-auto pb-2 flex justify-center">
-            <div id="farmCanvas" class="inline-grid gap-[2px] p-2 bg-[#ede5d8] rounded-2xl border border-[#dcd0be]" style="grid-template-columns: repeat(16, minmax(22px, 32px));"></div>
+            <div id="farmCanvas" class="inline-grid gap-[2px] p-2 bg-[#f2e8d8] rounded-2xl border border-[#e4d5c0]" style="grid-template-columns: repeat(16, minmax(22px, 32px));"></div>
           </div>
 
           <!-- Full Multi-Zone Overview (Read-Only) -->
-          <div id="farmOverviewWrap" class="hidden overflow-auto max-h-[72vh] pb-2 bg-[#ede5d8] rounded-2xl border border-[#dcd0be] p-3">
+          <div id="farmOverviewWrap" class="hidden overflow-auto max-h-[72vh] pb-2 bg-[#f2e8d8] rounded-2xl border border-[#e4d5c0] p-3">
             <div id="farmOverviewContainer" class="inline-grid gap-0 items-start origin-top-left transition-transform duration-150"></div>
           </div>
 
-          <div class="text-[11px] text-[#6f6254] flex flex-wrap gap-3 justify-center">
+          <div class="text-[11px] text-[#7a6855] flex flex-wrap gap-3 justify-center">
             <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded stage-badge-normal inline-block"></span> 普通作物</span>
             <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded stage-badge-abundant inline-block"></span> 豐碩（琥珀粗框）</span>
             <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded stage-badge-exotic inline-block"></span> 奇異（紫框）</span>
@@ -887,6 +929,48 @@
     let activePaintIdx = 0;
     let isPainting = false;
 
+    // Unified Flower Inventory State (persisted across species & merged with Farm Save)
+    const FLOWER_AUTO_KEY = "starvalley_flower_autosave_v1";
+    let flowerInventory = {}; // { [speciesKey]: { counts: { [fk]: num }, force: { [fk]: bool } } }
+    const flowerAutoSaveHint = () => document.getElementById("flowerAutoSaveHint");
+
+    function loadFlowerAutoSave() {
+      try {
+        const raw = localStorage.getItem(FLOWER_AUTO_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            flowerInventory = parsed;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveCurrentSpeciesInputsToInventory() {
+      const sp = SPECIES_DB[currentSpeciesKey];
+      if (!sp) return;
+      const counts = {}, force = {};
+      Object.keys(sp.flowers).forEach(fk => {
+        const cInp = document.querySelector(`.flower-count-input[data-flower="${fk}"]`);
+        const fInp = document.querySelector(`.flower-force-input[data-force="${fk}"]`);
+        if (cInp) counts[fk] = Math.max(0, parseInt(cInp.value, 10) || 0);
+        if (fInp) force[fk] = !!fInp.checked;
+      });
+      if (Object.keys(counts).length > 0) {
+        flowerInventory[currentSpeciesKey] = { counts, force };
+      }
+    }
+
+    function autoSaveFlower() {
+      try {
+        saveCurrentSpeciesInputsToInventory();
+        localStorage.setItem(FLOWER_AUTO_KEY, JSON.stringify(flowerInventory));
+        const hint = flowerAutoSaveHint();
+        if (hint) hint.textContent = "已自動儲存";
+      } catch (e) {}
+    }
+
+
     const modeSingleBtn = document.getElementById("modeSingleBtn");
     const modeMultiBtn = document.getElementById("modeMultiBtn");
     const speciesDropdownBtn = document.getElementById("speciesDropdownBtn");
@@ -931,7 +1015,7 @@
       SPECIES_GROUPS.forEach(group => {
         const gEl = document.createElement("div");
         const title = document.createElement("div");
-        title.className = "px-2.5 py-1.5 text-[11px] font-extrabold text-[#2a3b2c] bg-[#e5ece2] rounded-lg mb-1 tracking-wide";
+        title.className = "px-2.5 py-1.5 text-[11px] font-extrabold text-[#2f4d36] bg-[#e8f1e6] rounded-lg mb-1 tracking-wide";
         title.textContent = group.label;
         gEl.appendChild(title);
         const list = document.createElement("div");
@@ -941,7 +1025,7 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = `flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-medium transition text-left ${
-            k === currentSpeciesKey ? "bg-[#e5ece2] text-[#2a3b2c] font-bold" : "hover:bg-[#ede5d8] text-[#2e261f]"
+            k === currentSpeciesKey ? "bg-[#e8f1e6] text-[#2f4d36] font-bold" : "hover:bg-[#f2e8d8] text-[#3a2e23]"
           }`;
           btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10" style="background:${sp.dot}"></span><span class="truncate">${sp.name}</span>`;
           btn.addEventListener("click", () => { speciesMenu.classList.add("hidden"); loadSpecies(k); });
@@ -960,15 +1044,15 @@
     function setMode(mode) {
       uiMode = mode;
       if (mode === "single") {
-        modeSingleBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition bg-white text-[#2a3b2c] shadow-sm";
-        modeMultiBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition text-[#6f6254] hover:text-[#2a3b2c]";
+        modeSingleBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition bg-white text-[#2f4d36] shadow-sm";
+        modeMultiBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition text-[#7a6855] hover:text-[#2f4d36]";
         multiAllocSection.classList.add("hidden");
         addFieldBtn.classList.add("hidden");
         fieldsSectionTitle.textContent = "花田尺寸與主目標";
         if (fields.length > 1) fields = [fields[0]];
       } else {
-        modeMultiBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition bg-white text-[#2a3b2c] shadow-sm";
-        modeSingleBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition text-[#6f6254] hover:text-[#2a3b2c]";
+        modeMultiBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition bg-white text-[#2f4d36] shadow-sm";
+        modeSingleBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition text-[#7a6855] hover:text-[#2f4d36]";
         multiAllocSection.classList.remove("hidden");
         addFieldBtn.classList.remove("hidden");
         fieldsSectionTitle.textContent = "田地設定（可多塊）";
@@ -1003,6 +1087,9 @@
     function normalizeRulesOrder(rules) { return [...rules.filter(r => r.enabled), ...rules.filter(r => !r.enabled)]; }
 
     function loadSpecies(key) {
+      if (flowerInputs.children.length > 0) {
+        saveCurrentSpeciesInputsToInventory();
+      }
       currentSpeciesKey = key;
       const sp = SPECIES_DB[key];
       fieldSeq = 1; fields = []; paintGrids = []; activePaintIdx = 0; lastResult = null; paintBrush = 1;
@@ -1015,23 +1102,27 @@
       }
       buildSpeciesMenu();
       flowerInputs.innerHTML = "";
+      const savedSp = flowerInventory[key] || {};
       Object.entries(sp.flowers).forEach(([fk, f]) => {
+        const val = (savedSp.counts && typeof savedSp.counts[fk] === "number") ? savedSp.counts[fk] : f.def;
+        const isForce = !!(savedSp.force && savedSp.force[fk]);
         const div = document.createElement("div");
-        div.className = "flex flex-col bg-[#f7f2ea] rounded-2xl p-2.5 border border-[#dcd0be]";
+        div.className = "flex flex-col bg-[#faf4ea] rounded-2xl p-2.5 border border-[#e4d5c0]";
         div.innerHTML = `
-          <label class="text-xs font-semibold text-[#2e261f] flex items-center gap-1.5 truncate mb-1">
+          <label class="text-xs font-semibold text-[#3a2e23] flex items-center gap-1.5 truncate mb-1">
             <span class="w-3 h-3 rounded-full inline-block border shrink-0" style="background:${f.bg};border-color:${f.border}"></span>
             <span class="truncate">${f.name}</span>
           </label>
-          <input data-flower="${fk}" type="number" min="0" max="400" value="${f.def}"
+          <input data-flower="${fk}" type="number" min="0" max="400" value="${val}"
             class="flower-count-input w-full rounded-xl border border-[#cbbfa9] bg-white px-2.5 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b826a]" />
-          <label class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-[#6f6254] cursor-pointer select-none">
-            <input data-force="${fk}" type="checkbox" class="flower-force-input w-3.5 h-3.5 accent-[#3f5a40] rounded" />
+          <label class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-[#7a6855] cursor-pointer select-none">
+            <input data-force="${fk}" type="checkbox" ${isForce ? "checked" : ""} class="flower-force-input w-3.5 h-3.5 accent-[#466e4e] rounded" />
             <span>必用完</span>
           </label>`;
         flowerInputs.appendChild(div);
       });
-      document.querySelectorAll(".flower-count-input").forEach(inp => inp.addEventListener("input", () => { updateTotalHint(); updateAdviceCard(); }));
+      document.querySelectorAll(".flower-count-input").forEach(inp => inp.addEventListener("input", () => { updateTotalHint(); updateAdviceCard(); autoSaveFlower(); }));
+      document.querySelectorAll(".flower-force-input").forEach(cb => cb.addEventListener("change", () => { autoSaveFlower(); }));
       updateTotalHint(); renderLegend(); renderFieldsConfig(); updateAdviceCard(); initPainterCanvas(); renderEmptyResults(); reportText.value = "";
     }
 
@@ -1056,7 +1147,7 @@
 
     function renderLegend() {
       const sp = SPECIES_DB[currentSpeciesKey];
-      gridLegend.innerHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ede5d8] text-[#6f6254] border border-[#dcd0be]">· 空地</span>`;
+      gridLegend.innerHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#f2e8d8] text-[#7a6855] border border-[#e4d5c0]">· 空地</span>`;
       Object.values(sp.flowers).forEach(f => {
         gridLegend.innerHTML += `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border font-semibold" style="background:${f.bg};border-color:${f.border};color:${f.text}">${f.short}</span>`;
       });
@@ -1066,12 +1157,12 @@
       globalStats.innerHTML = `<div class="text-[#948b7e] col-span-full">請點擊左側「開始搜索最佳佈局」以進行計算。</div>`;
       multiTotalHybridsWrap.classList.add("hidden");
       verifyBadge.textContent = "尚未計算";
-      verifyBadge.className = "text-xs font-semibold px-3 py-1 rounded-full bg-[#ede5d8] text-[#6f6254]";
+      verifyBadge.className = "text-xs font-semibold px-3 py-1 rounded-full bg-[#f2e8d8] text-[#7a6855]";
       fieldResultsContainer.innerHTML = "";
       fields.forEach(f => {
         const card = document.createElement("section");
         card.className = "garden-card rounded-3xl p-5";
-        card.innerHTML = `<h3 class="text-base font-bold text-[#2a3b2c] mb-1">${f.name}（${f.R} × ${f.C}）</h3><div class="text-xs text-[#948b7e]">尚未計算佈局。</div>`;
+        card.innerHTML = `<h3 class="text-base font-bold text-[#2f4d36] mb-1">${f.name}（${f.R} × ${f.C}）</h3><div class="text-xs text-[#948b7e]">尚未計算佈局。</div>`;
         fieldResultsContainer.appendChild(card);
       });
     }
@@ -1081,32 +1172,32 @@
       fieldsContainer.innerHTML = "";
       fields.forEach((field, fIdx) => {
         const box = document.createElement("div");
-        box.className = "rounded-2xl border border-[#dcd0be] bg-[#f7f2ea] p-3 space-y-2.5";
+        box.className = "rounded-2xl border border-[#e4d5c0] bg-[#faf4ea] p-3 space-y-2.5";
         if (uiMode === "multi") {
           const head = document.createElement("div"); head.className = "flex items-center gap-2";
-          head.innerHTML = `<input type="text" value="${field.name}" data-fname="${fIdx}" class="field-name-input flex-1 rounded-xl border border-[#cbbfa9] bg-white px-2.5 py-1 text-xs font-bold text-[#2a3b2c] focus:outline-none focus:ring-2 focus:ring-[#5b826a]" />${fields.length > 1 ? `<button type="button" data-del="${fIdx}" class="text-[11px] px-2 py-1 rounded-lg text-[#c96a64] hover:bg-[#feeceb] transition">刪除</button>` : ""}`;
+          head.innerHTML = `<input type="text" value="${field.name}" data-fname="${fIdx}" class="field-name-input flex-1 rounded-xl border border-[#cbbfa9] bg-white px-2.5 py-1 text-xs font-bold text-[#2f4d36] focus:outline-none focus:ring-2 focus:ring-[#5b826a]" />${fields.length > 1 ? `<button type="button" data-del="${fIdx}" class="text-[11px] px-2 py-1 rounded-lg text-[#c96a64] hover:bg-[#feeceb] transition">刪除</button>` : ""}`;
           box.appendChild(head);
         }
         const dims = document.createElement("div"); dims.className = "grid grid-cols-2 gap-2";
         dims.innerHTML = `
-          <label class="flex items-center justify-between gap-1 text-[11px] text-[#5c554c] bg-white px-2.5 py-1.5 rounded-xl border border-[#dcd0be]"><span>列(高)</span><input type="number" min="3" max="20" value="${field.R}" data-fr="${fIdx}" class="field-r-input w-12 text-right font-bold focus:outline-none" /></label>
-          <label class="flex items-center justify-between gap-1 text-[11px] text-[#5c554c] bg-white px-2.5 py-1.5 rounded-xl border border-[#dcd0be]"><span>行(寬)</span><input type="number" min="3" max="20" value="${field.C}" data-fc="${fIdx}" class="field-c-input w-12 text-right font-bold focus:outline-none" /></label>`;
+          <label class="flex items-center justify-between gap-1 text-[11px] text-[#5c554c] bg-white px-2.5 py-1.5 rounded-xl border border-[#e4d5c0]"><span>列(高)</span><input type="number" min="3" max="20" value="${field.R}" data-fr="${fIdx}" class="field-r-input w-12 text-right font-bold focus:outline-none" /></label>
+          <label class="flex items-center justify-between gap-1 text-[11px] text-[#5c554c] bg-white px-2.5 py-1.5 rounded-xl border border-[#e4d5c0]"><span>行(寬)</span><input type="number" min="3" max="20" value="${field.C}" data-fc="${fIdx}" class="field-c-input w-12 text-right font-bold focus:outline-none" /></label>`;
         box.appendChild(dims);
         const gHead = document.createElement("div"); gHead.className = "flex items-center justify-between pt-0.5";
-        gHead.innerHTML = `<span class="text-[11px] font-bold text-[#3f5a40]">主目標優先度</span><button type="button" data-clear="${fIdx}" class="text-[11px] text-[#948b7e] hover:text-[#c96a64] transition">全取消</button>`;
+        gHead.innerHTML = `<span class="text-[11px] font-bold text-[#466e4e]">主目標優先度</span><button type="button" data-clear="${fIdx}" class="text-[11px] text-[#948b7e] hover:text-[#c96a64] transition">全取消</button>`;
         box.appendChild(gHead);
         const listEl = document.createElement("div"); listEl.className = "space-y-1.5"; listEl.dataset.fidx = fIdx;
         let rank = 0;
         field.rules.forEach(rule => {
           const fa = sp.flowers[rule.a], fb = sp.flowers[rule.b], isSelf = rule.a === rule.b, currentRank = rule.enabled ? ++rank : null;
           const row = document.createElement("div"); row.dataset.id = rule.id;
-          row.className = `goal-item flex items-center gap-1.5 p-2 rounded-xl border text-xs select-none ${rule.enabled ? "bg-[#e5ece2]/80 border-[#c8d5c3]" : "bg-white border-[#dcd0be] opacity-75"}`;
+          row.className = `goal-item flex items-center gap-1.5 p-2 rounded-xl border text-xs select-none ${rule.enabled ? "bg-[#e8f1e6]/80 border-[#c4d8bf]" : "bg-white border-[#e4d5c0] opacity-75"}`;
           row.innerHTML = `
-            <div class="drag-handle px-0.5 text-[#948b7e] hover:text-[#3f5a40] text-sm leading-none shrink-0" title="按住拖曳排序">⋮⋮</div>
+            <div class="drag-handle px-0.5 text-[#948b7e] hover:text-[#466e4e] text-sm leading-none shrink-0" title="按住拖曳排序">⋮⋮</div>
             <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
-              <input type="checkbox" ${rule.enabled ? "checked" : ""} data-fidx="${fIdx}" data-rid="${rule.id}" class="goal-toggle w-3.5 h-3.5 accent-[#3f5a40] rounded shrink-0" />
-              <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${rule.enabled ? "bg-[#3f5a40] text-white" : "bg-[#dcd0be] text-[#948b7e]"}">${rule.enabled ? currentRank : "-"}</span>
-              <div class="truncate"><div class="font-bold text-[#2e261f] truncate text-[11px]">${rule.out}</div><div class="text-[10px] text-[#6f6254] truncate">${fa.short} + ${fb.short} ${isSelf ? '<span class="text-[#b87d3b]">(自交)</span>' : ""}</div></div>
+              <input type="checkbox" ${rule.enabled ? "checked" : ""} data-fidx="${fIdx}" data-rid="${rule.id}" class="goal-toggle w-3.5 h-3.5 accent-[#466e4e] rounded shrink-0" />
+              <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${rule.enabled ? "bg-[#466e4e] text-white" : "bg-[#e4d5c0] text-[#948b7e]"}">${rule.enabled ? currentRank : "-"}</span>
+              <div class="truncate"><div class="font-bold text-[#3a2e23] truncate text-[11px]">${rule.out}</div><div class="text-[10px] text-[#7a6855] truncate">${fa.short} + ${fb.short} ${isSelf ? '<span class="text-[#b87d3b]">(自交)</span>' : ""}</div></div>
             </label>`;
           listEl.appendChild(row);
         });
@@ -1162,10 +1253,10 @@
     function renderPaintFieldTabs() {
       if (fields.length <= 1) { paintFieldTabs.classList.add("hidden"); return; }
       paintFieldTabs.classList.remove("hidden");
-      paintFieldTabs.innerHTML = `<span class="text-xs font-bold text-[#3f5a40] mr-1">編輯畫布：</span>`;
+      paintFieldTabs.innerHTML = `<span class="text-xs font-bold text-[#466e4e] mr-1">編輯畫布：</span>`;
       fields.forEach((f, i) => {
         const btn = document.createElement("button"); btn.type = "button"; const isAct = i === activePaintIdx;
-        btn.className = `px-3 py-1 rounded-xl text-xs font-bold border transition ${isAct ? "bg-[#3f5a40] text-white border-[#3f5a40] shadow-sm" : "bg-white text-[#5c554c] border-[#cbbfa9] hover:bg-[#ede5d8]"}`;
+        btn.className = `px-3 py-1 rounded-xl text-xs font-bold border transition ${isAct ? "bg-[#466e4e] text-white border-[#466e4e] shadow-sm" : "bg-white text-[#5c554c] border-[#cbbfa9] hover:bg-[#f2e8d8]"}`;
         btn.textContent = `${f.name} (${f.R}×${f.C})`;
         btn.addEventListener("click", () => { activePaintIdx = i; renderPaintFieldTabs(); renderPaintGrid(); });
         paintFieldTabs.appendChild(btn);
@@ -1177,12 +1268,12 @@
       paintPalette.innerHTML = "";
       const makeBrushBtn = (val, label, bg, border, text) => {
         const b = document.createElement("button"); b.type = "button"; b.dataset.brush = val;
-        b.className = `px-3 py-1.5 rounded-xl text-xs font-bold border transition ${paintBrush === val ? "ring-2 ring-[#3f5a40] scale-105" : "opacity-85 hover:opacity-100"}`;
+        b.className = `px-3 py-1.5 rounded-xl text-xs font-bold border transition ${paintBrush === val ? "ring-2 ring-[#466e4e] scale-105" : "opacity-85 hover:opacity-100"}`;
         b.style.background = bg; b.style.borderColor = border; b.style.color = text; b.textContent = label;
         b.addEventListener("click", () => { paintBrush = val; initPainterPaletteActive(); });
         return b;
       };
-      paintPalette.appendChild(makeBrushBtn(0, "橡皮擦(空地)", "#ede5d8", "#cbbfa9", "#6f6254"));
+      paintPalette.appendChild(makeBrushBtn(0, "橡皮擦(空地)", "#f2e8d8", "#cbbfa9", "#7a6855"));
       fKeys.forEach((fk, i) => { const f = sp.flowers[fk]; paintPalette.appendChild(makeBrushBtn(i + 1, f.short, f.bg, f.border, f.text)); });
       renderPaintFieldTabs(); renderPaintGrid(); renderCompareResults();
     }
@@ -1190,7 +1281,7 @@
     function initPainterPaletteActive() {
       paintPalette.querySelectorAll("button").forEach(b => {
         const isAct = +b.dataset.brush === paintBrush;
-        b.classList.toggle("ring-2", isAct); b.classList.toggle("ring-[#3f5a40]", isAct); b.classList.toggle("scale-105", isAct);
+        b.classList.toggle("ring-2", isAct); b.classList.toggle("ring-[#466e4e]", isAct); b.classList.toggle("scale-105", isAct);
       });
     }
 
@@ -1200,11 +1291,11 @@
       paintGrid.style.gridTemplateColumns = `repeat(${C}, minmax(30px, 38px))`; paintGrid.innerHTML = "";
       for (let i = 0; i < R * C; i++) {
         const cell = document.createElement("div"), val = gridArr[i];
-        if (val === 0) { cell.className = "paint-cell rounded-lg border border-dashed border-[#d6cfc2] bg-[#f7f2ea] flex items-center justify-center text-xs text-[#c5bdb0] cursor-pointer select-none"; cell.textContent = "·"; }
+        if (val === 0) { cell.className = "paint-cell rounded-lg border border-dashed border-[#d6cfc2] bg-[#faf4ea] flex items-center justify-center text-xs text-[#c5bdb0] cursor-pointer select-none"; cell.textContent = "·"; }
         else { const f = sp.flowers[fKeys[val - 1]]; cell.className = "paint-cell rounded-lg border flex items-center justify-center text-[11px] font-bold cursor-pointer select-none shadow-sm"; cell.style.background = f.bg; cell.style.borderColor = f.border; cell.style.color = f.text; cell.textContent = f.short; }
         const applyPaint = () => {
           gridArr[i] = paintBrush; const v = gridArr[i];
-          if (v === 0) { cell.className = "paint-cell rounded-lg border border-dashed border-[#d6cfc2] bg-[#f7f2ea] flex items-center justify-center text-xs text-[#c5bdb0] cursor-pointer select-none"; cell.style.background = ""; cell.style.borderColor = ""; cell.style.color = ""; cell.textContent = "·"; }
+          if (v === 0) { cell.className = "paint-cell rounded-lg border border-dashed border-[#d6cfc2] bg-[#faf4ea] flex items-center justify-center text-xs text-[#c5bdb0] cursor-pointer select-none"; cell.style.background = ""; cell.style.borderColor = ""; cell.style.color = ""; cell.textContent = "·"; }
           else { const f = sp.flowers[fKeys[v - 1]]; cell.className = "paint-cell rounded-lg border flex items-center justify-center text-[11px] font-bold cursor-pointer select-none shadow-sm"; cell.style.background = f.bg; cell.style.borderColor = f.border; cell.style.color = f.text; cell.textContent = f.short; }
           renderCompareResults();
         };
@@ -1236,12 +1327,12 @@
         let diffHtml = `<span class="text-[#948b7e]">尚未計算優化佈局</span>`, pctBar = 0;
         if (optSum !== null) {
           pctBar = optSum > 0 ? Math.min(100, Math.round((mySum / optSum) * 100)) : (mySum > 0 ? 100 : 0);
-          if (mySum === 0 && optSum > 0) diffHtml = `<span class="text-[#3f5a40] font-bold">優化後多出 +${optSum} 次</span>`;
-          else if (mySum > 0) { const diff = optSum - mySum, pct = ((diff / mySum) * 100).toFixed(1); diffHtml = diff > 0 ? `<span class="text-[#3f5a40] font-bold">優化後提升 +${pct}%（+${diff}）</span>` : (diff < 0 ? `<span class="text-[#b87d3b] font-bold">目前擺法較高 +${Math.abs(pct)}%（${diff}）</span>` : `<span class="text-[#6f6254] font-bold">兩者效率相同</span>`); }
-          else diffHtml = `<span class="text-[#6f6254]">皆為 0 次</span>`;
+          if (mySum === 0 && optSum > 0) diffHtml = `<span class="text-[#466e4e] font-bold">優化後多出 +${optSum} 次</span>`;
+          else if (mySum > 0) { const diff = optSum - mySum, pct = ((diff / mySum) * 100).toFixed(1); diffHtml = diff > 0 ? `<span class="text-[#466e4e] font-bold">優化後提升 +${pct}%（+${diff}）</span>` : (diff < 0 ? `<span class="text-[#b87d3b] font-bold">目前擺法較高 +${Math.abs(pct)}%（${diff}）</span>` : `<span class="text-[#7a6855] font-bold">兩者效率相同</span>`); }
+          else diffHtml = `<span class="text-[#7a6855]">皆為 0 次</span>`;
         }
-        const card = document.createElement("div"); card.className = "rounded-2xl border border-[#dcd0be] bg-[#f7f2ea] p-3.5 space-y-2";
-        card.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-[#2a3b2c]">${baseRule.out}</span><span class="text-[11px]">${diffHtml}</span></div><div class="flex items-baseline justify-between text-xs"><span class="text-[#6f6254]">目前：<strong class="text-base text-[#2e261f]">${mySum}</strong></span><span class="text-[#3f5a40]">優化後：<strong class="text-base">${optSum !== null ? optSum : "-"}</strong></span></div>${fields.length > 1 ? `<div class="text-[10px] text-[#6f6254] space-y-0.5"><div>目前明細：${myParts.length ? myParts.join(" + ") : "皆為 0"}</div>${optSum !== null ? `<div>優化明細：${optParts.length ? optParts.join(" + ") : "皆為 0"}</div>` : ""}</div>` : ""}${optSum !== null ? `<div class="w-full h-2 bg-[#dcd0be] rounded-full overflow-hidden"><div class="h-full bg-[#6f987f] rounded-full transition-all duration-300" style="width:${pctBar}%"></div></div>` : ""}`;
+        const card = document.createElement("div"); card.className = "rounded-2xl border border-[#e4d5c0] bg-[#faf4ea] p-3.5 space-y-2";
+        card.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-[#2f4d36]">${baseRule.out}</span><span class="text-[11px]">${diffHtml}</span></div><div class="flex items-baseline justify-between text-xs"><span class="text-[#7a6855]">目前：<strong class="text-base text-[#3a2e23]">${mySum}</strong></span><span class="text-[#466e4e]">優化後：<strong class="text-base">${optSum !== null ? optSum : "-"}</strong></span></div>${fields.length > 1 ? `<div class="text-[10px] text-[#7a6855] space-y-0.5"><div>目前明細：${myParts.length ? myParts.join(" + ") : "皆為 0"}</div>${optSum !== null ? `<div>優化明細：${optParts.length ? optParts.join(" + ") : "皆為 0"}</div>` : ""}</div>` : ""}${optSum !== null ? `<div class="w-full h-2 bg-[#e4d5c0] rounded-full overflow-hidden"><div class="h-full bg-[#6f987f] rounded-full transition-all duration-300" style="width:${pctBar}%"></div></div>` : ""}`;
         compareCards.appendChild(card);
       });
     }
@@ -1324,12 +1415,12 @@
       const { mode, counts, forceAll, totalUsed, fieldResults, bestSeed, restarts, iters, match, forceOk } = lastResult;
       const showBorder = showBorderToggle.checked;
       verifyBadge.textContent = match ? "獨立驗證通過（零誤差）" : (forceOk ? "判定驗證差異" : "必用完未達標");
-      verifyBadge.className = match ? "text-xs font-semibold px-3 py-1 rounded-full bg-[#e5ece2] text-[#3f5a40] border border-[#c8d5c3]" : "text-xs font-semibold px-3 py-1 rounded-full bg-[#feeceb] text-[#c96a64] border border-[#f5c6c3]";
+      verifyBadge.className = match ? "text-xs font-semibold px-3 py-1 rounded-full bg-[#e8f1e6] text-[#466e4e] border border-[#c4d8bf]" : "text-xs font-semibold px-3 py-1 rounded-full bg-[#feeceb] text-[#c96a64] border border-[#f5c6c3]";
       globalStats.innerHTML = "";
       fKeys.forEach((fk, i) => {
         const f = sp.flowers[fk], rem = counts[i] - totalUsed[i], card = document.createElement("div");
-        card.className = "rounded-2xl border border-[#dcd0be] bg-[#f7f2ea] p-2.5";
-        card.innerHTML = `<div class="flex items-center gap-1.5 text-[11px] font-bold text-[#2e261f] truncate"><span class="w-2.5 h-2.5 rounded-full border shrink-0" style="background:${f.bg};border-color:${f.border}"></span><span class="truncate">${f.short}${forceAll[i] ? " (必)" : ""}</span></div><div class="text-sm font-extrabold text-[#2a3b2c] mt-1">${totalUsed[i]} / ${counts[i]}</div><div class="text-[10px] ${rem === 0 ? "text-[#3f5a40]" : "text-[#948b7e]"}">剩餘 ${rem} 朵</div>`;
+        card.className = "rounded-2xl border border-[#e4d5c0] bg-[#faf4ea] p-2.5";
+        card.innerHTML = `<div class="flex items-center gap-1.5 text-[11px] font-bold text-[#3a2e23] truncate"><span class="w-2.5 h-2.5 rounded-full border shrink-0" style="background:${f.bg};border-color:${f.border}"></span><span class="truncate">${f.short}${forceAll[i] ? " (必)" : ""}</span></div><div class="text-sm font-extrabold text-[#2f4d36] mt-1">${totalUsed[i]} / ${counts[i]}</div><div class="text-[10px] ${rem === 0 ? "text-[#466e4e]" : "text-[#948b7e]"}">剩餘 ${rem} 朵</div>`;
         globalStats.appendChild(card);
       });
       if (fieldResults.length > 1) {
@@ -1337,8 +1428,8 @@
         sp.rules.forEach(baseRule => {
           let sum = 0; const parts = [];
           fieldResults.forEach(fr => { const idx = fr.allRules.findIndex(r => r.id === baseRule.id); if (idx !== -1) { const v = fr.verifiedAll[idx].total; sum += v; if (v > 0) parts.push(`${fr.name}:${v}`); } });
-          const card = document.createElement("div"); card.className = "rounded-2xl border border-[#c8d5c3] bg-[#f0f5ee] p-3";
-          card.innerHTML = `<div class="text-[11px] font-bold text-[#3f5a40] truncate">${baseRule.out}</div><div class="text-xl font-extrabold text-[#2a3b2c] mt-0.5">${sum} <span class="text-xs font-medium text-[#6f6254]">次</span></div><div class="text-[10px] text-[#6f6254] truncate mt-0.5">${parts.length ? parts.join(" + ") : "皆為 0"}</div>`;
+          const card = document.createElement("div"); card.className = "rounded-2xl border border-[#c4d8bf] bg-[#f3f8f1] p-3";
+          card.innerHTML = `<div class="text-[11px] font-bold text-[#466e4e] truncate">${baseRule.out}</div><div class="text-xl font-extrabold text-[#2f4d36] mt-0.5">${sum} <span class="text-xs font-medium text-[#7a6855]">次</span></div><div class="text-[10px] text-[#7a6855] truncate mt-0.5">${parts.length ? parts.join(" + ") : "皆為 0"}</div>`;
           multiTotalHybrids.appendChild(card);
         });
       } else multiTotalHybridsWrap.classList.add("hidden");
@@ -1346,23 +1437,23 @@
       fieldResultsContainer.innerHTML = "";
       fieldResults.forEach(fr => {
         const card = document.createElement("section"); card.className = "garden-card rounded-3xl p-5 space-y-4";
-        card.innerHTML = `<div><h3 class="text-base font-bold text-[#2a3b2c]">${fr.name}（${fr.R} × ${fr.C}）</h3><p class="text-xs text-[#6f6254]">本區使用 ${fr.fieldUsed.reduce((a, b) => a + b, 0)} 朵花</p></div>`;
+        card.innerHTML = `<div><h3 class="text-base font-bold text-[#2f4d36]">${fr.name}（${fr.R} × ${fr.C}）</h3><p class="text-xs text-[#7a6855]">本區使用 ${fr.fieldUsed.reduce((a, b) => a + b, 0)} 朵花</p></div>`;
         const sGrid = document.createElement("div"); sGrid.className = "grid grid-cols-2 sm:grid-cols-4 gap-2"; let rank = 0;
         fr.allRules.forEach((rule, i) => {
           const s = fr.verifiedAll[i], fa = sp.flowers[rule.a], fb = sp.flowers[rule.b], badge = rule.enabled ? `主目標 #${++rank}` : "參考";
-          const sc = document.createElement("div"); sc.className = `rounded-2xl border p-2.5 ${rule.enabled ? "bg-[#f0f5ee] border-[#c8d5c3]" : "bg-[#f7f2ea] border-[#dcd0be]"}`;
-          sc.innerHTML = `<div class="flex items-center justify-between gap-1"><span class="text-[11px] font-bold text-[#2e261f] truncate">${rule.out}</span><span class="text-[9px] px-1.5 py-0.5 rounded-full shrink-0 ${rule.enabled ? "bg-[#3f5a40] text-white font-semibold" : "bg-[#dcd0be] text-[#6f6254]"}">${badge}</span></div><div class="text-xl font-extrabold text-[#2a3b2c] mt-0.5">${s.total}</div><div class="text-[10px] text-[#6f6254] truncate">${rule.a === rule.b ? `${fa.short}自交 ${s.total}` : `${fa.short}→${fb.short}:${s.aToB} / ${fb.short}→${fa.short}:${s.bToA}`}</div>`;
+          const sc = document.createElement("div"); sc.className = `rounded-2xl border p-2.5 ${rule.enabled ? "bg-[#f3f8f1] border-[#c4d8bf]" : "bg-[#faf4ea] border-[#e4d5c0]"}`;
+          sc.innerHTML = `<div class="flex items-center justify-between gap-1"><span class="text-[11px] font-bold text-[#3a2e23] truncate">${rule.out}</span><span class="text-[9px] px-1.5 py-0.5 rounded-full shrink-0 ${rule.enabled ? "bg-[#466e4e] text-white font-semibold" : "bg-[#e4d5c0] text-[#7a6855]"}">${badge}</span></div><div class="text-xl font-extrabold text-[#2f4d36] mt-0.5">${s.total}</div><div class="text-[10px] text-[#7a6855] truncate">${rule.a === rule.b ? `${fa.short}自交 ${s.total}` : `${fa.short}→${fb.short}:${s.aToB} / ${fb.short}→${fa.short}:${s.bToA}`}</div>`;
           sGrid.appendChild(sc);
         });
         card.appendChild(sGrid);
         const wrap = document.createElement("div"); wrap.className = "overflow-x-auto pb-1 flex justify-center";
-        const gridEl = document.createElement("div"); gridEl.className = "inline-grid gap-1 min-w-fit p-2.5 bg-[#ede5d8] rounded-2xl border border-[#dcd0be]";
+        const gridEl = document.createElement("div"); gridEl.className = "inline-grid gap-1 min-w-fit p-2.5 bg-[#f2e8d8] rounded-2xl border border-[#e4d5c0]";
         const dR = showBorder ? fr.R + 2 : fr.R, dC = showBorder ? fr.C + 2 : fr.C; gridEl.style.gridTemplateColumns = `repeat(${dC}, minmax(30px, 40px))`;
-        const hoverBox = document.createElement("div"); hoverBox.className = "text-xs text-[#6f6254] bg-[#f7f2ea] rounded-xl px-3.5 py-2 border border-[#dcd0be]";
+        const hoverBox = document.createElement("div"); hoverBox.className = "text-xs text-[#7a6855] bg-[#faf4ea] rounded-xl px-3.5 py-2 border border-[#e4d5c0]";
         hoverBox.textContent = "提示：將滑鼠移至或點擊花田中的任一格子，可查看該格周圍空地數與判定貢獻。";
         for (let r = 0; r < dR; r++) for (let c = 0; c < dC; c++) {
           const isB = showBorder && (r === 0 || r === dR - 1 || c === 0 || c === dC - 1), ir = showBorder ? r - 1 : r, ic = showBorder ? c - 1 : c, cell = document.createElement("div");
-          if (isB) { cell.className = "grid-cell rounded-lg border border-dashed border-[#cbbfa9] bg-[#f7f2ea]/70 flex items-center justify-center text-xs text-[#c5bdb0] select-none"; cell.textContent = "·"; }
+          if (isB) { cell.className = "grid-cell rounded-lg border border-dashed border-[#cbbfa9] bg-[#faf4ea]/70 flex items-center justify-center text-xs text-[#c5bdb0] select-none"; cell.textContent = "·"; }
           else {
             const val = fr.grid[ir * fr.C + ic];
             if (val === 0) { cell.className = "grid-cell rounded-lg border border-dashed border-[#d6cfc2] bg-white flex items-center justify-center text-xs text-[#c5bdb0] cursor-pointer"; cell.textContent = "·"; }
@@ -1406,6 +1497,7 @@
     startBtn.addEventListener("click", startSearch);
     stopBtn.addEventListener("click", () => { if (worker) worker.terminate(); startBtn.disabled = false; stopBtn.classList.add("hidden"); statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#948b7e]"></span><span>已停止</span>`; });
     copyBtn.addEventListener("click", () => { reportText.select(); navigator.clipboard?.writeText(reportText.value); const old = copyBtn.textContent; copyBtn.textContent = "已複製！"; setTimeout(() => (copyBtn.textContent = old), 1500); });
+    loadFlowerAutoSave();
     loadSpecies("iceflower");
 
     // =========================================================================
@@ -1580,12 +1672,12 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `rounded-xl border px-2 py-2 text-center transition ${
-          isActive ? "bg-[#e5ece2] border-[#3f5a40] text-[#2a3b2c] shadow-sm" : "bg-[#f7f2ea] border-[#e3dbd0] text-[#5c554c] hover:bg-[#ede5d8]"
+          isActive ? "bg-[#e8f1e6] border-[#466e4e] text-[#2f4d36] shadow-sm" : "bg-[#faf4ea] border-[#e3dbd0] text-[#5c554c] hover:bg-[#f2e8d8]"
         }`;
         const badge = isActive
-          ? `<span class="inline-flex w-4 h-4 rounded-full bg-[#3f5a40] text-white text-[10px] font-bold items-center justify-center mr-1">${rankIdx + 1}</span>`
+          ? `<span class="inline-flex w-4 h-4 rounded-full bg-[#466e4e] text-white text-[10px] font-bold items-center justify-center mr-1">${rankIdx + 1}</span>`
           : "";
-        btn.innerHTML = `<div class="text-xs font-bold flex items-center justify-center">${badge}${g.label}</div><div class="text-[9px] text-[#6f6254] mt-0.5">${g.desc}</div>`;
+        btn.innerHTML = `<div class="text-xs font-bold flex items-center justify-center">${badge}${g.label}</div><div class="text-[9px] text-[#7a6855] mt-0.5">${g.desc}</div>`;
         btn.addEventListener("click", () => {
           if (isActive) farmState.goals.splice(rankIdx, 1);
           else farmState.goals.push(g.id);
@@ -1607,11 +1699,11 @@
     function renderInvModeUI() {
       const isLim = farmState.invMode === "limited";
       invUnlimitedBtn.className = isLim
-        ? "px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#6f6254] hover:text-[#2a3b2c] transition"
-        : "px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-[#2a3b2c] shadow-sm transition";
+        ? "px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#7a6855] hover:text-[#2f4d36] transition"
+        : "px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-[#2f4d36] shadow-sm transition";
       invLimitedBtn.className = isLim
-        ? "px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-[#2a3b2c] shadow-sm transition"
-        : "px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#6f6254] hover:text-[#2a3b2c] transition";
+        ? "px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-[#2f4d36] shadow-sm transition"
+        : "px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#7a6855] hover:text-[#2f4d36] transition";
       invModeHint.textContent = isLim
         ? "已啟用庫存限制：塗色時若超過庫存會提示，並於結果區列出缺口。"
         : "目前為純規劃模式，不限制擺放數量。";
@@ -1623,16 +1715,16 @@
       farmInvListWrap.innerHTML = "";
       CROPS_DB.forEach(c => {
         const row = document.createElement("div");
-        row.className = "flex items-center justify-between gap-2 bg-[#f7f2ea] border border-[#dcd0be] rounded-xl px-2.5 py-1.5 text-[11px]";
+        row.className = "flex items-center justify-between gap-2 bg-[#faf4ea] border border-[#e4d5c0] rounded-xl px-2.5 py-1.5 text-[11px]";
         row.innerHTML = `
-          <span class="flex items-center gap-1.5 font-semibold text-[#2e261f] truncate">
+          <span class="flex items-center gap-1.5 font-semibold text-[#3a2e23] truncate">
             <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10" style="background:${c.dot}"></span>
             <span>${c.name}</span>
           </span>
           <div class="inline-flex items-center gap-1 shrink-0">
-            <button type="button" data-inv-dec="${c.id}" class="w-6 h-6 rounded-lg bg-white border border-[#cbbfa9] font-bold text-[#5c554c] hover:bg-[#ede5d8]">-</button>
-            <input type="number" min="0" max="90" value="${farmState.inventory[c.id] ?? 0}" data-inv-inp="${c.id}" class="w-10 text-center rounded-lg border border-[#cbbfa9] bg-white py-0.5 text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-[#3f5a40]" />
-            <button type="button" data-inv-inc="${c.id}" class="w-6 h-6 rounded-lg bg-white border border-[#cbbfa9] font-bold text-[#5c554c] hover:bg-[#ede5d8]">+</button>
+            <button type="button" data-inv-dec="${c.id}" class="w-6 h-6 rounded-lg bg-white border border-[#cbbfa9] font-bold text-[#5c554c] hover:bg-[#f2e8d8]">-</button>
+            <input type="number" min="0" max="90" value="${farmState.inventory[c.id] ?? 0}" data-inv-inp="${c.id}" class="w-10 text-center rounded-lg border border-[#cbbfa9] bg-white py-0.5 text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-[#466e4e]" />
+            <button type="button" data-inv-inc="${c.id}" class="w-6 h-6 rounded-lg bg-white border border-[#cbbfa9] font-bold text-[#5c554c] hover:bg-[#f2e8d8]">+</button>
           </div>`;
         farmInvListWrap.appendChild(row);
       });
@@ -1681,7 +1773,7 @@
           const btn = document.createElement("button");
           btn.type = "button";
           if (!active) {
-            btn.className = "h-12 rounded-xl border border-dashed border-[#d6cfc2] bg-[#f7f2ea] text-[11px] text-[#b0a799] hover:border-[#6f987f] hover:text-[#3f5a40] transition";
+            btn.className = "h-12 rounded-xl border border-dashed border-[#d6cfc2] bg-[#faf4ea] text-[11px] text-[#b0a799] hover:border-[#6f987f] hover:text-[#466e4e] transition";
             btn.textContent = "+ 啟用";
             btn.addEventListener("click", () => {
               farmState.zones[key] = new Array(256).fill(null);
@@ -1693,7 +1785,7 @@
             const load = count * LOAD_PER_CROP;
             const dotColor = load > LOAD_MAX ? "#c96a64" : (load > LOAD_WARN ? "#d97706" : "#5b826a");
             btn.className = `h-12 rounded-xl border text-xs font-bold flex flex-col items-center justify-center transition ${
-              isCur ? "bg-[#3f5a40] text-white border-[#3f5a40] shadow-sm" : "bg-white text-[#2a3b2c] border-[#c8d5c3] hover:bg-[#e5ece2]"
+              isCur ? "bg-[#466e4e] text-white border-[#466e4e] shadow-sm" : "bg-white text-[#2f4d36] border-[#c4d8bf] hover:bg-[#e8f1e6]"
             }`;
             btn.innerHTML = `<span class="flex items-center gap-1">區域 ${numMap[key]} <span class="w-2 h-2 rounded-full" style="background:${isCur ? "#bbf7d0" : dotColor}"></span></span><span class="text-[9px] font-normal opacity-80">${load.toLocaleString()}</span>`;
             btn.addEventListener("click", () => {
@@ -1756,7 +1848,7 @@
       document.querySelectorAll(".farm-stage-btn").forEach(b => {
         const act = b.dataset.stage === st;
         b.className = `farm-stage-btn py-1.5 rounded-lg text-[11px] font-bold transition ${
-          act ? "bg-white text-[#2a3b2c] shadow-sm ring-1 ring-[#3f5a40]/40" : "text-[#6f6254] hover:text-[#2a3b2c]"
+          act ? "bg-white text-[#2f4d36] shadow-sm ring-1 ring-[#466e4e]/40" : "text-[#7a6855] hover:text-[#2f4d36]"
         }`;
         if (b.dataset.stage === "abundant") b.classList.add("text-[#92400e]");
         if (b.dataset.stage === "exotic") b.classList.add("text-[#6b21a8]");
@@ -1783,8 +1875,8 @@
       document.querySelectorAll(".tpl-stamp-btn").forEach(btn => {
         const isAct = btn.dataset.tpl === stampModeTpl;
         btn.className = isAct
-          ? "tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#3f5a40] text-white border border-[#3f5a40] shadow-sm transition"
-          : "tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#f7f2ea] text-[#4a443c] border border-[#cbbfa9] hover:bg-[#ede5d8] transition";
+          ? "tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#466e4e] text-white border border-[#466e4e] shadow-sm transition"
+          : "tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#faf4ea] text-[#4a443c] border border-[#cbbfa9] hover:bg-[#f2e8d8] transition";
       });
       const active = !!stampModeTpl;
       stampCancelBtn.classList.toggle("hidden", !active);
@@ -1877,11 +1969,11 @@
       const isOver = mode === "overview";
       if (isOver) exitStampMode();
       farmViewSingleBtn.className = isOver
-        ? "px-3 py-1 rounded-lg text-[11px] font-bold text-[#6f6254] hover:text-[#2a3b2c] transition"
-        : "px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-[#2a3b2c] shadow-sm transition";
+        ? "px-3 py-1 rounded-lg text-[11px] font-bold text-[#7a6855] hover:text-[#2f4d36] transition"
+        : "px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-[#2f4d36] shadow-sm transition";
       farmViewOverviewBtn.className = isOver
-        ? "px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-[#2a3b2c] shadow-sm transition"
-        : "px-3 py-1 rounded-lg text-[11px] font-bold text-[#6f6254] hover:text-[#2a3b2c] transition";
+        ? "px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-[#2f4d36] shadow-sm transition"
+        : "px-3 py-1 rounded-lg text-[11px] font-bold text-[#7a6855] hover:text-[#2f4d36] transition";
       farmSingleWrap.classList.toggle("hidden", isOver);
       farmOverviewWrap.classList.toggle("hidden", !isOver);
       farmFitScreenBtn.classList.toggle("hidden", !isOver);
@@ -1921,12 +2013,12 @@
           const arr = farmState.zones[key];
           const block = document.createElement("div");
           if (!arr) {
-            block.className = "w-[299px] h-[299px] border-2 border-dashed border-[#dfd8cc] p-1 bg-[#f7f2ea]/40 flex items-center justify-center text-xs text-[#c5bdb0] self-start";
+            block.className = "w-[299px] h-[299px] border-2 border-dashed border-[#dfd8cc] p-1 bg-[#faf4ea]/40 flex items-center justify-center text-xs text-[#c5bdb0] self-start";
             block.textContent = "未啟用區域";
           } else {
-            block.className = "relative border-2 border-dashed border-[#3f5a40]/60 p-1 bg-white/70 w-[299px] h-[299px] flex items-center justify-center self-start";
+            block.className = "relative border-2 border-dashed border-[#466e4e]/60 p-1 bg-white/70 w-[299px] h-[299px] flex items-center justify-center self-start";
             const label = document.createElement("div");
-            label.className = "absolute top-1.5 left-1.5 z-10 px-2 py-0.5 rounded-full bg-[#2a3b2c]/85 text-white text-[10px] font-bold pointer-events-none";
+            label.className = "absolute top-1.5 left-1.5 z-10 px-2 py-0.5 rounded-full bg-[#2f4d36]/85 text-white text-[10px] font-bold pointer-events-none";
             label.textContent = `區域 ${numMap[key]}`;
             block.appendChild(label);
 
@@ -1938,7 +2030,7 @@
               const cell = document.createElement("div");
               cell.style.width = "17px"; cell.style.height = "17px";
               if (!val) {
-                cell.className = "bg-[#f7f2ea] border border-[#e3d5c3]";
+                cell.className = "bg-[#faf4ea] border border-[#ebd9c2]";
               } else {
                 const cr = CROP_MAP[val.cropId];
                 const cls = val.stage === "abundant" ? "border border-[#d97706]" : (val.stage === "exotic" ? "border border-[#9333ea]" : "border border-[#d6cfc2]");
@@ -2050,7 +2142,7 @@
         farmTotalPlotsBar.className = "h-full bg-[#c96a64] rounded-full transition-all duration-150";
         farmTotalPlotsWarn.classList.remove("hidden");
       } else {
-        farmTotalPlotsBar.className = "h-full bg-[#3f5a40] rounded-full transition-all duration-150";
+        farmTotalPlotsBar.className = "h-full bg-[#466e4e] rounded-full transition-all duration-150";
         farmTotalPlotsWarn.classList.add("hidden");
       }
 
@@ -2076,8 +2168,8 @@
         farmZoneLoadWarn.textContent = "⚠ 已超過建議負載 8,500，可能壓縮其他擺設空間！";
       } else {
         farmZoneLoadBar.className = "h-full bg-[#5b826a] rounded-full transition-all duration-150";
-        farmZoneLoadText.className = "text-[#3f5a40]";
-        farmZoneLoadWarn.className = "text-[10px] font-bold text-[#6f6254]";
+        farmZoneLoadText.className = "text-[#466e4e]";
+        farmZoneLoadWarn.className = "text-[10px] font-bold text-[#7a6855]";
         farmZoneLoadWarn.textContent = "安全負載區（建議 8,500 以內，預留裝飾空間）。";
       }
 
@@ -2131,7 +2223,7 @@
       Object.entries(cropCounts).forEach(([cid, cnt]) => {
         const cr = CROP_MAP[cid]; if (!cr) return;
         const tag = document.createElement("span");
-        tag.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[#e3dbd0] bg-[#f7f2ea] text-[11px] font-bold text-[#2e261f]";
+        tag.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[#e3dbd0] bg-[#faf4ea] text-[11px] font-bold text-[#3a2e23]";
         tag.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${cr.dot}"></span>${cr.name} × ${cnt}`;
         farmCropSummary.appendChild(tag);
       });
@@ -2150,7 +2242,7 @@
           farmRestockPanel.className = "rounded-2xl border border-[#f5c6c3] bg-[#feeceb] p-3.5 text-xs space-y-1 text-[#991b1b]";
           farmRestockPanel.innerHTML = `<div class="font-bold">🛒 需補貨清單（依目前地圖與庫存差額計算）：</div><div>${shortages.map(s => `${s.name} 缺 <strong>${s.diff}</strong> 顆`).join("、")}</div>`;
         } else {
-          farmRestockPanel.className = "rounded-2xl border border-[#c8d5c3] bg-[#f0f5ee] p-3.5 text-xs text-[#2a3b2c] font-bold";
+          farmRestockPanel.className = "rounded-2xl border border-[#c4d8bf] bg-[#f3f8f1] p-3.5 text-xs text-[#2f4d36] font-bold";
           farmRestockPanel.textContent = "✅ 庫存充足，可直接種植！";
         }
       } else {
@@ -2158,43 +2250,99 @@
       }
     }
 
-    // Save / Load Slots & Code Export/Import
-    document.querySelectorAll(".farm-save-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const s = btn.dataset.slot;
-        localStorage.setItem(FARM_SLOT_PREFIX + s, JSON.stringify(farmState));
-        farmAutoSaveHint.textContent = `已存入「存檔 ${s}」`;
-        alert(`已儲存至存檔 ${s}！`);
-      });
-    });
-    document.querySelectorAll(".farm-load-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const s = btn.dataset.load;
-        const raw = localStorage.getItem(FARM_SLOT_PREFIX + s);
-        if (!raw) { alert(`存檔 ${s} 目前是空的！`); return; }
-        farmState = JSON.parse(raw);
-        ensureFarmStateDefaults();
-        autoSaveFarm(); renderFarmAll();
-        farmAutoSaveHint.textContent = `已讀取「存檔 ${s}」`;
-      });
-    });
-    document.getElementById("farmExportBtn").addEventListener("click", () => {
-      const code = btoa(unescape(encodeURIComponent(JSON.stringify(farmState))));
+    // Unified Estate Save / Load Slots & Code Export/Import (Flower + Farm)
+    function buildUnifiedPayload() {
+      saveCurrentSpeciesInputsToInventory();
+      return {
+        version: 2,
+        savedAt: new Date().toISOString(),
+        farm: farmState,
+        flowers: {
+          currentSpeciesKey,
+          inventory: flowerInventory
+        }
+      };
+    }
+
+    function applyUnifiedPayload(parsed, slotLabel) {
+      if (!parsed || typeof parsed !== "object") return false;
+      // Backward compatible with v1 (farm-only) saves
+      if (parsed.farm && parsed.farm.zones) {
+        farmState = parsed.farm;
+      } else if (parsed.zones) {
+        farmState = parsed;
+      }
+      ensureFarmStateDefaults();
+      autoSaveFarm();
+
+      if (parsed.flowers && parsed.flowers.inventory) {
+        flowerInventory = parsed.flowers.inventory;
+        localStorage.setItem(FLOWER_AUTO_KEY, JSON.stringify(flowerInventory));
+        const targetSp = (parsed.flowers.currentSpeciesKey && SPECIES_DB[parsed.flowers.currentSpeciesKey])
+          ? parsed.flowers.currentSpeciesKey
+          : currentSpeciesKey;
+        loadSpecies(targetSp);
+      }
+
+      renderFarmAll();
+      if (slotLabel) {
+        farmAutoSaveHint.textContent = `已讀取「存檔 ${slotLabel}」`;
+        const fHint = flowerAutoSaveHint();
+        if (fHint) fHint.textContent = `已讀取「存檔 ${slotLabel}」`;
+      }
+      return true;
+    }
+
+    function handleUnifiedSave(s) {
+      const payload = buildUnifiedPayload();
+      localStorage.setItem(FARM_SLOT_PREFIX + s, JSON.stringify(payload));
+      localStorage.setItem(FLOWER_AUTO_KEY, JSON.stringify(flowerInventory));
+      farmAutoSaveHint.textContent = `已存入「存檔 ${s}」`;
+      const fHint = flowerAutoSaveHint();
+      if (fHint) fHint.textContent = `已存入「存檔 ${s}」`;
+      alert(`已將「花朵庫存 + 農田配置」合併儲存至存檔 ${s}！`);
+    }
+
+    function handleUnifiedLoad(s) {
+      const raw = localStorage.getItem(FARM_SLOT_PREFIX + s);
+      if (!raw) { alert(`存檔 ${s} 目前是空的！`); return; }
+      try {
+        const parsed = JSON.parse(raw);
+        if (applyUnifiedPayload(parsed, s)) {
+          alert(`已成功讀取存檔 ${s}（花朵庫存與農田配置已同步還原）！`);
+        }
+      } catch (e) { alert(`存檔 ${s} 讀取失敗！`); }
+    }
+
+    function handleUnifiedExport() {
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(buildUnifiedPayload()))));
       navigator.clipboard?.writeText(code);
-      prompt("存檔碼已產生（並嘗試自動複製），可備份到其他裝置：", code);
-    });
-    document.getElementById("farmImportBtn").addEventListener("click", () => {
-      const code = prompt("請貼上先前匯出的存檔碼：");
+      prompt("星嶼整合存檔碼已產生（包含花朵 + 農田，並已嘗試自動複製）：", code);
+    }
+
+    function handleUnifiedImport() {
+      const code = prompt("請貼上先前匯出的存檔碼（相容舊版純農田存檔碼）：");
       if (!code) return;
       try {
         const parsed = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-        if (parsed && parsed.zones) {
-          farmState = parsed;
-          ensureFarmStateDefaults();
-          autoSaveFarm(); renderFarmAll(); alert("匯入成功！");
+        if (applyUnifiedPayload(parsed, null)) {
+          alert("匯入成功！花朵庫存與農田配置已同步更新。");
+        } else {
+          alert("存檔碼格式錯誤，請確認是否完整複製！");
         }
       } catch (e) { alert("存檔碼格式錯誤，請確認是否完整複製！"); }
+    }
+
+    document.querySelectorAll(".farm-save-btn, .unified-save-btn").forEach(btn => {
+      btn.addEventListener("click", () => handleUnifiedSave(btn.dataset.slot));
     });
+    document.querySelectorAll(".farm-load-btn, .unified-load-btn").forEach(btn => {
+      btn.addEventListener("click", () => handleUnifiedLoad(btn.dataset.load));
+    });
+    document.getElementById("farmExportBtn").addEventListener("click", handleUnifiedExport);
+    document.getElementById("farmImportBtn").addEventListener("click", handleUnifiedImport);
+    document.getElementById("flowerExportBtn").addEventListener("click", handleUnifiedExport);
+    document.getElementById("flowerImportBtn").addEventListener("click", handleUnifiedImport);
 
     function renderFarmAll() {
       ensureFarmStateDefaults();
@@ -2285,11 +2433,11 @@
       farmSubMode = mode;
       const isAuto = mode === "auto";
       farmSubVerifyBtn.className = isAuto
-        ? "py-2 px-2.5 rounded-xl text-xs font-bold transition text-[#6f6254] hover:text-[#2a3b2c]"
-        : "py-2 px-2.5 rounded-xl text-xs font-bold transition bg-white text-[#2a3b2c] shadow-sm";
+        ? "py-2 px-2.5 rounded-xl text-xs font-bold transition text-[#7a6855] hover:text-[#2f4d36]"
+        : "py-2 px-2.5 rounded-xl text-xs font-bold transition bg-white text-[#2f4d36] shadow-sm";
       farmSubAutoBtn.className = isAuto
-        ? "py-2 px-2.5 rounded-xl text-xs font-bold transition bg-white text-[#2a3b2c] shadow-sm"
-        : "py-2 px-2.5 rounded-xl text-xs font-bold transition text-[#6f6254] hover:text-[#2a3b2c]";
+        ? "py-2 px-2.5 rounded-xl text-xs font-bold transition bg-white text-[#2f4d36] shadow-sm"
+        : "py-2 px-2.5 rounded-xl text-xs font-bold transition text-[#7a6855] hover:text-[#2f4d36]";
       farmAutoPanel.classList.toggle("hidden", !isAuto);
       farmBrushControlsWrap.classList.toggle("hidden", isAuto);
       if (isAuto) {
@@ -2307,13 +2455,13 @@
 
     autoBrushSoilBtn.addEventListener("click", () => {
       autoBrush = "soil";
-      autoBrushSoilBtn.className = "py-1.5 px-2 rounded-xl text-[11px] font-bold bg-[#3f5a40] text-white border border-[#3f5a40] shadow-sm transition";
-      autoBrushEraseBtn.className = "py-1.5 px-2 rounded-xl text-[11px] font-bold bg-white text-[#6f6254] border border-[#cbbfa9] hover:bg-[#ede5d8] transition";
+      autoBrushSoilBtn.className = "py-1.5 px-2 rounded-xl text-[11px] font-bold bg-[#466e4e] text-white border border-[#466e4e] shadow-sm transition";
+      autoBrushEraseBtn.className = "py-1.5 px-2 rounded-xl text-[11px] font-bold bg-white text-[#7a6855] border border-[#cbbfa9] hover:bg-[#f2e8d8] transition";
     });
     autoBrushEraseBtn.addEventListener("click", () => {
       autoBrush = "erase";
       autoBrushEraseBtn.className = "py-1.5 px-2 rounded-xl text-[11px] font-bold bg-[#c96a64] text-white border border-[#c96a64] shadow-sm transition";
-      autoBrushSoilBtn.className = "py-1.5 px-2 rounded-xl text-[11px] font-bold bg-white text-[#6f6254] border border-[#cbbfa9] hover:bg-[#ede5d8] transition";
+      autoBrushSoilBtn.className = "py-1.5 px-2 rounded-xl text-[11px] font-bold bg-white text-[#7a6855] border border-[#cbbfa9] hover:bg-[#f2e8d8] transition";
     });
 
     autoFillZoneBtn.addEventListener("click", () => {
@@ -2354,20 +2502,20 @@
       const typeColor = {
         abundant: "bg-[#fef3c7] text-[#92400e] border-[#f59e0b]/40",
         exotic: "bg-[#f3e8ff] text-[#6b21a8] border-[#c084fc]/40",
-        king: "bg-[#e5ece2] text-[#2a3b2c] border-[#3f5a40]/40"
+        king: "bg-[#e8f1e6] text-[#2f4d36] border-[#466e4e]/40"
       };
       if (autoTargets.length === 0) {
-        autoTargetList.innerHTML = `<div class="text-[11px] text-[#948b7e] text-center py-2 bg-[#f7f2ea] rounded-xl border border-dashed border-[#cbbfa9]">尚未新增任何排田目標</div>`;
+        autoTargetList.innerHTML = `<div class="text-[11px] text-[#948b7e] text-center py-2 bg-[#faf4ea] rounded-xl border border-dashed border-[#cbbfa9]">尚未新增任何排田目標</div>`;
         return;
       }
       autoTargets.forEach((t, idx) => {
         const cr = CROP_MAP[t.cropId];
         const row = document.createElement("div");
-        row.className = "flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-[#dcd0be] text-xs";
+        row.className = "flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-[#e4d5c0] text-xs";
         row.innerHTML = `
           <div class="flex items-center gap-2 min-w-0">
-            <span class="w-5 h-5 rounded-full bg-[#3f5a40] text-white text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
-            <span class="font-bold text-[#2e261f] truncate">${cr ? cr.name : t.cropId}</span>
+            <span class="w-5 h-5 rounded-full bg-[#466e4e] text-white text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+            <span class="font-bold text-[#3a2e23] truncate">${cr ? cr.name : t.cropId}</span>
             <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-bold ${typeColor[t.type]}">${typeLabel[t.type]}</span>
           </div>
           <button type="button" data-rm-tgt="${idx}" class="text-[11px] text-[#c96a64] hover:text-[#a0403a] px-1">✕</button>`;
@@ -2606,16 +2754,16 @@
           const cr = CROP_MAP[cid];
           const total = st.abundant + st.exotic + st.king;
           const tr = document.createElement("tr");
-          tr.className = "hover:bg-[#f7f2ea]";
+          tr.className = "hover:bg-[#faf4ea]";
           tr.innerHTML = `
-            <td class="px-3 py-2 font-bold text-[#2e261f] flex items-center gap-1.5">
+            <td class="px-3 py-2 font-bold text-[#3a2e23] flex items-center gap-1.5">
               <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10" style="background:${cr ? cr.dot : '#ccc'}"></span>
               <span>${cr ? cr.name : cid}</span>
             </td>
             <td class="px-3 py-2 text-center font-semibold text-[#92400e]">${st.abundant}</td>
             <td class="px-3 py-2 text-center font-semibold text-[#6b21a8]">${st.exotic}</td>
-            <td class="px-3 py-2 text-center font-semibold text-[#2a3b2c]">${st.king}</td>
-            <td class="px-3 py-2 text-center font-extrabold text-[#2a3b2c]">${total}</td>`;
+            <td class="px-3 py-2 text-center font-semibold text-[#2f4d36]">${st.king}</td>
+            <td class="px-3 py-2 text-center font-extrabold text-[#2f4d36]">${total}</td>`;
           farmDetailTableBody.appendChild(tr);
         });
       }
