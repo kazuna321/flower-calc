@@ -89,6 +89,33 @@
     .stage-badge-normal { background: #ffffff; border: 1px solid #d6cfc2; color: #2d2a26; }
     .stage-badge-abundant { background: #fef3c7; border: 1.5px solid #d97706; color: #92400e; }
     .stage-badge-exotic { background: #f3e8ff; border: 1.5px solid #9333ea; color: #6b21a8; }
+    .stamp-preview-valid {
+      background-color: rgba(91, 130, 106, 0.24) !important;
+      outline: 2px dashed #4a6b57 !important;
+      outline-offset: -2px;
+      z-index: 20;
+    }
+    .stamp-preview-invalid {
+      background-color: rgba(201, 106, 100, 0.26) !important;
+      outline: 2px dashed #c96a64 !important;
+      outline-offset: -2px;
+      z-index: 20;
+    }
+    .crop-chip {
+      background-color: #faf8f5;
+      border: 1px solid #e3dbd0;
+      color: #4a443c;
+    }
+    .crop-chip:hover {
+      background-color: #f3efe9;
+      border-color: #c7bdb0;
+    }
+    .crop-chip.active {
+      background-color: #eaf1ec;
+      border: 1.5px solid #4a6b57;
+      color: #2f4538;
+      box-shadow: 0 2px 6px rgba(74, 107, 87, 0.14);
+    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f3efe9; border-radius: 99px; }
     ::-webkit-scrollbar-thumb { background: #d5cdc1; border-radius: 99px; }
@@ -329,7 +356,7 @@
             <h2 class="text-xs font-bold text-[#4a6b57]">自定義區域地圖排列</h2>
             <span class="text-[10px] text-[#787166]">點空白啟用・點編號切換</span>
           </div>
-          <p class="text-[11px] text-[#948b7e]">可排出 123/45、123/456、12/34/56 等形狀，相鄰區域會自動計算跨區邊界判定！</p>
+          <p class="text-[11px] text-[#948b7e]">相鄰區域會自動計算跨區邊界判定！</p>
           <div id="zoneMapGrid" class="grid grid-cols-3 gap-2 bg-[#f3efe9] p-2.5 rounded-2xl border border-[#e8e2d9]"></div>
           <div class="flex flex-wrap gap-1.5 pt-1">
             <button type="button" data-preset="2x2" class="zone-preset-btn text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-[#faf8f5] border border-[#dcd4c8] hover:bg-[#eaf1ec] text-[#4a6b57]">預設 2×2</button>
@@ -337,6 +364,29 @@
             <button type="button" data-preset="123456" class="zone-preset-btn text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-[#faf8f5] border border-[#dcd4c8] hover:bg-[#eaf1ec] text-[#4a6b57]">123 / 456</button>
             <button type="button" data-preset="123456v" class="zone-preset-btn text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-[#faf8f5] border border-[#dcd4c8] hover:bg-[#eaf1ec] text-[#4a6b57]">12 / 34 / 56</button>
           </div>
+        </div>
+
+        <!-- Planting Goals (Priority 1/2/3) -->
+        <div class="border-t border-[#efe9e0] pt-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-[#4a6b57]">種植目標（點擊排優先序）</h2>
+            <button id="farmGoalsClearBtn" type="button" class="text-[10px] text-[#948b7e] hover:text-[#c96a64] transition">清除</button>
+          </div>
+          <p class="text-[10px] text-[#948b7e]">依點擊順序編號（①→②→③），只點一個代表專攻單一目標。</p>
+          <div id="farmGoalsContainer" class="grid grid-cols-3 gap-1.5"></div>
+        </div>
+
+        <!-- Seed Inventory (Default Unlimited + Restock Alert) -->
+        <div class="border-t border-[#efe9e0] pt-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-[#4a6b57]">種子庫存模式</h2>
+            <div class="bg-[#f3efe9] p-0.5 rounded-xl inline-flex border border-[#e8e2d9]">
+              <button id="invUnlimitedBtn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-[#2f4538] shadow-sm transition">不限</button>
+              <button id="invLimitedBtn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#787166] hover:text-[#2f4538] transition">庫存</button>
+            </div>
+          </div>
+          <p id="invModeHint" class="text-[10px] text-[#948b7e]">目前為純規劃模式，不限制擺放數量。</p>
+          <div id="farmInvListWrap" class="hidden space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
         </div>
 
         <!-- Brush Controls -->
@@ -350,31 +400,36 @@
             <button type="button" data-stage="exotic" class="farm-stage-btn py-1.5 rounded-lg text-[11px] font-bold text-[#6b21a8] transition">奇異</button>
           </div>
 
-          <!-- Crop Picker (17 crops) -->
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-semibold text-[#5c554c]">選擇作物（共 17 種）</span>
-              <span id="selectedCropMeta" class="text-[10px] text-[#787166]"></span>
-            </div>
-            <div id="farmCropPalette" class="grid grid-cols-2 gap-1.5 max-h-60 overflow-y-auto pr-1"></div>
+          <!-- Crop Picker (17 crops, decluttered cream grid) -->
+          <div class="space-y-1.5">
+            <span class="text-[11px] font-semibold text-[#5c554c]">選擇作物（共 17 種）</span>
+            <div id="farmCropPalette" class="grid grid-cols-3 gap-1.5 max-h-56 overflow-y-auto pr-1"></div>
+            <div id="selectedCropMeta" class="text-[11px] text-[#4a6b57] bg-[#f3f7f4] border border-[#cfe0d5] rounded-xl px-2.5 py-1.5 font-medium"></div>
           </div>
 
-          <!-- Quick Templates -->
+          <!-- Quick Templates (Stamp Preview Mode) -->
           <div class="space-y-1.5 pt-1">
-            <span class="text-[11px] font-semibold text-[#5c554c]">在當前區域快速套用範本：</span>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-[#5c554c]">快速套用範本（蓋章預覽）：</span>
+              <button id="stampCancelBtn" type="button" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#feeceb] text-[#c96a64] hover:bg-[#fbd7d5] transition">取消蓋章 (ESC)</button>
+            </div>
             <div class="grid grid-cols-2 gap-1.5">
-              <button id="tplKing3x3Btn" type="button" class="text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#fef3c7] text-[#92400e] border border-[#f59e0b]/40 hover:bg-[#fde68a] transition">
+              <button id="tplKing3x3Btn" type="button" data-tpl="king3x3" class="tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#faf8f5] text-[#4a443c] border border-[#dcd4c8] hover:bg-[#f3efe9] transition">
                 3×3 雙豐碩果王陣
               </button>
-              <button id="tplKing2x2Btn" type="button" class="text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#f3e8ff] text-[#6b21a8] border border-[#c084fc]/40 hover:bg-[#e9d5ff] transition">
+              <button id="tplKing2x2Btn" type="button" data-tpl="king2x2" class="tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#faf8f5] text-[#4a443c] border border-[#dcd4c8] hover:bg-[#f3efe9] transition">
                 2×2 基礎果王陣
               </button>
-              <button id="tplAbundant3x3Btn" type="button" class="text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#eaf1ec] text-[#4a6b57] border border-[#cfe0d5] hover:bg-[#dce8df] transition">
+              <button id="tplAbundant3x3Btn" type="button" data-tpl="abundant3x3" class="tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#faf8f5] text-[#4a443c] border border-[#dcd4c8] hover:bg-[#f3efe9] transition">
                 3×3 純同種豐碩區
               </button>
               <button id="tplClearZoneBtn" type="button" class="text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#feeceb] text-[#c96a64] border border-[#f5c6c3] hover:bg-[#fbd7d5] transition">
                 清空當前區域
               </button>
+            </div>
+            <div id="stampBanner" class="hidden text-[11px] font-bold text-[#2f4538] bg-[#eaf1ec] border border-[#cfe0d5] rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
+              <span id="stampBannerText">請點擊地圖左上角起點，或按 ESC 取消</span>
+              <button id="stampConfirmBtn" type="button" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-[#4a6b57] text-white text-[10px] hover:bg-[#3d5a48]">確認蓋印</button>
             </div>
           </div>
         </div>
@@ -431,14 +486,25 @@
 
           <!-- Per-Crop Breakdown -->
           <div id="farmCropSummary" class="flex flex-wrap gap-2 text-xs"></div>
+
+          <!-- Active Goals Summary -->
+          <div id="farmGoalsSummary" class="hidden text-[11px] text-[#2f4538] bg-[#f3f7f4] border border-[#cfe0d5] rounded-2xl px-3.5 py-2"></div>
+
+          <!-- Seed Restock Alert Panel -->
+          <div id="farmRestockPanel" class="hidden rounded-2xl border p-3.5 text-xs space-y-1"></div>
         </section>
 
         <!-- Current Zone 16x16 Editor & Load Monitor -->
         <section class="garden-card rounded-3xl p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <h3 id="farmZoneTitle" class="text-base font-bold text-[#2f4538]">區域 1（16 × 16）</h3>
               <button id="farmDisableZoneBtn" type="button" class="text-[11px] px-2.5 py-1 rounded-lg text-[#c96a64] bg-[#feeceb] hover:bg-[#fbd7d5] transition">停用此區</button>
+              <div class="bg-[#f3efe9] p-0.5 rounded-xl inline-flex border border-[#e8e2d9]">
+                <button id="farmViewSingleBtn" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-[#2f4538] shadow-sm transition">單區編輯</button>
+                <button id="farmViewOverviewBtn" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold text-[#787166] hover:text-[#2f4538] transition">全區預覽</button>
+              </div>
+              <button id="farmFitScreenBtn" type="button" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#eaf1ec] text-[#4a6b57] border border-[#cfe0d5] hover:bg-[#dce8df] transition">符合視窗大小</button>
             </div>
             <!-- Zone Load Meter -->
             <div class="w-full sm:w-72 space-y-1">
@@ -453,9 +519,14 @@
             </div>
           </div>
 
-          <!-- 16x16 Canvas -->
-          <div class="overflow-x-auto pb-2 flex justify-center">
+          <!-- 16x16 Canvas (Single Zone Edit) -->
+          <div id="farmSingleWrap" class="overflow-x-auto pb-2 flex justify-center">
             <div id="farmCanvas" class="inline-grid gap-[2px] p-2 bg-[#f3efe9] rounded-2xl border border-[#e8e2d9]" style="grid-template-columns: repeat(16, minmax(22px, 32px));"></div>
+          </div>
+
+          <!-- Full Multi-Zone Overview (Read-Only) -->
+          <div id="farmOverviewWrap" class="hidden overflow-auto max-h-[72vh] pb-2 bg-[#f3efe9] rounded-2xl border border-[#e8e2d9] p-3">
+            <div id="farmOverviewContainer" class="inline-grid gap-0 origin-top-left transition-transform duration-150"></div>
           </div>
 
           <div class="text-[11px] text-[#787166] flex flex-wrap gap-3 justify-center">
@@ -1252,28 +1323,52 @@
     loadSpecies("iceflower");
 
     // =========================================================================
-    // TOOL 2: CROP MUTATION & MULTI-ZONE FARM PLANNER
+    // TOOL 2: CROP MUTATION & MULTI-ZONE FARM PLANNER (v3)
     // =========================================================================
     const CROPS_DB = [
-      { id: "rice", name: "水稻", short: "稻", days: 1, harvests: 1, bg: "#fef9c3", text: "#713f12" },
-      { id: "chili", name: "辣椒", short: "椒", days: 1, harvests: 1, bg: "#fee2e2", text: "#991b1b" },
-      { id: "wheat", name: "小麥", short: "麥", days: 1, harvests: 1, bg: "#fde68a", text: "#78350f" },
-      { id: "garlic", name: "大蒜", short: "蒜", days: 1, harvests: 1, bg: "#f5f5f4", text: "#44403c" },
-      { id: "dragonfruit", name: "火龍果", short: "龍", days: 1, harvests: 1, bg: "#fce7f3", text: "#9d174d" },
-      { id: "tomato", name: "番茄", short: "茄", days: 2, harvests: 3, bg: "#fecaca", text: "#991b1b" },
-      { id: "carrot", name: "胡蘿蔔", short: "蘿", days: 2, harvests: 3, bg: "#ffedd5", text: "#9a3412" },
-      { id: "potato", name: "馬鈴薯", short: "薯", days: 2, harvests: 3, bg: "#fef3c7", text: "#78350f" },
-      { id: "pineapple", name: "鳳梨", short: "鳳", days: 2, harvests: 3, bg: "#fef08a", text: "#854d0e" },
-      { id: "corn", name: "玉米", short: "玉", days: 2, harvests: 3, bg: "#fef9c3", text: "#854d0e" },
-      { id: "melon", name: "甜瓜", short: "瓜", days: 2, harvests: 3, bg: "#dcfce7", text: "#166534" },
-      { id: "eggplant", name: "茄子", short: "茄子", days: 2, harvests: 3, bg: "#f3e8ff", text: "#6b21a8" },
-      { id: "cabbage", name: "高麗菜", short: "高", days: 2, harvests: 3, bg: "#d9f99d", text: "#365314" },
-      { id: "cucumber", name: "小黃瓜", short: "黃瓜", days: 2, harvests: 3, bg: "#bbf7d0", text: "#14532d" },
-      { id: "strawberry", name: "草莓", short: "莓", days: 2, harvests: 3, bg: "#ffe4e6", text: "#9f1239" },
-      { id: "passionfruit", name: "百香果", short: "百香", days: 2, harvests: 3, bg: "#ede9fe", text: "#5b21b6" },
-      { id: "blueberry", name: "藍莓", short: "藍莓", days: 2, harvests: 3, bg: "#dbeafe", text: "#1e40af" }
+      { id: "rice", name: "水稻", short: "稻", days: 1, harvests: 1, bg: "#fef9c3", text: "#713f12", dot: "#eab308" },
+      { id: "chili", name: "辣椒", short: "椒", days: 1, harvests: 1, bg: "#fee2e2", text: "#991b1b", dot: "#ef4444" },
+      { id: "wheat", name: "小麥", short: "麥", days: 1, harvests: 1, bg: "#fde68a", text: "#78350f", dot: "#f59e0b" },
+      { id: "garlic", name: "大蒜", short: "蒜", days: 1, harvests: 1, bg: "#f5f5f4", text: "#44403c", dot: "#a8a29e" },
+      { id: "dragonfruit", name: "火龍果", short: "龍", days: 1, harvests: 1, bg: "#fce7f3", text: "#9d174d", dot: "#ec4899" },
+      { id: "tomato", name: "番茄", short: "茄", days: 2, harvests: 3, bg: "#fecaca", text: "#991b1b", dot: "#dc2626" },
+      { id: "carrot", name: "胡蘿蔔", short: "蘿", days: 2, harvests: 3, bg: "#ffedd5", text: "#9a3412", dot: "#f97316" },
+      { id: "potato", name: "馬鈴薯", short: "薯", days: 2, harvests: 3, bg: "#fef3c7", text: "#78350f", dot: "#d97706" },
+      { id: "pineapple", name: "鳳梨", short: "鳳", days: 2, harvests: 3, bg: "#fef08a", text: "#854d0e", dot: "#ca8a04" },
+      { id: "corn", name: "玉米", short: "玉", days: 2, harvests: 3, bg: "#fef9c3", text: "#854d0e", dot: "#eab308" },
+      { id: "melon", name: "甜瓜", short: "瓜", days: 2, harvests: 3, bg: "#dcfce7", text: "#166534", dot: "#22c55e" },
+      { id: "eggplant", name: "茄子", short: "茄子", days: 2, harvests: 3, bg: "#f3e8ff", text: "#6b21a8", dot: "#a855f7" },
+      { id: "cabbage", name: "高麗菜", short: "高", days: 2, harvests: 3, bg: "#d9f99d", text: "#365314", dot: "#84cc16" },
+      { id: "cucumber", name: "小黃瓜", short: "黃瓜", days: 2, harvests: 3, bg: "#bbf7d0", text: "#14532d", dot: "#16a34a" },
+      { id: "strawberry", name: "草莓", short: "莓", days: 2, harvests: 3, bg: "#ffe4e6", text: "#9f1239", dot: "#fb7185" },
+      { id: "passionfruit", name: "百香果", short: "百香", days: 2, harvests: 3, bg: "#ede9fe", text: "#5b21b6", dot: "#8b5cf6" },
+      { id: "blueberry", name: "藍莓", short: "藍莓", days: 2, harvests: 3, bg: "#dbeafe", text: "#1e40af", dot: "#3b82f6" }
     ];
     const CROP_MAP = Object.fromEntries(CROPS_DB.map(c => [c.id, c]));
+
+    const FARM_GOALS_META = [
+      { id: "exotic", label: "奇異", desc: "異種相鄰" },
+      { id: "abundant", label: "豐碩", desc: "同種相鄰" },
+      { id: "king", label: "果王", desc: "2×2組合" }
+    ];
+
+    const TEMPLATES_DEF = {
+      king3x3: {
+        name: "3×3 雙豐碩果王陣",
+        h: 3, w: 3,
+        layout: [["normal","normal","normal"],["abundant","exotic","abundant"],["normal","normal","normal"]]
+      },
+      king2x2: {
+        name: "2×2 基礎果王陣",
+        h: 2, w: 2,
+        layout: [["normal","normal"],["abundant","exotic"]]
+      },
+      abundant3x3: {
+        name: "3×3 純同種豐碩區",
+        h: 3, w: 3,
+        layout: [["normal","normal","normal"],["normal","normal","normal"],["normal","normal","normal"]]
+      }
+    };
 
     const FARM_AUTO_KEY = "starvalley_farm_autosave_v1";
     const FARM_SLOT_PREFIX = "starvalley_farm_slot_";
@@ -1282,7 +1377,12 @@
     const LOAD_WARN = 8500;
     const LOAD_MAX = 10000;
 
-    // 3x3 outer zone layout: key = "r,c" (0..2, 0..2), value = 256-len array of null or { cropId, stage }
+    function createDefaultInventory() {
+      const inv = {};
+      CROPS_DB.forEach(c => { inv[c.id] = 10; });
+      return inv;
+    }
+
     let farmState = {
       activeZoneKey: "0,0",
       zones: {
@@ -1290,16 +1390,45 @@
         "0,1": new Array(256).fill(null),
         "1,0": new Array(256).fill(null),
         "1,1": new Array(256).fill(null)
-      }
+      },
+      goals: ["king"], // ordered priority list of exotic | abundant | king
+      invMode: "unlimited", // unlimited | limited
+      inventory: createDefaultInventory()
     };
-    let farmBrushCrop = "corn";
-    let farmBrushStage = "normal"; // erase | normal | abundant | exotic
-    let isFarmPainting = false;
 
+    let farmBrushCrop = "corn";
+    let farmBrushStage = "normal";
+    let isFarmPainting = false;
+    let farmViewMode = "single"; // single | overview
+    let overviewFitScale = 1;
+
+    // Stamp preview mode state
+    let stampModeTpl = null; // null | "king3x3" | "king2x2" | "abundant3x3"
+    let stampHoverPos = null; // { r, c }
+
+    // DOM refs
     const zoneMapGrid = document.getElementById("zoneMapGrid");
+    const farmGoalsContainer = document.getElementById("farmGoalsContainer");
+    const farmGoalsClearBtn = document.getElementById("farmGoalsClearBtn");
+    const farmGoalsSummary = document.getElementById("farmGoalsSummary");
+    const invUnlimitedBtn = document.getElementById("invUnlimitedBtn");
+    const invLimitedBtn = document.getElementById("invLimitedBtn");
+    const invModeHint = document.getElementById("invModeHint");
+    const farmInvListWrap = document.getElementById("farmInvListWrap");
+    const farmRestockPanel = document.getElementById("farmRestockPanel");
     const farmCropPalette = document.getElementById("farmCropPalette");
     const selectedCropMeta = document.getElementById("selectedCropMeta");
+    const stampCancelBtn = document.getElementById("stampCancelBtn");
+    const stampBanner = document.getElementById("stampBanner");
+    const stampBannerText = document.getElementById("stampBannerText");
+    const stampConfirmBtn = document.getElementById("stampConfirmBtn");
     const farmCanvas = document.getElementById("farmCanvas");
+    const farmSingleWrap = document.getElementById("farmSingleWrap");
+    const farmOverviewWrap = document.getElementById("farmOverviewWrap");
+    const farmOverviewContainer = document.getElementById("farmOverviewContainer");
+    const farmViewSingleBtn = document.getElementById("farmViewSingleBtn");
+    const farmViewOverviewBtn = document.getElementById("farmViewOverviewBtn");
+    const farmFitScreenBtn = document.getElementById("farmFitScreenBtn");
     const farmTotalPlotsText = document.getElementById("farmTotalPlotsText");
     const farmTotalPlotsBar = document.getElementById("farmTotalPlotsBar");
     const farmTotalPlotsWarn = document.getElementById("farmTotalPlotsWarn");
@@ -1315,12 +1444,24 @@
     const farmDisableZoneBtn = document.getElementById("farmDisableZoneBtn");
     const farmAutoSaveHint = document.getElementById("farmAutoSaveHint");
 
+    function ensureFarmStateDefaults() {
+      if (!Array.isArray(farmState.goals)) farmState.goals = ["king"];
+      if (!farmState.invMode) farmState.invMode = "unlimited";
+      if (!farmState.inventory) farmState.inventory = createDefaultInventory();
+      CROPS_DB.forEach(c => {
+        if (typeof farmState.inventory[c.id] !== "number") farmState.inventory[c.id] = 10;
+      });
+    }
+
     function loadFarmAutoSave() {
       try {
         const raw = localStorage.getItem(FARM_AUTO_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.zones && Object.keys(parsed.zones).length > 0) farmState = parsed;
+          if (parsed && parsed.zones && Object.keys(parsed.zones).length > 0) {
+            farmState = parsed;
+            ensureFarmStateDefaults();
+          }
         }
       } catch (e) {}
     }
@@ -1344,6 +1485,105 @@
       return m;
     }
 
+    // --- Goals Priority (①②③) ---
+    function renderFarmGoals() {
+      farmGoalsContainer.innerHTML = "";
+      FARM_GOALS_META.forEach(g => {
+        const rankIdx = farmState.goals.indexOf(g.id);
+        const isActive = rankIdx !== -1;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `rounded-xl border px-2 py-2 text-center transition ${
+          isActive ? "bg-[#eaf1ec] border-[#4a6b57] text-[#2f4538] shadow-sm" : "bg-[#faf8f5] border-[#e3dbd0] text-[#5c554c] hover:bg-[#f3efe9]"
+        }`;
+        const badge = isActive
+          ? `<span class="inline-flex w-4 h-4 rounded-full bg-[#4a6b57] text-white text-[10px] font-bold items-center justify-center mr-1">${rankIdx + 1}</span>`
+          : "";
+        btn.innerHTML = `<div class="text-xs font-bold flex items-center justify-center">${badge}${g.label}</div><div class="text-[9px] text-[#787166] mt-0.5">${g.desc}</div>`;
+        btn.addEventListener("click", () => {
+          if (isActive) farmState.goals.splice(rankIdx, 1);
+          else farmState.goals.push(g.id);
+          autoSaveFarm();
+          renderFarmGoals();
+          computeAndRenderFarmStats();
+        });
+        farmGoalsContainer.appendChild(btn);
+      });
+    }
+    farmGoalsClearBtn.addEventListener("click", () => {
+      farmState.goals = [];
+      autoSaveFarm();
+      renderFarmGoals();
+      computeAndRenderFarmStats();
+    });
+
+    // --- Seed Inventory Mode ---
+    function renderInvModeUI() {
+      const isLim = farmState.invMode === "limited";
+      invUnlimitedBtn.className = isLim
+        ? "px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#787166] hover:text-[#2f4538] transition"
+        : "px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-[#2f4538] shadow-sm transition";
+      invLimitedBtn.className = isLim
+        ? "px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-[#2f4538] shadow-sm transition"
+        : "px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#787166] hover:text-[#2f4538] transition";
+      invModeHint.textContent = isLim
+        ? "已啟用庫存限制：塗色時若超過庫存會提示，並於結果區列出缺口。"
+        : "目前為純規劃模式，不限制擺放數量。";
+      farmInvListWrap.classList.toggle("hidden", !isLim);
+      if (isLim) renderInvList();
+    }
+
+    function renderInvList() {
+      farmInvListWrap.innerHTML = "";
+      CROPS_DB.forEach(c => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between gap-2 bg-[#faf8f5] border border-[#e8e2d9] rounded-xl px-2.5 py-1.5 text-[11px]";
+        row.innerHTML = `
+          <span class="flex items-center gap-1.5 font-semibold text-[#2d2a26] truncate">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10" style="background:${c.dot}"></span>
+            <span>${c.name}</span>
+          </span>
+          <div class="inline-flex items-center gap-1 shrink-0">
+            <button type="button" data-inv-dec="${c.id}" class="w-6 h-6 rounded-lg bg-white border border-[#dcd4c8] font-bold text-[#5c554c] hover:bg-[#f3efe9]">-</button>
+            <input type="number" min="0" max="90" value="${farmState.inventory[c.id] ?? 0}" data-inv-inp="${c.id}" class="w-10 text-center rounded-lg border border-[#dcd4c8] bg-white py-0.5 text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-[#4a6b57]" />
+            <button type="button" data-inv-inc="${c.id}" class="w-6 h-6 rounded-lg bg-white border border-[#dcd4c8] font-bold text-[#5c554c] hover:bg-[#f3efe9]">+</button>
+          </div>`;
+        farmInvListWrap.appendChild(row);
+      });
+      farmInvListWrap.querySelectorAll("[data-inv-dec]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.invDec;
+          farmState.inventory[id] = Math.max(0, (farmState.inventory[id] || 0) - 1);
+          autoSaveFarm(); renderInvList(); computeAndRenderFarmStats();
+        });
+      });
+      farmInvListWrap.querySelectorAll("[data-inv-inc]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.invInc;
+          farmState.inventory[id] = Math.min(90, (farmState.inventory[id] || 0) + 1);
+          autoSaveFarm(); renderInvList(); computeAndRenderFarmStats();
+        });
+      });
+      farmInvListWrap.querySelectorAll("[data-inv-inp]").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const id = inp.dataset.invInp;
+          farmState.inventory[id] = Math.max(0, Math.min(90, parseInt(inp.value, 10) || 0));
+          inp.value = farmState.inventory[id];
+          autoSaveFarm(); computeAndRenderFarmStats();
+        });
+      });
+    }
+
+    invUnlimitedBtn.addEventListener("click", () => {
+      farmState.invMode = "unlimited";
+      autoSaveFarm(); renderInvModeUI(); computeAndRenderFarmStats();
+    });
+    invLimitedBtn.addEventListener("click", () => {
+      farmState.invMode = "limited";
+      autoSaveFarm(); renderInvModeUI(); computeAndRenderFarmStats();
+    });
+
+    // --- 3x3 Zone Map ---
     function renderZoneMap() {
       const numMap = getZoneNumberMap();
       zoneMapGrid.innerHTML = "";
@@ -1372,6 +1612,7 @@
             btn.innerHTML = `<span class="flex items-center gap-1">區域 ${numMap[key]} <span class="w-2 h-2 rounded-full" style="background:${isCur ? "#bbf7d0" : dotColor}"></span></span><span class="text-[9px] font-normal opacity-80">${load.toLocaleString()}</span>`;
             btn.addEventListener("click", () => {
               farmState.activeZoneKey = key;
+              exitStampMode();
               renderFarmAll();
             });
           }
@@ -1404,17 +1645,15 @@
       autoSaveFarm(); renderFarmAll();
     });
 
+    // --- Decluttered Crop Palette ---
     function renderFarmPalette() {
       farmCropPalette.innerHTML = "";
       CROPS_DB.forEach(crop => {
         const isAct = crop.id === farmBrushCrop;
         const b = document.createElement("button");
         b.type = "button";
-        b.className = `flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition text-left ${
-          isAct ? "ring-2 ring-[#4a6b57] border-[#4a6b57]" : "border-[#e8e2d9] hover:border-[#948b7e]"
-        }`;
-        b.style.background = crop.bg; b.style.color = crop.text;
-        b.innerHTML = `<span class="truncate">${crop.name}</span><span class="text-[9px] opacity-75 shrink-0">${crop.days}d/${crop.harvests}</span>`;
+        b.className = `crop-chip flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-[11px] font-semibold transition text-left ${isAct ? "active font-bold" : ""}`;
+        b.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10" style="background:${crop.dot}"></span><span class="truncate">${crop.name}</span>`;
         b.addEventListener("click", () => {
           farmBrushCrop = crop.id;
           if (farmBrushStage === "erase") setFarmStage("normal");
@@ -1423,7 +1662,7 @@
         farmCropPalette.appendChild(b);
       });
       const cur = CROP_MAP[farmBrushCrop];
-      selectedCropMeta.textContent = cur ? `${cur.name}｜${cur.days} 天成熟 · 收 ${cur.harvests} 次` : "";
+      selectedCropMeta.textContent = cur ? `已選：${cur.name}｜${cur.days} 天成熟 · 可收 ${cur.harvests} 次｜相鄰同種→豐碩、異種→奇異` : "";
     }
 
     function setFarmStage(st) {
@@ -1437,13 +1676,208 @@
         if (b.dataset.stage === "exotic") b.classList.add("text-[#6b21a8]");
       });
     }
-    document.querySelectorAll(".farm-stage-btn").forEach(b => b.addEventListener("click", () => setFarmStage(b.dataset.stage)));
+    document.querySelectorAll(".farm-stage-btn").forEach(b => b.addEventListener("click", () => {
+      exitStampMode();
+      setFarmStage(b.dataset.stage);
+    }));
 
+    // --- Stamp Preview Mode (Strictly forbid overwriting existing crops) ---
+    function isStampPlacementValid(arr, tplKey, r0, c0) {
+      const tpl = TEMPLATES_DEF[tplKey];
+      if (!tpl || r0 < 0 || c0 < 0 || r0 + tpl.h > 16 || c0 + tpl.w > 16) return false;
+      for (let dr = 0; dr < tpl.h; dr++) {
+        for (let dc = 0; dc < tpl.w; dc++) {
+          if (arr[(r0 + dr) * 16 + (c0 + dc)]) return false; // 禁止覆蓋已有作物的格子
+        }
+      }
+      return true;
+    }
+
+    function updateStampButtonsUI() {
+      document.querySelectorAll(".tpl-stamp-btn").forEach(btn => {
+        const isAct = btn.dataset.tpl === stampModeTpl;
+        btn.className = isAct
+          ? "tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#4a6b57] text-white border border-[#4a6b57] shadow-sm transition"
+          : "tpl-stamp-btn text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#faf8f5] text-[#4a443c] border border-[#dcd4c8] hover:bg-[#f3efe9] transition";
+      });
+      const active = !!stampModeTpl;
+      stampCancelBtn.classList.toggle("hidden", !active);
+      stampBanner.classList.toggle("hidden", !active);
+      if (active) {
+        const tpl = TEMPLATES_DEF[stampModeTpl];
+        stampBannerText.textContent = `蓋章模式：${tpl.name}（請點擊地圖左上角起點，或按 ESC 取消）`;
+      }
+      stampConfirmBtn.classList.toggle("hidden", !(active && stampHoverPos));
+    }
+
+    function enterStampMode(tplKey) {
+      if (farmViewMode === "overview") setFarmViewMode("single");
+      stampModeTpl = stampModeTpl === tplKey ? null : tplKey;
+      stampHoverPos = null;
+      updateStampButtonsUI();
+      clearStampPreviewClasses();
+    }
+
+    function exitStampMode() {
+      stampModeTpl = null;
+      stampHoverPos = null;
+      updateStampButtonsUI();
+      clearStampPreviewClasses();
+    }
+
+    function clearStampPreviewClasses() {
+      farmCanvas.querySelectorAll(".stamp-preview-valid, .stamp-preview-invalid").forEach(el => {
+        el.classList.remove("stamp-preview-valid", "stamp-preview-invalid");
+      });
+    }
+
+    function renderStampPreviewAt(r0, c0) {
+      clearStampPreviewClasses();
+      if (!stampModeTpl) return;
+      const tpl = TEMPLATES_DEF[stampModeTpl];
+      const arr = farmState.zones[farmState.activeZoneKey];
+      const valid = isStampPlacementValid(arr, stampModeTpl, r0, c0);
+      const cls = valid ? "stamp-preview-valid" : "stamp-preview-invalid";
+      for (let dr = 0; dr < tpl.h; dr++) {
+        for (let dc = 0; dc < tpl.w; dc++) {
+          const r = r0 + dr, c = c0 + dc;
+          if (r >= 0 && r < 16 && c >= 0 && c < 16) {
+            const cell = farmCanvas.children[r * 16 + c];
+            if (cell) cell.classList.add(cls);
+          }
+        }
+      }
+      stampConfirmBtn.classList.toggle("hidden", !valid);
+    }
+
+    function applyStampAt(r0, c0) {
+      if (!stampModeTpl) return false;
+      const arr = farmState.zones[farmState.activeZoneKey];
+      if (!isStampPlacementValid(arr, stampModeTpl, r0, c0)) {
+        stampBannerText.textContent = "無法蓋印：超出邊界或覆蓋到已有作物！請換一個位置。";
+        return false;
+      }
+      const tpl = TEMPLATES_DEF[stampModeTpl];
+      for (let dr = 0; dr < tpl.h; dr++) {
+        for (let dc = 0; dc < tpl.w; dc++) {
+          arr[(r0 + dr) * 16 + (c0 + dc)] = { cropId: farmBrushCrop, stage: tpl.layout[dr][dc] };
+        }
+      }
+      exitStampMode();
+      autoSaveFarm();
+      renderFarmAll();
+      return true;
+    }
+
+    document.querySelectorAll(".tpl-stamp-btn").forEach(btn => {
+      btn.addEventListener("click", () => enterStampMode(btn.dataset.tpl));
+    });
+    stampCancelBtn.addEventListener("click", exitStampMode);
+    stampConfirmBtn.addEventListener("click", () => {
+      if (stampHoverPos) applyStampAt(stampHoverPos.r, stampHoverPos.c);
+    });
+    window.addEventListener("keydown", e => {
+      if (e.key === "Escape" && stampModeTpl) exitStampMode();
+    });
+    document.getElementById("tplClearZoneBtn").addEventListener("click", () => {
+      exitStampMode();
+      farmState.zones[farmState.activeZoneKey].fill(null);
+      autoSaveFarm(); renderFarmAll();
+    });
+
+    // --- Single / Overview View Mode Switch ---
+    function setFarmViewMode(mode) {
+      farmViewMode = mode;
+      const isOver = mode === "overview";
+      if (isOver) exitStampMode();
+      farmViewSingleBtn.className = isOver
+        ? "px-3 py-1 rounded-lg text-[11px] font-bold text-[#787166] hover:text-[#2f4538] transition"
+        : "px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-[#2f4538] shadow-sm transition";
+      farmViewOverviewBtn.className = isOver
+        ? "px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-[#2f4538] shadow-sm transition"
+        : "px-3 py-1 rounded-lg text-[11px] font-bold text-[#787166] hover:text-[#2f4538] transition";
+      farmSingleWrap.classList.toggle("hidden", isOver);
+      farmOverviewWrap.classList.toggle("hidden", !isOver);
+      farmFitScreenBtn.classList.toggle("hidden", !isOver);
+      if (isOver) renderFarmOverview();
+    }
+    farmViewSingleBtn.addEventListener("click", () => setFarmViewMode("single"));
+    farmViewOverviewBtn.addEventListener("click", () => setFarmViewMode("overview"));
+    farmFitScreenBtn.addEventListener("click", () => {
+      farmOverviewContainer.style.transform = "scale(1)";
+      const wrapW = farmOverviewWrap.clientWidth - 28;
+      const contentW = farmOverviewContainer.scrollWidth || 1;
+      const s = Math.min(1, Math.max(0.35, wrapW / contentW));
+      overviewFitScale = overviewFitScale < 0.99 ? 1 : s;
+      farmOverviewContainer.style.transform = `scale(${overviewFitScale})`;
+      farmFitScreenBtn.textContent = overviewFitScale < 0.99 ? "還原 100%" : "符合視窗大小";
+    });
+
+    function renderFarmOverview() {
+      const keys = getSortedZoneKeys();
+      const numMap = getZoneNumberMap();
+      let minR = 2, maxR = 0, minC = 2, maxC = 0;
+      keys.forEach(k => {
+        const [r, c] = k.split(",").map(Number);
+        if (r < minR) minR = r; if (r > maxR) maxR = r;
+        if (c < minC) minC = c; if (c > maxC) maxC = c;
+      });
+      const cols = maxC - minC + 1;
+      farmOverviewContainer.style.gridTemplateColumns = `repeat(${cols}, auto)`;
+      farmOverviewContainer.style.transform = "scale(1)";
+      overviewFitScale = 1;
+      farmFitScreenBtn.textContent = "符合視窗大小";
+      farmOverviewContainer.innerHTML = "";
+
+      for (let zr = minR; zr <= maxR; zr++) {
+        for (let zc = minC; zc <= maxC; zc++) {
+          const key = `${zr},${zc}`;
+          const arr = farmState.zones[key];
+          const block = document.createElement("div");
+          if (!arr) {
+            block.className = "w-[288px] h-[288px] border border-dashed border-[#dfd8cc] bg-[#faf8f5]/40 flex items-center justify-center text-xs text-[#c5bdb0]";
+            block.textContent = "未啟用區域";
+          } else {
+            block.className = "relative border-2 border-dashed border-[#4a6b57]/60 p-1 bg-white/70";
+            const label = document.createElement("div");
+            label.className = "absolute top-1.5 left-1.5 z-10 px-2 py-0.5 rounded-full bg-[#2f4538]/85 text-white text-[10px] font-bold pointer-events-none";
+            label.textContent = `區域 ${numMap[key]}`;
+            block.appendChild(label);
+
+            const miniGrid = document.createElement("div");
+            miniGrid.className = "inline-grid gap-[1px]";
+            miniGrid.style.gridTemplateColumns = "repeat(16, 17px)";
+            for (let i = 0; i < 256; i++) {
+              const val = arr[i];
+              const cell = document.createElement("div");
+              cell.style.width = "17px"; cell.style.height = "17px";
+              if (!val) {
+                cell.className = "bg-[#faf8f5] border border-[#efe9e0]";
+              } else {
+                const cr = CROP_MAP[val.cropId];
+                const cls = val.stage === "abundant" ? "border border-[#d97706]" : (val.stage === "exotic" ? "border border-[#9333ea]" : "border border-[#d6cfc2]");
+                cell.className = `flex items-center justify-center text-[7px] font-bold leading-none ${cls}`;
+                cell.style.background = cr ? cr.bg : "#fff";
+                cell.style.color = cr ? cr.text : "#333";
+                cell.textContent = cr ? cr.short.slice(0, 1) : "";
+                cell.title = `${cr ? cr.name : val.cropId}（${val.stage === "abundant" ? "豐碩" : (val.stage === "exotic" ? "奇異" : "普通")}）`;
+              }
+              miniGrid.appendChild(cell);
+            }
+            block.appendChild(miniGrid);
+          }
+          farmOverviewContainer.appendChild(block);
+        }
+      }
+    }
+
+    // --- 16x16 Edit Canvas ---
     function renderFarmCanvas() {
       const zData = farmState.zones[farmState.activeZoneKey];
       if (!zData) return;
       farmCanvas.innerHTML = "";
       for (let i = 0; i < 256; i++) {
+        const r = (i / 16) | 0, c = i % 16;
         const cell = document.createElement("div");
         const applyStyle = (el, val) => {
           el.style.background = ""; el.style.color = "";
@@ -1451,16 +1885,17 @@
             el.className = "farm-cell rounded bg-white border border-dashed border-[#e3dbd0] flex items-center justify-center text-[9px] text-[#d6cfc2] cursor-pointer";
             el.textContent = "";
           } else {
-            const c = CROP_MAP[val.cropId];
+            const cr = CROP_MAP[val.cropId];
             const stageCls = val.stage === "abundant" ? "stage-badge-abundant" : (val.stage === "exotic" ? "stage-badge-exotic" : "stage-badge-normal");
             el.className = `farm-cell rounded flex items-center justify-center text-[9px] font-bold cursor-pointer leading-none text-center ${stageCls}`;
-            el.style.background = c ? c.bg : "#fff";
-            el.style.color = c ? c.text : "#333";
-            el.textContent = c ? c.short : "?";
-            el.title = `${c ? c.name : val.cropId}（${val.stage === "abundant" ? "豐碩" : (val.stage === "exotic" ? "奇異" : "普通")}）`;
+            el.style.background = cr ? cr.bg : "#fff";
+            el.style.color = cr ? cr.text : "#333";
+            el.textContent = cr ? cr.short : "?";
+            el.title = `${cr ? cr.name : val.cropId}（${val.stage === "abundant" ? "豐碩" : (val.stage === "exotic" ? "奇異" : "普通")}）`;
           }
         };
         applyStyle(cell, zData[i]);
+
         const paint = () => {
           zData[i] = farmBrushStage === "erase" ? null : { cropId: farmBrushCrop, stage: farmBrushStage };
           applyStyle(cell, zData[i]);
@@ -1468,14 +1903,40 @@
           computeAndRenderFarmStats();
           renderZoneMap();
         };
-        cell.addEventListener("pointerdown", e => { e.preventDefault(); isFarmPainting = true; paint(); });
-        cell.addEventListener("pointerenter", () => { if (isFarmPainting) paint(); });
+
+        cell.addEventListener("pointerdown", e => {
+          e.preventDefault();
+          if (stampModeTpl) {
+            // Desktop: click directly applies if valid; Touch/preview: updates hover pos first
+            if (stampHoverPos && stampHoverPos.r === r && stampHoverPos.c === c) {
+              applyStampAt(r, c);
+            } else {
+              stampHoverPos = { r, c };
+              renderStampPreviewAt(r, c);
+              if (e.pointerType === "mouse") applyStampAt(r, c);
+            }
+            return;
+          }
+          isFarmPainting = true;
+          paint();
+        });
+        cell.addEventListener("pointerenter", () => {
+          if (stampModeTpl) {
+            stampHoverPos = { r, c };
+            renderStampPreviewAt(r, c);
+            return;
+          }
+          if (isFarmPainting) paint();
+        });
         farmCanvas.appendChild(cell);
       }
     }
+    farmCanvas.addEventListener("pointerleave", () => {
+      if (stampModeTpl) clearStampPreviewClasses();
+    });
     window.addEventListener("pointerup", () => { isFarmPainting = false; });
 
-    // 跨區域邊界接縫判定（48x48 大地圖：外層 3x3 區域 × 每區 16x16）
+    // --- Cross-Zone Stats, Goals & Restock Alerts ---
     function computeAndRenderFarmStats() {
       const G = 48;
       const world = new Array(G * G).fill(null);
@@ -1534,7 +1995,7 @@
         farmZoneLoadWarn.textContent = "安全負載區（建議 8,500 以內，預留裝飾空間）。";
       }
 
-      // 4-neighbor abundant & exotic judgment (十字上下左右)
+      // 4-neighbor abundant & exotic judgment
       let abundantJudges = 0, exoticJudges = 0;
       const dirs4 = [[-1,0],[1,0],[0,-1],[0,1]];
       for (let r = 0; r < G; r++) {
@@ -1552,7 +2013,7 @@
         }
       }
 
-      // Dynamic 2x2 King Fruit scan (豐碩x1 + 奇異x1 + 普通x2)
+      // Dynamic 2x2 King Fruit scan
       let kingCombos = 0;
       for (let r = 0; r < G - 1; r++) {
         for (let c = 0; c < G - 1; c++) {
@@ -1568,58 +2029,48 @@
       farmTotalExotic.innerHTML = `${exoticJudges} <span class="text-xs font-medium">次</span>`;
       farmTotalKing.innerHTML = `${kingCombos} <span class="text-xs font-medium">組</span>`;
 
+      // Active Goals Summary
+      if (farmState.goals && farmState.goals.length > 0) {
+        const labelMap = { exotic: "奇異", abundant: "豐碩", king: "果王" };
+        const valMap = { exotic: `${exoticJudges} 次`, abundant: `${abundantJudges} 次`, king: `${kingCombos} 組` };
+        farmGoalsSummary.classList.remove("hidden");
+        farmGoalsSummary.innerHTML = `<strong>當前目標優先序：</strong>` +
+          farmState.goals.map((g, i) => `①②③`[i] + ` ${labelMap[g]}（${valMap[g]}）`).join(" → ");
+      } else {
+        farmGoalsSummary.classList.add("hidden");
+      }
+
+      // Crop breakdown pills
       farmCropSummary.innerHTML = "";
       Object.entries(cropCounts).forEach(([cid, cnt]) => {
         const cr = CROP_MAP[cid]; if (!cr) return;
         const tag = document.createElement("span");
-        tag.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[#e8e2d9] text-[11px] font-bold";
-        tag.style.background = cr.bg; tag.style.color = cr.text;
-        tag.textContent = `${cr.name} × ${cnt}`;
+        tag.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[#e3dbd0] bg-[#faf8f5] text-[11px] font-bold text-[#2d2a26]";
+        tag.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${cr.dot}"></span>${cr.name} × ${cnt}`;
         farmCropSummary.appendChild(tag);
       });
-    }
 
-    // Quick Templates
-    function findEmptySpot(arr, h, w) {
-      for (let r = 0; r <= 16 - h; r++) {
-        for (let c = 0; c <= 16 - w; c++) {
-          let ok = true;
-          for (let dr = 0; dr < h; dr++) for (let dc = 0; dc < w; dc++) if (arr[(r+dr)*16 + (c+dc)]) ok = false;
-          if (ok) return [r, c];
+      // Seed Restock Alert Panel (shown only in limited inventory mode)
+      if (farmState.invMode === "limited") {
+        farmRestockPanel.classList.remove("hidden");
+        const shortages = [];
+        Object.entries(cropCounts).forEach(([cid, used]) => {
+          const have = farmState.inventory[cid] || 0;
+          if (used > have) {
+            shortages.push({ name: CROP_MAP[cid]?.name || cid, diff: used - have });
+          }
+        });
+        if (shortages.length > 0) {
+          farmRestockPanel.className = "rounded-2xl border border-[#f5c6c3] bg-[#feeceb] p-3.5 text-xs space-y-1 text-[#991b1b]";
+          farmRestockPanel.innerHTML = `<div class="font-bold">🛒 需補貨清單（依目前地圖與庫存差額計算）：</div><div>${shortages.map(s => `${s.name} 缺 <strong>${s.diff}</strong> 顆`).join("、")}</div>`;
+        } else {
+          farmRestockPanel.className = "rounded-2xl border border-[#cfe0d5] bg-[#f3f7f4] p-3.5 text-xs text-[#2f4538] font-bold";
+          farmRestockPanel.textContent = "✅ 庫存充足，可直接種植！";
         }
+      } else {
+        farmRestockPanel.classList.add("hidden");
       }
-      return null;
     }
-    document.getElementById("tplKing3x3Btn").addEventListener("click", () => {
-      const arr = farmState.zones[farmState.activeZoneKey];
-      const spot = findEmptySpot(arr, 3, 3);
-      if (!spot) { alert("此區域沒有足夠的 3×3 空白位置！"); return; }
-      const [r, c] = spot, cid = farmBrushCrop;
-      const layout = [["normal","normal","normal"],["abundant","exotic","abundant"],["normal","normal","normal"]];
-      for (let dr = 0; dr < 3; dr++) for (let dc = 0; dc < 3; dc++) arr[(r+dr)*16 + (c+dc)] = { cropId: cid, stage: layout[dr][dc] };
-      autoSaveFarm(); renderFarmAll();
-    });
-    document.getElementById("tplKing2x2Btn").addEventListener("click", () => {
-      const arr = farmState.zones[farmState.activeZoneKey];
-      const spot = findEmptySpot(arr, 2, 2);
-      if (!spot) { alert("此區域沒有足夠的 2×2 空白位置！"); return; }
-      const [r, c] = spot, cid = farmBrushCrop;
-      const layout = [["normal","normal"],["abundant","exotic"]];
-      for (let dr = 0; dr < 2; dr++) for (let dc = 0; dc < 2; dc++) arr[(r+dr)*16 + (c+dc)] = { cropId: cid, stage: layout[dr][dc] };
-      autoSaveFarm(); renderFarmAll();
-    });
-    document.getElementById("tplAbundant3x3Btn").addEventListener("click", () => {
-      const arr = farmState.zones[farmState.activeZoneKey];
-      const spot = findEmptySpot(arr, 3, 3);
-      if (!spot) { alert("此區域沒有足夠的 3×3 空白位置！"); return; }
-      const [r, c] = spot, cid = farmBrushCrop;
-      for (let dr = 0; dr < 3; dr++) for (let dc = 0; dc < 3; dc++) arr[(r+dr)*16 + (c+dc)] = { cropId: cid, stage: "normal" };
-      autoSaveFarm(); renderFarmAll();
-    });
-    document.getElementById("tplClearZoneBtn").addEventListener("click", () => {
-      farmState.zones[farmState.activeZoneKey].fill(null);
-      autoSaveFarm(); renderFarmAll();
-    });
 
     // Save / Load Slots & Code Export/Import
     document.querySelectorAll(".farm-save-btn").forEach(btn => {
@@ -1636,6 +2087,7 @@
         const raw = localStorage.getItem(FARM_SLOT_PREFIX + s);
         if (!raw) { alert(`存檔 ${s} 目前是空的！`); return; }
         farmState = JSON.parse(raw);
+        ensureFarmStateDefaults();
         autoSaveFarm(); renderFarmAll();
         farmAutoSaveHint.textContent = `已讀取「存檔 ${s}」`;
       });
@@ -1650,15 +2102,24 @@
       if (!code) return;
       try {
         const parsed = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-        if (parsed && parsed.zones) { farmState = parsed; autoSaveFarm(); renderFarmAll(); alert("匯入成功！"); }
+        if (parsed && parsed.zones) {
+          farmState = parsed;
+          ensureFarmStateDefaults();
+          autoSaveFarm(); renderFarmAll(); alert("匯入成功！");
+        }
       } catch (e) { alert("存檔碼格式錯誤，請確認是否完整複製！"); }
     });
 
     function renderFarmAll() {
+      ensureFarmStateDefaults();
+      renderFarmGoals();
+      renderInvModeUI();
       renderZoneMap();
       renderFarmPalette();
       setFarmStage(farmBrushStage);
-      renderFarmCanvas();
+      updateStampButtonsUI();
+      if (farmViewMode === "overview") renderFarmOverview();
+      else renderFarmCanvas();
       computeAndRenderFarmStats();
     }
 
