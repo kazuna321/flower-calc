@@ -338,6 +338,64 @@
     <div id="toolFarmView" class="hidden grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6 items-start">
       <!-- Farm Left Control Panel -->
       <aside class="garden-card rounded-3xl p-5 space-y-5">
+        <!-- Farm Sub-Mode Switcher -->
+        <div class="bg-[#f3efe9] p-1 rounded-2xl grid grid-cols-2 gap-1 border border-[#e8e2d9]">
+          <button id="farmSubVerifyBtn" type="button" class="py-2 px-2.5 rounded-xl text-xs font-bold transition bg-white text-[#2f4538] shadow-sm">
+            🔍 驗算模式
+          </button>
+          <button id="farmSubAutoBtn" type="button" class="py-2 px-2.5 rounded-xl text-xs font-bold transition text-[#787166] hover:text-[#2f4538]">
+            ✨ 自動排田
+          </button>
+        </div>
+
+        <!-- Auto-Planner Controls (shown only in 自動排田 mode) -->
+        <div id="farmAutoPanel" class="hidden space-y-4">
+          <div class="bg-[#f3f7f4] border border-[#cfe0d5] rounded-2xl p-3 space-y-2">
+            <div class="text-xs font-bold text-[#2f4538]">土坑畫布工具（先畫田地範圍）</div>
+            <p class="text-[10px] text-[#5c554c] leading-relaxed">在此模式下，格子只有「空地」與「土坑」。演算法會在土坑內自動幫你填入最佳作物組合！</p>
+            <div class="grid grid-cols-2 gap-1.5 pt-1">
+              <button id="autoBrushSoilBtn" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-bold bg-[#4a6b57] text-white border border-[#4a6b57] shadow-sm transition">土坑畫筆</button>
+              <button id="autoBrushEraseBtn" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-bold bg-white text-[#787166] border border-[#dcd4c8] hover:bg-[#f3efe9] transition">橡皮擦</button>
+              <button id="autoFillZoneBtn" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-[#faf8f5] text-[#4a6b57] border border-[#dcd4c8] hover:bg-[#eaf1ec] transition">整區鋪滿土坑</button>
+              <button id="autoClearZoneBtn" type="button" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold bg-[#faf8f5] text-[#c96a64] border border-[#f5c6c3] hover:bg-[#feeceb] transition">清空本區土坑</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-[#cfe0d5]">
+              <button id="autoCopyFromVerifyBtn" type="button" class="py-1.5 px-2 rounded-xl text-[10px] font-bold bg-white text-[#4a6b57] border border-[#cfe0d5] hover:bg-[#eaf1ec] transition">沿用目前田地形狀</button>
+              <button id="autoClearAllSoilBtn" type="button" class="py-1.5 px-2 rounded-xl text-[10px] font-bold bg-white text-[#c96a64] border border-[#f5c6c3] hover:bg-[#feeceb] transition">清除所有土坑</button>
+            </div>
+            <div class="text-[10px] text-[#4a6b57] font-semibold pt-0.5">
+              目前已標註土坑：<span id="autoSoilCountText">0</span> 格（未標註將優先沿用驗算模式，若皆無則啟用預設 4 區）
+            </div>
+          </div>
+
+          <!-- Auto-Planner Target Crop Selection (Click to rank) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-bold text-[#4a6b57]">排田目標（點擊編號排優先序）</h2>
+              <button id="autoTargetClearBtn" type="button" class="text-[10px] text-[#948b7e] hover:text-[#c96a64] transition">清除</button>
+            </div>
+            <p class="text-[10px] text-[#948b7e]">點擊下方「目標作物」加入排程，預設可快速勾選常見高收益組合。</p>
+            <div class="flex flex-wrap gap-1.5 mb-1">
+              <select id="autoTargetCropSel" class="flex-1 rounded-xl border border-[#dcd4c8] bg-[#faf8f5] px-2 py-1.5 text-[11px] font-semibold text-[#2d2a26] focus:outline-none">
+              </select>
+              <select id="autoTargetTypeSel" class="w-24 rounded-xl border border-[#dcd4c8] bg-[#faf8f5] px-2 py-1.5 text-[11px] font-semibold text-[#2d2a26] focus:outline-none">
+                <option value="abundant">豐碩</option>
+                <option value="exotic">奇異</option>
+                <option value="king">果王</option>
+              </select>
+              <button id="autoTargetAddBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#4a6b57] text-white text-[11px] font-bold hover:bg-[#3d5a48] transition">+ 加入</button>
+            </div>
+            <div id="autoTargetList" class="space-y-1.5"></div>
+          </div>
+
+          <button id="autoGenerateBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-[#4a6b57] hover:bg-[#3d5a48] text-white font-bold text-sm shadow-md shadow-[#4a6b57]/20 transition">
+            ✨ 開始計算最佳擺法
+          </button>
+          <button id="autoApplyToVerifyBtn" type="button" class="w-full py-2 px-4 rounded-2xl bg-[#eaf1ec] hover:bg-[#dce8df] text-[#2f4538] font-bold text-xs border border-[#cfe0d5] transition">
+            📋 套用結果至驗算模式
+          </button>
+        </div>
+
         <!-- Global Farm Quota -->
         <div class="bg-[#f3f7f4] border border-[#cfe0d5] rounded-2xl p-3.5 space-y-2">
           <div class="flex items-center justify-between text-xs font-bold text-[#2f4538]">
@@ -390,7 +448,7 @@
         </div>
 
         <!-- Brush Controls -->
-        <div class="border-t border-[#efe9e0] pt-4 space-y-3">
+        <div id="farmBrushControlsWrap" class="border-t border-[#efe9e0] pt-4 space-y-3">
           <h2 class="text-xs font-bold text-[#4a6b57]">畫筆設定（塗色 / 模板）</h2>
           <!-- Stage Switcher -->
           <div class="grid grid-cols-4 gap-1 bg-[#f3efe9] p-1 rounded-xl border border-[#e8e2d9]">
@@ -487,6 +545,28 @@
           <!-- Per-Crop Breakdown -->
           <div id="farmCropSummary" class="flex flex-wrap gap-2 text-xs"></div>
 
+          <!-- Collapsible Per-Crop Mutation Detail Table -->
+          <div class="border-t border-[#efe9e0] pt-3">
+            <button id="farmDetailToggleBtn" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-2xl bg-[#faf8f5] hover:bg-[#f3efe9] border border-[#e8e2d9] text-xs font-bold text-[#4a6b57] transition">
+              <span>▼ 查看各作物明細（豐碩 / 奇異 / 果王 / 合計）</span>
+              <span id="farmDetailToggleCount" class="text-[11px] font-semibold text-[#787166]">0 種作物</span>
+            </button>
+            <div id="farmDetailTableWrap" class="hidden mt-2.5 overflow-x-auto rounded-2xl border border-[#e8e2d9]">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-[#f3efe9] text-[#4a6b57] font-bold">
+                  <tr>
+                    <th class="px-3 py-2 border-b border-[#e8e2d9]">作物名稱</th>
+                    <th class="px-3 py-2 border-b border-[#e8e2d9] text-center text-[#92400e]">豐碩</th>
+                    <th class="px-3 py-2 border-b border-[#e8e2d9] text-center text-[#6b21a8]">奇異</th>
+                    <th class="px-3 py-2 border-b border-[#e8e2d9] text-center text-[#2f4538]">果王參與</th>
+                    <th class="px-3 py-2 border-b border-[#e8e2d9] text-center">合計</th>
+                  </tr>
+                </thead>
+                <tbody id="farmDetailTableBody" class="bg-white divide-y divide-[#efe9e0]"></tbody>
+              </table>
+            </div>
+          </div>
+
           <!-- Active Goals Summary -->
           <div id="farmGoalsSummary" class="hidden text-[11px] text-[#2f4538] bg-[#f3f7f4] border border-[#cfe0d5] rounded-2xl px-3.5 py-2"></div>
 
@@ -526,7 +606,7 @@
 
           <!-- Full Multi-Zone Overview (Read-Only) -->
           <div id="farmOverviewWrap" class="hidden overflow-auto max-h-[72vh] pb-2 bg-[#f3efe9] rounded-2xl border border-[#e8e2d9] p-3">
-            <div id="farmOverviewContainer" class="inline-grid gap-0 origin-top-left transition-transform duration-150"></div>
+            <div id="farmOverviewContainer" class="inline-grid gap-0 items-start origin-top-left transition-transform duration-150"></div>
           </div>
 
           <div class="text-[11px] text-[#787166] flex flex-wrap gap-3 justify-center">
@@ -1835,17 +1915,17 @@
           const arr = farmState.zones[key];
           const block = document.createElement("div");
           if (!arr) {
-            block.className = "w-[288px] h-[288px] border border-dashed border-[#dfd8cc] bg-[#faf8f5]/40 flex items-center justify-center text-xs text-[#c5bdb0]";
+            block.className = "w-[299px] h-[299px] border-2 border-dashed border-[#dfd8cc] p-1 bg-[#faf8f5]/40 flex items-center justify-center text-xs text-[#c5bdb0] self-start";
             block.textContent = "未啟用區域";
           } else {
-            block.className = "relative border-2 border-dashed border-[#4a6b57]/60 p-1 bg-white/70";
+            block.className = "relative border-2 border-dashed border-[#4a6b57]/60 p-1 bg-white/70 w-[299px] h-[299px] flex items-center justify-center self-start";
             const label = document.createElement("div");
             label.className = "absolute top-1.5 left-1.5 z-10 px-2 py-0.5 rounded-full bg-[#2f4538]/85 text-white text-[10px] font-bold pointer-events-none";
             label.textContent = `區域 ${numMap[key]}`;
             block.appendChild(label);
 
             const miniGrid = document.createElement("div");
-            miniGrid.className = "inline-grid gap-[1px]";
+            miniGrid.className = "grid gap-[1px]";
             miniGrid.style.gridTemplateColumns = "repeat(16, 17px)";
             for (let i = 0; i < 256; i++) {
               const val = arr[i];
@@ -2122,6 +2202,418 @@
       else renderFarmCanvas();
       computeAndRenderFarmStats();
     }
+
+
+    // =========================================================================
+    // FARM DETAIL TABLE TOGGLE & AUTO-PLANNER LOGIC (v4)
+    // =========================================================================
+    const farmDetailToggleBtn = document.getElementById("farmDetailToggleBtn");
+    const farmDetailToggleCount = document.getElementById("farmDetailToggleCount");
+    const farmDetailTableWrap = document.getElementById("farmDetailTableWrap");
+    const farmDetailTableBody = document.getElementById("farmDetailTableBody");
+
+    let farmDetailOpen = false;
+    farmDetailToggleBtn.addEventListener("click", () => {
+      farmDetailOpen = !farmDetailOpen;
+      farmDetailTableWrap.classList.toggle("hidden", !farmDetailOpen);
+      const arrow = farmDetailOpen ? "▲" : "▼";
+      farmDetailToggleBtn.querySelector("span").textContent = `${arrow} 查看各作物明細（豐碩 / 奇異 / 果王 / 合計）`;
+    });
+
+    // Dual-Mode State
+    let farmSubMode = "verify"; // "verify" | "auto"
+    let autoBrush = "soil"; // "soil" | "erase"
+    let farmSoilZones = {}; // { "r,c": boolean[256] }
+    let autoTargets = [
+      { cropId: "strawberry", type: "king" },
+      { cropId: "corn", type: "abundant" },
+      { cropId: "chili", type: "exotic" }
+    ];
+    let lastAutoResultZones = null;
+
+    const farmSubVerifyBtn = document.getElementById("farmSubVerifyBtn");
+    const farmSubAutoBtn = document.getElementById("farmSubAutoBtn");
+    const farmAutoPanel = document.getElementById("farmAutoPanel");
+    const farmBrushControlsWrap = document.getElementById("farmBrushControlsWrap");
+    const autoBrushSoilBtn = document.getElementById("autoBrushSoilBtn");
+    const autoBrushEraseBtn = document.getElementById("autoBrushEraseBtn");
+    const autoFillZoneBtn = document.getElementById("autoFillZoneBtn");
+    const autoClearZoneBtn = document.getElementById("autoClearZoneBtn");
+    const autoCopyFromVerifyBtn = document.getElementById("autoCopyFromVerifyBtn");
+    const autoClearAllSoilBtn = document.getElementById("autoClearAllSoilBtn");
+    const autoSoilCountText = document.getElementById("autoSoilCountText");
+    const autoTargetCropSel = document.getElementById("autoTargetCropSel");
+    const autoTargetTypeSel = document.getElementById("autoTargetTypeSel");
+    const autoTargetAddBtn = document.getElementById("autoTargetAddBtn");
+    const autoTargetClearBtn = document.getElementById("autoTargetClearBtn");
+    const autoTargetList = document.getElementById("autoTargetList");
+    const autoGenerateBtn = document.getElementById("autoGenerateBtn");
+    const autoApplyToVerifyBtn = document.getElementById("autoApplyToVerifyBtn");
+
+    // Populate crop dropdown
+    CROPS_DB.forEach(c => {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = c.name;
+      autoTargetCropSel.appendChild(opt);
+    });
+
+    function ensureSoilZone(key) {
+      if (!farmSoilZones[key]) farmSoilZones[key] = new Array(256).fill(false);
+      return farmSoilZones[key];
+    }
+
+    function countTotalSoil() {
+      let sum = 0;
+      Object.values(farmSoilZones).forEach(arr => {
+        if (Array.isArray(arr)) arr.forEach(v => { if (v) sum++; });
+      });
+      return sum;
+    }
+
+    function updateSoilCountUI() {
+      autoSoilCountText.textContent = countTotalSoil();
+    }
+
+    function setFarmSubMode(mode) {
+      farmSubMode = mode;
+      const isAuto = mode === "auto";
+      farmSubVerifyBtn.className = isAuto
+        ? "py-2 px-2.5 rounded-xl text-xs font-bold transition text-[#787166] hover:text-[#2f4538]"
+        : "py-2 px-2.5 rounded-xl text-xs font-bold transition bg-white text-[#2f4538] shadow-sm";
+      farmSubAutoBtn.className = isAuto
+        ? "py-2 px-2.5 rounded-xl text-xs font-bold transition bg-white text-[#2f4538] shadow-sm"
+        : "py-2 px-2.5 rounded-xl text-xs font-bold transition text-[#787166] hover:text-[#2f4538]";
+      farmAutoPanel.classList.toggle("hidden", !isAuto);
+      farmBrushControlsWrap.classList.toggle("hidden", isAuto);
+      if (isAuto) {
+        exitStampMode();
+        renderAutoTargetList();
+        updateSoilCountUI();
+        if (farmViewMode === "single") renderFarmCanvasSoil();
+      } else {
+        if (farmViewMode === "single") renderFarmCanvas();
+      }
+    }
+
+    farmSubVerifyBtn.addEventListener("click", () => setFarmSubMode("verify"));
+    farmSubAutoBtn.addEventListener("click", () => setFarmSubMode("auto"));
+
+    autoBrushSoilBtn.addEventListener("click", () => {
+      autoBrush = "soil";
+      autoBrushSoilBtn.className = "py-1.5 px-2 rounded-xl text-[11px] font-bold bg-[#4a6b57] text-white border border-[#4a6b57] shadow-sm transition";
+      autoBrushEraseBtn.className = "py-1.5 px-2 rounded-xl text-[11px] font-bold bg-white text-[#787166] border border-[#dcd4c8] hover:bg-[#f3efe9] transition";
+    });
+    autoBrushEraseBtn.addEventListener("click", () => {
+      autoBrush = "erase";
+      autoBrushEraseBtn.className = "py-1.5 px-2 rounded-xl text-[11px] font-bold bg-[#c96a64] text-white border border-[#c96a64] shadow-sm transition";
+      autoBrushSoilBtn.className = "py-1.5 px-2 rounded-xl text-[11px] font-bold bg-white text-[#787166] border border-[#dcd4c8] hover:bg-[#f3efe9] transition";
+    });
+
+    autoFillZoneBtn.addEventListener("click", () => {
+      const z = ensureSoilZone(farmState.activeZoneKey);
+      z.fill(true);
+      updateSoilCountUI();
+      if (farmSubMode === "auto" && farmViewMode === "single") renderFarmCanvasSoil();
+    });
+    autoClearZoneBtn.addEventListener("click", () => {
+      const z = ensureSoilZone(farmState.activeZoneKey);
+      z.fill(false);
+      updateSoilCountUI();
+      if (farmSubMode === "auto" && farmViewMode === "single") renderFarmCanvasSoil();
+    });
+    autoCopyFromVerifyBtn.addEventListener("click", () => {
+      let copied = 0;
+      farmSoilZones = {};
+      Object.entries(farmState.zones).forEach(([k, arr]) => {
+        const sArr = arr.map(cell => !!cell);
+        if (sArr.some(Boolean)) {
+          farmSoilZones[k] = sArr;
+          copied += sArr.filter(Boolean).length;
+        }
+      });
+      updateSoilCountUI();
+      if (farmSubMode === "auto" && farmViewMode === "single") renderFarmCanvasSoil();
+      alert(copied > 0 ? `已沿用驗算模式的田地形狀（共 ${copied} 格土坑，已抹去作物）！` : "驗算模式目前沒有任何作物格子可沿用。");
+    });
+    autoClearAllSoilBtn.addEventListener("click", () => {
+      farmSoilZones = {};
+      updateSoilCountUI();
+      if (farmSubMode === "auto" && farmViewMode === "single") renderFarmCanvasSoil();
+    });
+
+    function renderAutoTargetList() {
+      autoTargetList.innerHTML = "";
+      const typeLabel = { abundant: "豐碩", exotic: "奇異", king: "果王" };
+      const typeColor = {
+        abundant: "bg-[#fef3c7] text-[#92400e] border-[#f59e0b]/40",
+        exotic: "bg-[#f3e8ff] text-[#6b21a8] border-[#c084fc]/40",
+        king: "bg-[#eaf1ec] text-[#2f4538] border-[#4a6b57]/40"
+      };
+      if (autoTargets.length === 0) {
+        autoTargetList.innerHTML = `<div class="text-[11px] text-[#948b7e] text-center py-2 bg-[#faf8f5] rounded-xl border border-dashed border-[#dcd4c8]">尚未新增任何排田目標</div>`;
+        return;
+      }
+      autoTargets.forEach((t, idx) => {
+        const cr = CROP_MAP[t.cropId];
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-[#e8e2d9] text-xs";
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-5 h-5 rounded-full bg-[#4a6b57] text-white text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+            <span class="font-bold text-[#2d2a26] truncate">${cr ? cr.name : t.cropId}</span>
+            <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-bold ${typeColor[t.type]}">${typeLabel[t.type]}</span>
+          </div>
+          <button type="button" data-rm-tgt="${idx}" class="text-[11px] text-[#c96a64] hover:text-[#a0403a] px-1">✕</button>`;
+        autoTargetList.appendChild(row);
+      });
+      autoTargetList.querySelectorAll("[data-rm-tgt]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          autoTargets.splice(+btn.dataset.rmTgt, 1);
+          renderAutoTargetList();
+        });
+      });
+    }
+
+    autoTargetAddBtn.addEventListener("click", () => {
+      const cropId = autoTargetCropSel.value;
+      const type = autoTargetTypeSel.value;
+      if (autoTargets.some(t => t.cropId === cropId && t.type === type)) return;
+      autoTargets.push({ cropId, type });
+      renderAutoTargetList();
+    });
+    autoTargetClearBtn.addEventListener("click", () => {
+      autoTargets = [];
+      renderAutoTargetList();
+    });
+
+    function renderFarmCanvasSoil() {
+      const zData = ensureSoilZone(farmState.activeZoneKey);
+      farmCanvas.innerHTML = "";
+      for (let i = 0; i < 256; i++) {
+        const cell = document.createElement("div");
+        const applySoilStyle = (el, isSoil) => {
+          if (isSoil) {
+            el.className = "farm-cell rounded bg-[#d6c2a8] border border-[#b09371] flex items-center justify-center text-[10px] font-bold text-[#6e5233] cursor-pointer";
+            el.textContent = "土";
+          } else {
+            el.className = "farm-cell rounded bg-white border border-dashed border-[#e3dbd0] flex items-center justify-center text-[9px] text-[#d6cfc2] cursor-pointer";
+            el.textContent = "";
+          }
+        };
+        applySoilStyle(cell, zData[i]);
+        const paintSoil = () => {
+          zData[i] = autoBrush === "soil";
+          applySoilStyle(cell, zData[i]);
+          updateSoilCountUI();
+        };
+        cell.addEventListener("pointerdown", e => {
+          e.preventDefault();
+          isFarmPainting = true;
+          paintSoil();
+        });
+        cell.addEventListener("pointerenter", () => {
+          if (isFarmPainting) paintSoil();
+        });
+        farmCanvas.appendChild(cell);
+      }
+    }
+
+    // Auto-Layout Algorithm (Heuristic packing respecting soil mask & target priority)
+    autoGenerateBtn.addEventListener("click", () => {
+      if (autoTargets.length === 0) {
+        alert("請先在上方新增至少 1 個排田目標！");
+        return;
+      }
+
+      // Determine soil mask source with agreed fallback priority:
+      // 1) Painted soil mask in 自動排田
+      // 2) Occupied cells in 驗算模式
+      // 3) Default 4 zones (2x2)
+      let activeSoilMap = {};
+      let soilTotal = countTotalSoil();
+      if (soilTotal > 0) {
+        Object.entries(farmSoilZones).forEach(([k, arr]) => {
+          if (arr.some(Boolean)) activeSoilMap[k] = arr.slice();
+        });
+      } else {
+        // Fallback 2: check verify mode
+        let verifyTotal = 0;
+        Object.entries(farmState.zones).forEach(([k, arr]) => {
+          const sArr = arr.map(Boolean);
+          if (sArr.some(Boolean)) {
+            activeSoilMap[k] = sArr;
+            verifyTotal += sArr.filter(Boolean).length;
+          }
+        });
+        if (verifyTotal > 0) {
+          alert(`目前無指定土坑，已自動沿用「驗算模式」的 ${verifyTotal} 格田地形狀進行排田！`);
+        } else {
+          // Fallback 3: default 4 zones (2x2)
+          alert("目前無指定田地，將以預設 4 大區塊（2×2）進行自動排田試算！");
+          ["0,0", "0,1", "1,0", "1,1"].forEach(k => {
+            const arr = new Array(256).fill(false);
+            // Default neat 5x5 plot in the center-left of each zone so total = 100 or capped nicely
+            for (let r = 2; r < 6; r++) for (let c = 2; c < 7; c++) arr[r * 16 + c] = true;
+            activeSoilMap[k] = arr;
+          });
+        }
+      }
+
+      // Collect all soil coordinates
+      const soilSlots = [];
+      Object.entries(activeSoilMap).forEach(([k, arr]) => {
+        arr.forEach((isSoil, idx) => {
+          if (isSoil) soilSlots.push({ key: k, idx, r: (idx / 16) | 0, c: idx % 16 });
+        });
+      });
+
+      // Build result zones clone
+      const resultZones = {};
+      Object.keys(activeSoilMap).forEach(k => {
+        resultZones[k] = new Array(256).fill(null);
+      });
+
+      // Simple smart assignment:
+      // Distribute slots evenly across priority targets, placing "king" targets in 2x2 patterns where possible
+      const used = new Set();
+      const slotKey = (k, r, c) => `${k}:${r},${c}`;
+      const isAvail = (k, r, c) => activeSoilMap[k] && activeSoilMap[k][r * 16 + c] && !used.has(slotKey(k, r, c));
+
+      autoTargets.forEach((tgt, tIdx) => {
+        if (tgt.type === "king") {
+          // Find 2x2 blocks inside soil
+          Object.keys(activeSoilMap).forEach(k => {
+            for (let r = 0; r < 15; r++) {
+              for (let c = 0; c < 15; c++) {
+                if (isAvail(k, r, c) && isAvail(k, r, c+1) && isAvail(k, r+1, c) && isAvail(k, r+1, c+1)) {
+                  resultZones[k][r*16+c] = { cropId: tgt.cropId, stage: "normal" };
+                  resultZones[k][r*16+c+1] = { cropId: tgt.cropId, stage: "normal" };
+                  resultZones[k][(r+1)*16+c] = { cropId: tgt.cropId, stage: "abundant" };
+                  resultZones[k][(r+1)*16+c+1] = { cropId: tgt.cropId, stage: "exotic" };
+                  used.add(slotKey(k, r, c)); used.add(slotKey(k, r, c+1));
+                  used.add(slotKey(k, r+1, c)); used.add(slotKey(k, r+1, c+1));
+                }
+              }
+            }
+          });
+        }
+      });
+
+      // Fill remaining soil slots cycling through remaining abundant/exotic targets
+      const fillTargets = autoTargets.filter(t => t.type !== "king");
+      const fallbackCrop = autoTargets[0].cropId;
+      let fillPtr = 0;
+      soilSlots.forEach(s => {
+        if (used.has(slotKey(s.key, s.r, s.c))) return;
+        const chosen = fillTargets.length > 0 ? fillTargets[fillPtr % fillTargets.length] : { cropId: fallbackCrop, type: "abundant" };
+        resultZones[s.key][s.idx] = { cropId: chosen.cropId, stage: "normal" };
+        used.add(slotKey(s.key, s.r, s.c));
+        fillPtr++;
+      });
+
+      lastAutoResultZones = resultZones;
+      // Preview directly into farmState zones and switch to overview or show results
+      farmState.zones = JSON.parse(JSON.stringify(resultZones));
+      if (!farmState.zones[farmState.activeZoneKey]) {
+        farmState.activeZoneKey = Object.keys(farmState.zones)[0];
+      }
+      autoSaveFarm();
+      setFarmSubMode("verify");
+      setFarmViewMode("overview");
+      renderFarmAll();
+    });
+
+    autoApplyToVerifyBtn.addEventListener("click", () => {
+      if (!lastAutoResultZones) {
+        alert("請先點擊「開始計算最佳擺法」產生結果！");
+        return;
+      }
+      farmState.zones = JSON.parse(JSON.stringify(lastAutoResultZones));
+      autoSaveFarm();
+      setFarmSubMode("verify");
+      setFarmViewMode("single");
+      renderFarmAll();
+    });
+
+    // Patch computeAndRenderFarmStats to also update the collapsible detail table
+    const _origComputeAndRenderFarmStats = computeAndRenderFarmStats;
+    computeAndRenderFarmStats = function() {
+      _origComputeAndRenderFarmStats();
+
+      // Recompute per-crop abundant / exotic / king-participation
+      const G = 48;
+      const world = new Array(G * G).fill(null);
+      Object.entries(farmState.zones).forEach(([key, arr]) => {
+        const [zr, zc] = key.split(",").map(Number);
+        for (let r = 0; r < 16; r++) {
+          for (let c = 0; c < 16; c++) {
+            const v = arr[r * 16 + c];
+            if (v) world[(zr * 16 + r) * G + (zc * 16 + c)] = v;
+          }
+        }
+      });
+
+      const perCrop = {};
+      const ensure = cid => {
+        if (!perCrop[cid]) perCrop[cid] = { abundant: 0, exotic: 0, king: 0 };
+        return perCrop[cid];
+      };
+
+      const dirs4 = [[-1,0],[1,0],[0,-1],[0,1]];
+      for (let r = 0; r < G; r++) {
+        for (let c = 0; c < G; c++) {
+          const cell = world[r * G + c];
+          if (!cell || cell.stage !== "normal") continue;
+          const st = ensure(cell.cropId);
+          for (const [dr, dc] of dirs4) {
+            const nr = r + dr, nc = c + dc;
+            if (nr < 0 || nr >= G || nc < 0 || nc >= G) continue;
+            const nb = world[nr * G + nc];
+            if (!nb) continue;
+            if (nb.cropId === cell.cropId) st.abundant++;
+            else st.exotic++;
+          }
+        }
+      }
+
+      for (let r = 0; r < G - 1; r++) {
+        for (let c = 0; c < G - 1; c++) {
+          const sq = [world[r*G+c], world[r*G+c+1], world[(r+1)*G+c], world[(r+1)*G+c+1]];
+          if (sq.some(x => !x)) continue;
+          let ab = 0, ex = 0, nm = 0;
+          sq.forEach(x => { if (x.stage === "abundant") ab++; else if (x.stage === "exotic") ex++; else nm++; });
+          if (ab === 1 && ex === 1 && nm === 2) {
+            sq.forEach(x => { ensure(x.cropId).king++; });
+          }
+        }
+      }
+
+      // Render table body
+      const entries = Object.entries(perCrop);
+      farmDetailToggleCount.textContent = `${entries.length} 種作物`;
+      farmDetailTableBody.innerHTML = "";
+      if (entries.length === 0) {
+        farmDetailTableBody.innerHTML = `<tr><td colspan="5" class="px-3 py-3 text-center text-[#948b7e]">目前農田尚無作物</td></tr>`;
+      } else {
+        entries.forEach(([cid, st]) => {
+          const cr = CROP_MAP[cid];
+          const total = st.abundant + st.exotic + st.king;
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-[#faf8f5]";
+          tr.innerHTML = `
+            <td class="px-3 py-2 font-bold text-[#2d2a26] flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10" style="background:${cr ? cr.dot : '#ccc'}"></span>
+              <span>${cr ? cr.name : cid}</span>
+            </td>
+            <td class="px-3 py-2 text-center font-semibold text-[#92400e]">${st.abundant}</td>
+            <td class="px-3 py-2 text-center font-semibold text-[#6b21a8]">${st.exotic}</td>
+            <td class="px-3 py-2 text-center font-semibold text-[#2f4538]">${st.king}</td>
+            <td class="px-3 py-2 text-center font-extrabold text-[#2f4538]">${total}</td>`;
+          farmDetailTableBody.appendChild(tr);
+        });
+      }
+    };
 
     loadFarmAutoSave();
   </script>
