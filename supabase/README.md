@@ -29,12 +29,12 @@ There is intentionally no projects / project_items feature and no public furnitu
 
 ## Migration workflow
 
-Use Supabase CLI migrations so test and production environments can be kept in sync.
+Use Supabase CLI migrations so test and production environments can be kept in sync. The repository includes a local CLI configuration and a GitHub Actions workflow that starts a disposable local Supabase stack, applies migrations, and runs the structural pgTAP checks when Supabase files change on the development branch.
 
 1. Install the Supabase CLI.
 2. From the repository root, run `supabase start` if using the local Supabase stack.
 3. Apply locally with `supabase db reset`.
-4. Run database tests with `supabase test db` after tests have been added.
+4. Run database tests with `supabase test db`. The current pgTAP file checks schema structure; role-by-role behavioral RLS tests are still required.
 5. Link a Supabase project only after the local migration has been reviewed and tested.
 6. Apply migrations to the remote project with `supabase db push --remote`.
 
