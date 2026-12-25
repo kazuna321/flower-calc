@@ -7,6 +7,7 @@ This folder contains the version-controlled database schema for Petit Planet.
 - Blueprint records with **draft**, **public**, and **private** visibility.
 - Blueprint images, categories, tags, and many-to-many blueprint/tag links.
 - Shared furniture records and blueprint furniture quantities.
+- The initial furniture categories: seating, tables, storage, decoration, lighting, plants, building materials, and other.
 - Per-user favorites (including Supabase anonymous-auth users).
 - Admin roles, MFA-gated admin authorization, and automatic admin mutation logs.
 - A private **catalog-images** Storage bucket with public-blueprint image access through signed URLs.
