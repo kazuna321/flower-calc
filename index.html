@@ -545,7 +545,7 @@
     let activePaintIdx = 0;
     let isPainting = false;
 
-    // Unified Flower Inventory State (persisted across species & merged with Farm Save)
+    // Flower Inventory State (persisted across species)
     const FLOWER_AUTO_KEY = "starvalley_flower_autosave_v1";
     let flowerInventory = {}; // { [speciesKey]: { counts: { [fk]: num }, force: { [fk]: bool } } }
     const flowerAutoSaveHint = () => document.getElementById("flowerAutoSaveHint");
