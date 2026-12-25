@@ -166,7 +166,20 @@ export async function listPublicBlueprints({ search = "", categoryId = "", tagId
   if (matchingIds) query = query.in("id", matchingIds);
   if (search.trim()) {
     const term = search.trim().replace(/[,%()]/g, " ");
-    query = query.or(`title.ilike.%${term}%,author.ilike.%${term}%,notes.ilike.%${term}%`);
+    const [tagRows, furnitureRows] = await Promise.all([
+      unwrap(api.from("tags").select("id").ilike("name", `%${term}%`)),
+      unwrap(api.from("furniture").select("id").ilike("name", `%${term}%`))
+    ]);
+    const [tagLinks, furnitureLinks] = await Promise.all([
+      tagRows.length ? unwrap(api.from("blueprint_tags").select("blueprint_id").in("tag_id", tagRows.map(x => x.id))) : [],
+      furnitureRows.length ? unwrap(api.from("blueprint_furniture").select("blueprint_id").in("furniture_id", furnitureRows.map(x => x.id))) : []
+    ]);
+    const extraIds = [...new Set([...tagLinks, ...furnitureLinks].map(x => x.blueprint_id))];
+    const conditions = [
+      `title.ilike.%${term}%`, `author.ilike.%${term}%`, `notes.ilike.%${term}%`
+    ];
+    if (extraIds.length) conditions.push(`id.in.(${extraIds.join(",")})`);
+    query = query.or(conditions.join(","));
   }
 
   const rows = await unwrap(query);
