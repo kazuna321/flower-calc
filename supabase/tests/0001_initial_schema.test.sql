@@ -1,7 +1,7 @@
 -- Structural checks for the initial schema. These do not replace role-by-role RLS tests.
 begin;
 
-select plan(52);
+select plan(53);
 
 select ok(to_regclass('public.categories') is not null, 'categories table exists');
 select ok(to_regclass('public.tags') is not null, 'tags table exists');
@@ -95,6 +95,12 @@ select ok(exists (
   select 1 from information_schema.columns
   where table_schema = 'public' and table_name = 'furniture' and column_name = 'acquisition_method'
 ), 'furniture preserves acquisition methods');
+
+select ok(exists (
+  select 1 from information_schema.columns
+  where table_schema = 'public' and table_name = 'furniture' and column_name = 'image_path'
+    and is_nullable = 'YES'
+), 'furniture image path remains optional for future use');
 
 select ok(exists (
   select 1 from pg_policies
