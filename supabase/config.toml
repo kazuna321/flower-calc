@@ -1,6 +1,6 @@
-# Local Supabase CLI configuration for Petit Planet.
+# Local Supabase CLI configuration for 星嶼資料庫.
 # This file does not create or link a hosted Supabase project.
-project_id = "petit-planet"
+project_id = "star-island-database"
 
 [auth]
 enabled = true
