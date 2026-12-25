@@ -100,3 +100,5 @@ The admin furniture screen accepts a CSV file with these columns:
 - The importer does not upload furniture images. The `image_path` field remains empty for the initial catalogue.
 
 Download the CSV template from the admin furniture screen. Review the category mapping and preview carefully before confirming import. The importer only runs after an authenticated admin has passed MFA.
+
+Furniture catalogue provenance and image/license exclusions are documented in [DATA_ATTRIBUTION.md](./DATA_ATTRIBUTION.md).
