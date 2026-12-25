@@ -1,0 +1,241 @@
+import {
+  isSupabaseConfigured, getAdminStatus, adminListBlueprints,
+  adminListCategories, adminListTags, adminListFurniture,
+  adminSaveBlueprint, adminSaveCategory, adminSaveTag, adminDeleteTag,
+  adminSaveFurniture
+} from "./browser-client.js";
+
+const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+})[ch]);
+const cls = "rounded-xl border border-[#D5DFD0] bg-white px-3 py-2 text-sm w-full";
+let modal, data = { blueprints: [], blueprintCategories: [], furnitureCategories: [], tags: [], furniture: [] };
+let activeTab = "blueprints";
+
+function statusLabel(status) {
+  return ({ public: "公開", private: "私人", draft: "草稿" })[status] || status;
+}
+function button(label, id, secondary = false) {
+  return `<button type="button" id="${id}" class="rounded-xl px-3 py-2 text-sm font-bold ${secondary ? "border border-[#91A98D] bg-white text-[#58775D]" : "bg-[#58775D] text-white"}">${label}</button>`;
+}
+function field(label, id, value = "", type = "text", required = false) {
+  return `<label class="block text-sm font-semibold text-[#414C3D]">${label}<input id="${id}" type="${type}" value="${esc(value)}" ${required ? "required" : ""} class="mt-1.5 ${cls}"></label>`;
+}
+function select(label, id, options, value = "") {
+  return `<label class="block text-sm font-semibold text-[#414C3D]">${label}<select id="${id}" class="mt-1.5 ${cls}">${options.map(o => `<option value="${esc(o.value)}" ${o.value === value ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>`;
+}
+function ensureModal() {
+  if (modal) return;
+  modal = document.createElement("div");
+  modal.id = "starIslandAdminModal";
+  modal.className = "hidden fixed inset-0 z-[120] bg-black/50 p-2 sm:p-5 overflow-y-auto";
+  modal.innerHTML = `
+    <div class="max-w-6xl mx-auto my-3 rounded-3xl bg-[#F8F5EA] shadow-2xl p-4 sm:p-6">
+      <div class="flex items-start justify-between gap-3"><div><p class="text-xs font-bold tracking-widest text-[#58775D]">ADMIN CONSOLE</p><h2 class="text-2xl font-black mt-1">星嶼資料庫管理後台</h2><p class="text-xs text-[#827568] mt-1">只有完成雙重驗證的管理員可以操作。</p></div><button id="adminClose" class="w-9 h-9 rounded-full bg-white border border-[#D5DFD0] text-xl" aria-label="關閉">×</button></div>
+      <nav id="adminTabs" class="flex flex-wrap gap-2 mt-5"></nav>
+      <p id="adminStatus" role="status" aria-live="polite" class="text-sm text-[#827568] mt-4"></p>
+      <div id="adminContent" class="mt-4"></div>
+    </div>`;
+  document.body.appendChild(modal);
+  modal.querySelector("#adminClose").addEventListener("click", close);
+  modal.addEventListener("click", e => { if (e.target === modal) close(); });
+}
+function close() { if (modal) modal.classList.add("hidden"); }
+function say(text, error = false) {
+  const el = modal?.querySelector("#adminStatus");
+  if (el) { el.textContent = text; el.className = "text-sm mt-4 " + (error ? "text-[#A34E48]" : "text-[#58775D]"); }
+}
+function tabs() {
+  const names = [["blueprints","藍圖管理"],["categories","分類管理"],["tags","標籤管理"],["furniture","家具管理"]];
+  modal.querySelector("#adminTabs").innerHTML = names.map(([id,label]) =>
+    `<button type="button" data-admin-tab="${id}" class="rounded-xl px-4 py-2 text-sm font-bold ${activeTab === id ? "bg-[#58775D] text-white" : "bg-white border border-[#D5DFD0] text-[#58775D]"}">${label}</button>`
+  ).join("");
+  modal.querySelectorAll("[data-admin-tab]").forEach(btn => btn.addEventListener("click", () => {
+    activeTab = btn.dataset.adminTab; tabs(); renderTab();
+  }));
+}
+async function reload() {
+  const [blueprints, blueprintCategories, furnitureCategories, tags, furniture] = await Promise.all([
+    adminListBlueprints(), adminListCategories("blueprint"),
+    adminListCategories("furniture"), adminListTags(), adminListFurniture()
+  ]);
+  data = { blueprints, blueprintCategories, furnitureCategories, tags, furniture };
+}
+function renderTab() {
+  if (activeTab === "blueprints") renderBlueprintList();
+  if (activeTab === "categories") renderCategories();
+  if (activeTab === "tags") renderTags();
+  if (activeTab === "furniture") renderFurniture();
+}
+function renderBlueprintList() {
+  const rows = data.blueprints.map(b => `
+    <div class="rounded-xl border border-[#E7EEDF] bg-white p-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0"><div class="font-bold">${esc(b.title)}</div><div class="text-xs text-[#827568] mt-1">${esc(b.category?.name)} · ${statusLabel(b.status)} · ${new Date(b.updated_at).toLocaleDateString("zh-TW")}</div></div>
+      <button type="button" data-edit-blueprint="${b.id}" class="rounded-lg border border-[#91A98D] px-3 py-2 text-sm font-bold text-[#58775D]">編輯</button>
+    </div>`).join("");
+  modal.querySelector("#adminContent").innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-black text-lg">藍圖資料</h3><p class="text-xs text-[#827568] mt-1">公開、私人與草稿都會列在這裡。</p></div>${button("＋ 新增藍圖","adminNewBlueprint")}</div>
+    <div class="space-y-2 mt-4">${rows || '<p class="text-sm text-[#827568] py-6 text-center">目前沒有藍圖資料。</p>'}</div>`;
+  modal.querySelector("#adminNewBlueprint").addEventListener("click", () => renderBlueprintForm());
+  modal.querySelectorAll("[data-edit-blueprint]").forEach(btn => btn.addEventListener("click", () =>
+    renderBlueprintForm(data.blueprints.find(b => b.id === btn.dataset.editBlueprint))));
+}
+function renderBlueprintForm(item = null) {
+  const b = item || {};
+  const categoryOptions = data.blueprintCategories.filter(c => c.is_active).map(c => ({ value:c.id, label:c.name }));
+  const selectedTags = new Set((b.tag_links || []).map(x => x.tag_id));
+  const selectedFurniture = new Map((b.furniture_links || []).map(x => [x.furniture_id, x.quantity]));
+  modal.querySelector("#adminContent").innerHTML = `
+    <div class="flex items-center justify-between gap-3"><h3 class="font-black text-lg">${item ? "編輯藍圖" : "新增藍圖"}</h3>${button("返回列表","adminBack",true)}</div>
+    <form id="adminBlueprintForm" class="mt-4 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        ${field("藍圖名稱","bpTitle",b.title || "", "text", true)}
+        ${select("分類","bpCategory",categoryOptions,b.category_id || "")}
+        ${field("作者（選填）","bpAuthor",b.author || "")}
+        ${field("來源網址（選填）","bpSource",b.source_url || "","url")}
+        ${field("藍圖代碼（選填）","bpCode",b.blueprint_code || "")}
+        ${select("公開狀態","bpStatus",[{value:"draft",label:"草稿"},{value:"public",label:"公開"},{value:"private",label:"私人"}],b.status || "draft")}
+      </div>
+      <label class="block text-sm font-semibold">備註<textarea id="bpNotes" rows="3" class="mt-1.5 ${cls}">${esc(b.notes || "")}</textarea></label>
+      <section class="rounded-xl bg-[#FBFCF8] border border-[#E7EEDF] p-3"><h4 class="font-bold text-sm">新增圖片</h4><p class="text-xs text-[#827568] mt-1">可一次選擇多張圖片；系統會壓縮成 WebP。已有封面會保留，新藍圖的第一張圖片會作為封面。</p><input id="bpImages" type="file" accept="image/jpeg,image/png,image/webp" multiple class="mt-3 block w-full text-sm"><p id="bpImageHint" class="text-xs text-[#827568] mt-2"></p></section>
+      <section><h4 class="font-bold text-sm mb-2">標籤</h4><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${data.tags.map(t => `<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="bpTag" value="${t.id}" ${selectedTags.has(t.id) ? "checked" : ""}> ${esc(t.name)}</label>`).join("") || '<p class="text-xs text-[#827568]">尚無標籤，請先到標籤管理新增。</p>'}</div></section>
+      <section><h4 class="font-bold text-sm mb-2">所需家具與數量</h4><div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto rounded-xl border border-[#E7EEDF] bg-white p-3">${data.furniture.filter(f => f.is_active).map(f => `<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="bpFurniture" value="${f.id}" ${selectedFurniture.has(f.id) ? "checked" : ""}><span class="flex-1">${esc(f.name)}</span><input aria-label="${esc(f.name)}數量" data-qty-for="${f.id}" type="number" min="1" value="${selectedFurniture.get(f.id) || 1}" class="w-16 rounded-lg border border-[#D5DFD0] px-2 py-1" ${selectedFurniture.has(f.id) ? "" : "disabled"}></label>`).join("") || '<p class="text-xs text-[#827568]">尚無家具資料。</p>'}</div></section>
+      <div class="flex flex-wrap gap-2"><button id="adminSaveBlueprint" type="submit" class="rounded-xl bg-[#58775D] px-5 py-2.5 text-sm font-bold text-white">儲存藍圖</button>${button("取消","adminCancelBlueprint",true)}</div>
+    </form>`;
+  modal.querySelector("#adminBack").addEventListener("click", renderBlueprintList);
+  modal.querySelector("#adminCancelBlueprint").addEventListener("click", renderBlueprintList);
+  modal.querySelectorAll('input[name="bpFurniture"]').forEach(box => box.addEventListener("change", () => {
+    const qty = modal.querySelector(`[data-qty-for="${box.value}"]`); qty.disabled = !box.checked;
+  }));
+  modal.querySelector("#bpImages").addEventListener("change", e => {
+    modal.querySelector("#bpImageHint").textContent = e.target.files.length ? `已選擇 ${e.target.files.length} 張圖片。` : "";
+  });
+  modal.querySelector("#adminBlueprintForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const save = modal.querySelector("#adminSaveBlueprint");
+    save.disabled = true; save.textContent = "儲存中…";
+    try {
+      const files = [...modal.querySelector("#bpImages").files];
+      const newImages = [];
+      for (const file of files) newImages.push({ blob: await compressImage(file), altText: file.name.replace(/\.[^.]+$/, "") });
+      const tagIds = [...modal.querySelectorAll('input[name="bpTag"]:checked')].map(x => x.value);
+      const furnitureItems = [...modal.querySelectorAll('input[name="bpFurniture"]:checked')].map(x => ({
+        furniture_id: x.value,
+        quantity: Number(modal.querySelector(`[data-qty-for="${x.value}"]`).value)
+      }));
+      await adminSaveBlueprint({
+        id: b.id, title: modal.querySelector("#bpTitle").value,
+        author: modal.querySelector("#bpAuthor").value,
+        source_url: modal.querySelector("#bpSource").value,
+        blueprint_code: modal.querySelector("#bpCode").value,
+        notes: modal.querySelector("#bpNotes").value,
+        category_id: modal.querySelector("#bpCategory").value,
+        status: modal.querySelector("#bpStatus").value,
+        tagIds, furnitureItems, newImages
+      });
+      say("藍圖已儲存。");
+      await reload(); renderBlueprintList();
+    } catch (err) { say(err.message || "儲存失敗，請檢查資料後重試。", true); }
+    finally { save.disabled = false; save.textContent = "儲存藍圖"; }
+  });
+}
+async function compressImage(file) {
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  image.close?.();
+  const blob = await new Promise((resolve, reject) => canvas.toBlob(
+    result => result ? resolve(result) : reject(new Error("圖片壓縮失敗。")), "image/webp", 0.82
+  ));
+  if (blob.size > 9 * 1024 * 1024) throw new Error("圖片壓縮後仍超過 9 MB，請改用較小的圖片。");
+  return blob;
+}
+function renderCategories() {
+  const all = [...data.blueprintCategories, ...data.furnitureCategories];
+  modal.querySelector("#adminContent").innerHTML = `
+    <h3 class="font-black text-lg">分類管理</h3><p class="text-xs text-[#827568] mt-1">已使用的分類不直接刪除；可先停用，避免既有藍圖或家具失去分類。</p>
+    <form id="adminCategoryForm" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 mt-4">
+      ${select("分類用途","catScope",[{value:"blueprint",label:"藍圖"},{value:"furniture",label:"家具"}],"blueprint")}
+      ${field("分類名稱","catName")}
+      ${field("英文代碼（slug）","catSlug")}
+      ${field("排序","catOrder","0","number")}
+      <div class="sm:col-span-2 md:col-span-4">${button("新增分類","adminAddCategory")}</div>
+    </form>
+    <div class="space-y-2 mt-4">${all.map(c => `<div class="rounded-xl bg-white border border-[#E7EEDF] p-3 flex flex-wrap justify-between gap-2 items-center"><div><b>${esc(c.name)}</b><span class="text-xs text-[#827568] ml-2">${c.scope === "blueprint" ? "藍圖" : "家具"} · ${c.is_active ? "啟用" : "停用"}</span></div><button data-toggle-category="${c.id}" data-active="${c.is_active}" class="text-sm font-bold text-[#58775D]">${c.is_active ? "停用" : "啟用"}</button></div>`).join("")}</div>`;
+  modal.querySelector("#catName").addEventListener("input", e => {
+    if (!modal.querySelector("#catSlug").dataset.touched) modal.querySelector("#catSlug").value =
+      e.target.value.trim().toLowerCase().replace(/\s+/g,"-").replace(/[^a-z0-9-]/g,"");
+  });
+  modal.querySelector("#catSlug").addEventListener("input", e => e.target.dataset.touched = "1");
+  modal.querySelector("#adminAddCategory").addEventListener("click", async () => {
+    try {
+      await adminSaveCategory({ scope:modal.querySelector("#catScope").value, name:modal.querySelector("#catName").value, slug:modal.querySelector("#catSlug").value, sort_order:Number(modal.querySelector("#catOrder").value || 0) });
+      await reload(); renderCategories(); say("分類已新增。");
+    } catch(e) { say(e.message,true); }
+  });
+  modal.querySelectorAll("[data-toggle-category]").forEach(btn => btn.addEventListener("click", async () => {
+    const c = all.find(x => x.id === btn.dataset.toggleCategory);
+    try { await adminSaveCategory({ ...c, is_active:!c.is_active }); await reload(); renderCategories(); say("分類狀態已更新。"); }
+    catch(e) { say(e.message,true); }
+  }));
+}
+function renderTags() {
+  modal.querySelector("#adminContent").innerHTML = `
+    <h3 class="font-black text-lg">標籤管理</h3>
+    <form id="adminTagForm" class="flex flex-wrap gap-2 mt-4"><input id="newTagName" placeholder="輸入標籤名稱" class="flex-1 min-w-[180px] ${cls}">${button("新增標籤","adminAddTag")}</form>
+    <div class="flex flex-wrap gap-2 mt-4">${data.tags.map(t => `<span class="inline-flex items-center gap-2 rounded-full bg-white border border-[#D5DFD0] px-3 py-2 text-sm">${esc(t.name)}<button type="button" data-delete-tag="${t.id}" class="text-[#A34E48] font-black" aria-label="刪除${esc(t.name)}">×</button></span>`).join("") || '<p class="text-sm text-[#827568]">目前沒有標籤。</p>'}</div>`;
+  modal.querySelector("#adminAddTag").addEventListener("click", async () => {
+    try { await adminSaveTag({ name:modal.querySelector("#newTagName").value }); await reload(); renderTags(); say("標籤已新增。"); }
+    catch(e) { say(e.message,true); }
+  });
+  modal.querySelectorAll("[data-delete-tag]").forEach(btn => btn.addEventListener("click", async () => {
+    const tag = data.tags.find(t => t.id === btn.dataset.deleteTag);
+    if (!confirm(`確定刪除標籤「${tag.name}」？此操作會移除所有藍圖上的這個標籤。`)) return;
+    try { await adminDeleteTag(tag.id); await reload(); renderTags(); say("標籤已刪除。"); }
+    catch(e) { say(e.message,true); }
+  }));
+}
+function renderFurniture() {
+  const cats = data.furnitureCategories.filter(c => c.is_active).map(c => ({value:c.id,label:c.name}));
+  modal.querySelector("#adminContent").innerHTML = `
+    <h3 class="font-black text-lg">家具管理</h3>
+    <form id="adminFurnitureForm" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 mt-4">
+      ${field("家具名稱","furName")}
+      ${select("分類","furCategory",cats)}
+      ${field("單價（留空代表未知）","furPrice","","number")}
+      ${select("貨幣","furCurrency",[{value:"coins",label:"星幣"},{value:"footprints",label:"足跡"},{value:"other",label:"其他／未知"}],"other")}
+      <div class="sm:col-span-2 md:col-span-4">${button("新增家具","adminAddFurniture")}</div>
+    </form>
+    <div class="space-y-2 mt-4">${data.furniture.map(f => `<div class="rounded-xl border border-[#E7EEDF] bg-white p-3 flex flex-wrap items-center justify-between gap-2"><div><b>${esc(f.code)} · ${esc(f.name)}</b><div class="text-xs text-[#827568] mt-1">${esc(f.category?.name)} · ${f.unit_price === null ? "價格未知" : f.unit_price + "（" + f.currency + "）"} · ${f.is_active ? "啟用" : "停用"}</div></div><button data-toggle-furniture="${f.id}" data-active="${f.is_active}" class="text-sm font-bold text-[#58775D]">${f.is_active ? "停用" : "啟用"}</button></div>`).join("") || '<p class="text-sm text-[#827568]">目前沒有家具資料。</p>'}</div>`;
+  modal.querySelector("#adminAddFurniture").addEventListener("click", async () => {
+    try {
+      await adminSaveFurniture({ name:modal.querySelector("#furName").value, category_id:modal.querySelector("#furCategory").value, unit_price:modal.querySelector("#furPrice").value, currency:modal.querySelector("#furCurrency").value });
+      await reload(); renderFurniture(); say("家具已新增。");
+    } catch(e) { say(e.message,true); }
+  });
+  modal.querySelectorAll("[data-toggle-furniture]").forEach(btn => btn.addEventListener("click", async () => {
+    const f = data.furniture.find(x => x.id === btn.dataset.toggleFurniture);
+    try { await adminSaveFurniture({ ...f, is_active:!f.is_active }); await reload(); renderFurniture(); say("家具狀態已更新。"); }
+    catch(e) { say(e.message,true); }
+  }));
+}
+
+async function open() {
+  ensureModal();
+  modal.classList.remove("hidden");
+  say("正在確認管理權限…");
+  try {
+    if (!isSupabaseConfigured) throw new Error("尚未連接 Supabase，管理後台目前無法使用。");
+    const status = await getAdminStatus();
+    if (!status.isAdmin) throw new Error(status.needsMfa ? "請先完成雙重驗證，再開啟管理後台。" : "目前帳號沒有管理員權限。");
+    await reload();
+    tabs(); renderTab(); say("管理員權限已確認。");
+  } catch(e) { say(e.message,true); modal.querySelector("#adminContent").innerHTML = ""; }
+}
+window.addEventListener("star-island-admin-open", open);
+document.addEventListener("click", e => {
+  if (e.target?.id === "openAdminConsole") open();
+});
