@@ -1,7 +1,7 @@
 -- Structural checks for the initial schema. These do not replace role-by-role RLS tests.
 begin;
 
-select plan(35);
+select plan(38);
 
 select ok(to_regclass('public.categories') is not null, 'categories table exists');
 select ok(to_regclass('public.tags') is not null, 'tags table exists');
@@ -82,6 +82,19 @@ select ok(exists (
   select 1 from public.categories
   where scope = 'furniture' and name = '其他'
 ), 'initial furniture category 其他 exists');
+
+select ok(exists (
+  select 1 from information_schema.columns
+  where table_schema = 'public' and table_name = 'furniture' and column_name = 'subcategory'
+), 'furniture preserves source subcategories');
+select ok(exists (
+  select 1 from information_schema.columns
+  where table_schema = 'public' and table_name = 'furniture' and column_name = 'set_name'
+), 'furniture preserves set names');
+select ok(exists (
+  select 1 from information_schema.columns
+  where table_schema = 'public' and table_name = 'furniture' and column_name = 'acquisition_method'
+), 'furniture preserves acquisition methods');
 
 select * from finish();
 rollback;
