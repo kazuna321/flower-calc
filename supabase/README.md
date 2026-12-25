@@ -1,6 +1,6 @@
 # Petit Planet — Supabase setup
 
-This folder contains the version-controlled database schema for Petit Planet.
+This folder contains the version-controlled database schema for Petit Planet.\n\n**Status:** the initial migration is committed to the development branch but has not yet been applied to, or executed against, a Supabase database. The current tests are structural pgTAP checks only. Do not apply this migration to a production project until it has been reviewed and tested in a disposable local environment.
 
 ## What this migration creates
 
