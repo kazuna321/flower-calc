@@ -1,7 +1,7 @@
 -- Structural checks for the initial schema. These do not replace role-by-role RLS tests.
 begin;
 
-select plan(38);
+select plan(52);
 
 select ok(to_regclass('public.categories') is not null, 'categories table exists');
 select ok(to_regclass('public.tags') is not null, 'tags table exists');
@@ -95,6 +95,67 @@ select ok(exists (
   select 1 from information_schema.columns
   where table_schema = 'public' and table_name = 'furniture' and column_name = 'acquisition_method'
 ), 'furniture preserves acquisition methods');
+
+select ok(exists (
+  select 1 from pg_policies
+  where schemaname = 'public' and tablename = 'blueprints'
+    and policyname = 'Public blueprints and MFA admins can read'
+), 'blueprints has its public-read policy');
+select ok(exists (
+  select 1 from pg_policies
+  where schemaname = 'public' and tablename = 'blueprints'
+    and policyname = 'MFA admins insert blueprints'
+), 'blueprints has its admin-insert policy');
+select ok(exists (
+  select 1 from pg_policies
+  where schemaname = 'public' and tablename = 'blueprints'
+    and policyname = 'MFA admins update blueprints'
+), 'blueprints has its admin-update policy');
+select ok(exists (
+  select 1 from pg_policies
+  where schemaname = 'public' and tablename = 'blueprints'
+    and policyname = 'MFA admins delete blueprints'
+), 'blueprints has its admin-delete policy');
+select ok(exists (
+  select 1 from pg_policies
+  where schemaname = 'public' and tablename = 'favorites'
+    and policyname = 'Users read their own favorites'
+), 'favorites has its owner-read policy');
+select ok(exists (
+  select 1 from pg_policies
+  where schemaname = 'public' and tablename = 'favorites'
+    and policyname = 'Users favorite public blueprints'
+), 'favorites has its public-blueprint insert policy');
+select ok(exists (
+  select 1 from pg_policies
+  where schemaname = 'public' and tablename = 'favorites'
+    and policyname = 'Users remove their own favorites'
+), 'favorites has its owner-delete policy');
+select ok(exists (
+  select 1 from pg_policies
+  where schemaname = 'public' and tablename = 'admin_audit_logs'
+    and policyname = 'MFA admins read audit logs'
+), 'audit logs are readable only through the admin policy');
+select ok(exists (
+  select 1 from pg_policies
+  where schemaname = 'storage' and tablename = 'objects'
+    and policyname = 'Read public catalog images or admin images'
+), 'Storage has its restricted image-read policy');
+select ok(exists (
+  select 1 from pg_policies
+  where schemaname = 'storage' and tablename = 'objects'
+    and policyname = 'MFA admins upload catalog images'
+), 'Storage has its MFA-admin upload policy');
+select ok(not exists (
+  select 1 from pg_policies
+  where schemaname = 'public' and tablename = 'user_roles'
+), 'user_roles has no client-facing policies');
+select ok(not has_table_privilege('anon', 'public.blueprints', 'INSERT'),
+  'anonymous API role cannot insert blueprints');
+select ok(not has_table_privilege('anon', 'public.favorites', 'SELECT'),
+  'anonymous API role cannot read favorites');
+select ok(not has_table_privilege('authenticated', 'public.admin_audit_logs', 'INSERT'),
+  'authenticated API role cannot directly insert audit logs');
 
 select * from finish();
 rollback;
