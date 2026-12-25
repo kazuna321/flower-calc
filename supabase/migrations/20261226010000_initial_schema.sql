@@ -191,6 +191,43 @@ create trigger furniture_check_category_scope
 before insert or update of category_id on public.furniture
 for each row execute function private.enforce_category_scope('furniture');
 
+-- Category groups and generated furniture codes are immutable after creation.
+create or replace function private.prevent_category_scope_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if new.scope is distinct from old.scope then
+    raise exception 'Category scope cannot be changed after creation'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+
+create trigger categories_prevent_scope_change
+before update of scope on public.categories
+for each row execute function private.prevent_category_scope_change();
+
+create or replace function private.prevent_furniture_code_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if new.code is distinct from old.code then
+    raise exception 'Furniture codes are generated and cannot be changed'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+
+create trigger furniture_prevent_code_change
+before update of code on public.furniture
+for each row execute function private.prevent_furniture_code_change();
+
 -- A blueprint cannot become public until its cover image is registered.
 create or replace function private.require_blueprint_cover_before_publish()
 returns trigger
