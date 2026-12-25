@@ -45,6 +45,7 @@ if (!root) {
       <div class="font-bold text-[#414C3D]">目前狀態</div>
       <p id="accountSessionText" class="text-sm text-[#827568]">正在確認設定……</p>
       <div id="accountSessionActions" class="flex flex-wrap gap-2"></div>
+      <div id="accountSessionExtras" class="space-y-2"></div>
     </section>
     <p id="accountMessage" role="status" aria-live="polite" class="text-sm mt-3 text-[#58775D]"></p>
   `;
@@ -59,6 +60,7 @@ if (!root) {
   const password = id => $(id).value;
 
   async function refreshSession() {
+    $("accountSessionExtras").innerHTML = "";
     if (!isSupabaseConfigured) {
       $("accountSessionText").textContent = "尚未連接雲端資料庫。花朵計算器仍可離線使用。";
       $("supabaseConfigHint").textContent = "目前使用範例設定，沒有任何雲端資料會被傳送。";
@@ -99,7 +101,7 @@ if (!root) {
         const mfa = document.createElement("div");
         mfa.className = "mt-3 p-3 rounded-xl bg-[#FFF9E8] text-sm";
         mfa.textContent = "管理員帳號需要設定並完成雙重驗證，才能進入管理後台。請使用 Google Authenticator、Microsoft Authenticator 或其他 TOTP 驗證器 App。";
-        $("accountSession").appendChild(mfa);
+        $("accountSessionExtras").appendChild(mfa);
         const factors = await listMfaFactors();
         const factor = (factors.totp || []).find(item => item.status === "verified");
         if (factor) {
@@ -164,7 +166,7 @@ if (!root) {
         const adminArea = document.createElement("div");
         adminArea.className = "mt-3 rounded-xl border border-[#D5DFD0] bg-[#FBFCF8] p-3";
         adminArea.innerHTML = '<p class="text-sm font-bold text-[#58775D]">管理員權限已由資料庫確認。</p><button id="openAdminConsole" type="button" class="mt-2 rounded-xl bg-[#58775D] text-white px-4 py-2.5 text-sm font-bold">開啟管理後台</button>';
-        $("accountSession").appendChild(adminArea);
+        $("accountSessionExtras").appendChild(adminArea);
       }
     } catch (e) {
       message(e.message, true);
