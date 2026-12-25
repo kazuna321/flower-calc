@@ -1,4 +1,4 @@
--- Petit Planet initial database schema
+-- 星嶼資料庫 initial database schema
 -- Apply only after reviewing the README. Never put a Supabase service-role key in the browser.
 
 create extension if not exists pgcrypto;
