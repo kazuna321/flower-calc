@@ -108,12 +108,12 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   new.code := 'FUR-' || lpad(nextval('public.furniture_code_seq'::regclass)::text, 4, '0');
   return new;
 end;
-$;
+$$;
 
 create trigger furniture_assign_code
 before insert on public.furniture
@@ -190,7 +190,7 @@ create or replace function private.enforce_category_scope()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 declare
   actual_scope text;
 begin
@@ -204,7 +204,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create trigger blueprints_check_category_scope
 before insert or update of category_id on public.blueprints
@@ -218,7 +218,7 @@ create or replace function private.prevent_category_scope_change()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if new.scope is distinct from old.scope then
     raise exception 'Category scope cannot be changed after creation'
@@ -226,7 +226,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create trigger categories_prevent_scope_change
 before update of scope on public.categories
@@ -236,7 +236,7 @@ create or replace function private.prevent_furniture_code_change()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if new.code is distinct from old.code then
     raise exception 'Furniture codes are generated and cannot be changed'
@@ -244,7 +244,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create trigger furniture_prevent_code_change
 before update of code on public.furniture
@@ -255,7 +255,7 @@ create or replace function private.require_blueprint_cover_before_publish()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if new.status = 'public'
      and (tg_op = 'INSERT' or old.status is distinct from new.status)
@@ -269,7 +269,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create trigger blueprints_require_cover_before_publish
 before insert or update of status on public.blueprints
@@ -406,7 +406,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   should_unpublish boolean := false;
 begin
@@ -428,7 +428,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create trigger blueprint_images_unpublish_if_cover_removed
 before delete or update of is_cover, blueprint_id on public.blueprint_images
