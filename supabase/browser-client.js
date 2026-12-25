@@ -278,13 +278,20 @@ export async function deleteBlueprintImage(path) {
 
 export async function adminListBlueprints() {
   const api = requireClient();
-  return await unwrap(api.from("blueprints").select(`
+  const rows = await unwrap(api.from("blueprints").select(`
     id,title,author,source_url,blueprint_code,notes,category_id,status,created_at,updated_at,
     category:categories(id,name),
     images:blueprint_images(id,object_path,alt_text,sort_order,is_cover),
     tag_links:blueprint_tags(tag_id),
     furniture_links:blueprint_furniture(furniture_id,quantity)
   `).order("updated_at", { ascending: false }));
+  return await Promise.all(rows.map(async row => {
+    const images = await Promise.all((row.images || []).map(async item => {
+      const signed = await unwrap(api.storage.from("catalog-images").createSignedUrl(item.object_path, 1800));
+      return { ...item, signed_url: signed.signedUrl };
+    }));
+    return { ...row, images };
+  }));
 }
 
 export async function adminListCategories(scope) {
@@ -337,7 +344,7 @@ export async function adminSaveFurniture({ id, name, category_id, subcategory = 
   return await unwrap(query);
 }
 
-export async function adminSaveBlueprint({ id, title, author, source_url, blueprint_code, notes, category_id, status, tagIds = [], furnitureItems = [], newImages = [] }) {
+export async function adminSaveBlueprint({ id, title, author, source_url, blueprint_code, notes, category_id, status, tagIds = [], furnitureItems = [], newImages = [], imageOrder = [], coverImageId = null, deleteImageIds = [] }) {
   const api = requireClient();
   const values = {
     title: title.trim(),
@@ -356,20 +363,57 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
     blueprintId = created.id;
   }
 
-  if (newImages.length) {
-    const current = await unwrap(api.from("blueprint_images")
-      .select("id,is_cover").eq("blueprint_id", blueprintId));
-    const alreadyHasCover = current.some(image => image.is_cover);
-    for (let index = 0; index < newImages.length; index++) {
-      const image = newImages[index];
-      const path = `blueprints/${blueprintId}/${crypto.randomUUID()}.webp`;
-      await uploadBlueprintImage(path, image.blob, "image/webp");
-      await unwrap(api.from("blueprint_images").insert({
+  const currentImages = await unwrap(api.from("blueprint_images")
+    .select("id,object_path,is_cover,sort_order").eq("blueprint_id", blueprintId).order("sort_order"));
+  const uploadedRows = [];
+  for (let index = 0; index < newImages.length; index++) {
+    const image = newImages[index];
+    const path = `blueprints/${blueprintId}/${crypto.randomUUID()}.webp`;
+    await uploadBlueprintImage(path, image.blob, "image/webp");
+    try {
+      const row = await unwrap(api.from("blueprint_images").insert({
         blueprint_id: blueprintId, object_path: path,
-        alt_text: image.altText || null, sort_order: current.length + index,
-        is_cover: !alreadyHasCover && index === 0,
-      }));
+        alt_text: image.altText || null,
+        sort_order: currentImages.length + index,
+        is_cover: false,
+      }).select("id,object_path,is_cover,sort_order").single());
+      uploadedRows.push(row);
+    } catch (error) {
+      await deleteBlueprintImage(path).catch(() => {});
+      throw error;
     }
+  }
+
+  const allImages = [...currentImages, ...uploadedRows];
+  const removed = new Set(deleteImageIds);
+  const available = allImages.filter(image => !removed.has(image.id));
+  const orderedIds = [...imageOrder.filter(id => available.some(image => image.id === id)),
+    ...available.map(image => image.id).filter(id => !imageOrder.includes(id))];
+  const chosenCover = coverImageId && orderedIds.includes(coverImageId)
+    ? coverImageId
+    : (available.find(image => image.is_cover)?.id || orderedIds[0] || null);
+  if (status === "public" && !chosenCover) {
+    throw new Error("公開藍圖至少需要一張圖片，請先上傳封面。");
+  }
+
+  // Clear the previous cover before assigning another one (partial unique index).
+  if (currentImages.some(image => image.is_cover)) {
+    await unwrap(api.from("blueprint_images").update({ is_cover: false })
+      .eq("blueprint_id", blueprintId).eq("is_cover", true));
+  }
+  if (chosenCover) {
+    await unwrap(api.from("blueprint_images").update({ is_cover: true })
+      .eq("id", chosenCover).eq("blueprint_id", blueprintId));
+  }
+  for (let index = 0; index < orderedIds.length; index++) {
+    await unwrap(api.from("blueprint_images").update({ sort_order: index })
+      .eq("id", orderedIds[index]).eq("blueprint_id", blueprintId));
+  }
+  for (const imageId of removed) {
+    const image = allImages.find(item => item.id === imageId);
+    if (!image) continue;
+    await unwrap(api.from("blueprint_images").delete().eq("id", imageId));
+    await deleteBlueprintImage(image.object_path).catch(() => {});
   }
 
   await unwrap(api.from("blueprint_tags").delete().eq("blueprint_id", blueprintId));
