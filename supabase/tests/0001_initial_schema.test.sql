@@ -1,7 +1,7 @@
 -- Structural checks for the initial schema. These do not replace role-by-role RLS tests.
 begin;
 
-select plan(56);
+select plan(58);
 
 select ok(to_regclass('public.categories') is not null, 'categories table exists');
 select ok(to_regclass('public.tags') is not null, 'tags table exists');
@@ -56,28 +56,36 @@ select ok(exists (
 ), 'initial furniture category 座椅 exists');
 select ok(exists (
   select 1 from public.categories
-  where scope = 'furniture' and name = '桌子'
-), 'initial furniture category 桌子 exists');
+  where scope = 'furniture' and name = '桌子與櫃體'
+), 'initial furniture category 桌子與櫃體 exists');
 select ok(exists (
   select 1 from public.categories
-  where scope = 'furniture' and name = '收納'
-), 'initial furniture category 收納 exists');
-select ok(exists (
-  select 1 from public.categories
-  where scope = 'furniture' and name = '裝飾'
-), 'initial furniture category 裝飾 exists');
+  where scope = 'furniture' and name = '臥室與衛浴'
+), 'initial furniture category 臥室與衛浴 exists');
 select ok(exists (
   select 1 from public.categories
   where scope = 'furniture' and name = '照明'
 ), 'initial furniture category 照明 exists');
 select ok(exists (
   select 1 from public.categories
+  where scope = 'furniture' and name = '家電'
+), 'initial furniture category 家電 exists');
+select ok(exists (
+  select 1 from public.categories
+  where scope = 'furniture' and name = '裝飾擺設'
+), 'initial furniture category 裝飾擺設 exists');
+select ok(exists (
+  select 1 from public.categories
+  where scope = 'furniture' and name = '牆面與地板'
+), 'initial furniture category 牆面與地板 exists');
+select ok(exists (
+  select 1 from public.categories
   where scope = 'furniture' and name = '植物'
 ), 'initial furniture category 植物 exists');
 select ok(exists (
   select 1 from public.categories
-  where scope = 'furniture' and name = '建築材料'
-), 'initial furniture category 建築材料 exists');
+  where scope = 'furniture' and name = '戶外家具'
+), 'initial furniture category 戶外家具 exists');
 select ok(exists (
   select 1 from public.categories
   where scope = 'furniture' and name = '其他'
