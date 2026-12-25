@@ -305,6 +305,12 @@ export async function adminListBlueprints() {
   }));
 }
 
+export async function adminListAuditLogs(limit = 20) {
+  return await unwrap(requireClient().from("admin_audit_logs")
+    .select("id,operation,entity_type,entity_id,result,created_at")
+    .order("created_at", { ascending: false }).limit(limit));
+}
+
 export async function adminListCategories(scope) {
   return await unwrap(requireClient().from("categories")
     .select("id,scope,name,slug,sort_order,is_active")
