@@ -2,7 +2,7 @@
 
 This folder contains the version-controlled database schema for 星嶼資料庫.
 
-**Status:** the initial migration has been successfully applied to a disposable local Supabase database in GitHub Actions. The 53 structural pgTAP checks passed. Role-by-role RLS behavior checks have also been added; their first run passed all assertions but exposed a test-plan count mismatch, which has been corrected and is awaiting a fresh CI run. The migration has **not** been applied to a production Supabase project.
+**Status:** the initial migration has been successfully applied to a disposable local Supabase database in GitHub Actions. The first complete suite passed all 64 pgTAP assertions (53 structural checks and 11 role-based behavior checks). An expanded behavior suite now also covers anonymous-auth favorites and private image access through Storage; its new CI run is in progress. The migration has **not** been applied to a production Supabase project.
 
 ## What this migration creates
 
@@ -29,7 +29,7 @@ There is intentionally no projects / project_items feature and no public furnitu
 
 ## Migration workflow
 
-Use Supabase CLI migrations so test and production environments can be kept in sync. The repository includes a local CLI configuration and a GitHub Actions workflow that starts a disposable local Supabase stack, applies migrations, and runs the structural pgTAP checks when Supabase files change on the development branch. It runs both schema-structure checks and role-by-role RLS behavior checks.
+Use Supabase CLI migrations so test and production environments can be kept in sync. This project is strictly limited to free services and a total monthly cost of US$0; do not upgrade plans, enable paid add-ons, or provision billable resources. The repository includes a local CLI configuration and a GitHub Actions workflow that starts a disposable local Supabase stack, applies migrations, and runs the structural pgTAP checks when Supabase files change on the development branch. It runs both schema-structure checks and role-by-role RLS behavior checks.
 
 1. Install the Supabase CLI.
 2. From the repository root, run `supabase start` if using the local Supabase stack.
@@ -78,7 +78,8 @@ The browser app must complete an MFA challenge so its access token has aal2 befo
 ## Still required before production
 
 - Review the migration and keep the disposable local Supabase CI tests passing.
-- Extend behavioral coverage to include anonymous-auth sessions and any additional edge cases discovered during browser integration.
+- Complete the expanded anonymous-auth and Storage behavior tests, then add any additional edge cases discovered during browser integration.
+- Keep the production project on Supabase Free only; use manual CLI database exports and separate image-file copies for backups unless a genuinely free and secure automated destination is verified.
 - Confirm Supabase project settings, email/password and anonymous sign-in settings, MFA enrollment, redirect URLs, and rate limits.
 - Build the browser-side signed-URL refresh and image cleanup/retry flows.
 - Implement the safe existing-account favorite merge described above.
