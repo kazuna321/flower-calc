@@ -376,7 +376,7 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
   if (tagIds.length) {
     await unwrap(api.from("blueprint_tags").insert(tagIds.map(tag_id => ({
       blueprint_id: blueprintId, tag_id,
-    })));
+    }))));
   }
 
   await unwrap(api.from("blueprint_furniture").delete().eq("blueprint_id", blueprintId));
