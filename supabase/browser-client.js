@@ -182,6 +182,33 @@ export async function listPublicBlueprints({ search = "", categoryId = "", tagId
   }));
 }
 
+
+export async function getFavoriteBlueprintIds() {
+  const api = requireClient();
+  const session = await ensureAnonymousSession();
+  const rows = await unwrap(api.from("favorites").select("blueprint_id")
+    .eq("user_id", session.user.id));
+  return new Set(rows.map(row => row.blueprint_id));
+}
+
+export async function getPublicBlueprintDetail(blueprintId) {
+  const api = requireClient();
+  const rows = await unwrap(api.from("blueprints").select(`
+    id,title,author,source_url,blueprint_code,notes,status,created_at,updated_at,
+    category:categories(id,name),
+    images:blueprint_images(id,object_path,alt_text,sort_order,is_cover),
+    tag_links:blueprint_tags(tag:tags(id,name)),
+    furniture_links:blueprint_furniture(quantity,furniture:furniture(id,code,name,unit_price,currency,is_active))
+  `).eq("id", blueprintId).eq("status", "public").limit(1));
+  if (!rows.length) return null;
+  const row = rows[0];
+  const signed = await Promise.all((row.images || []).sort((a,b) => a.sort_order-b.sort_order).map(async image => {
+    const result = await api.storage.from("catalog-images").createSignedUrl(image.object_path, 1800);
+    return { ...image, url: result.error ? null : result.data.signedUrl };
+  }));
+  return { ...row, images: signed };
+}
+
 export async function listFavorites() {
   const api = requireClient();
   const session = await ensureAnonymousSession();
