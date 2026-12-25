@@ -1,5 +1,5 @@
 import {
-  isSupabaseConfigured, getAdminStatus, adminListBlueprints,
+  isSupabaseConfigured, getAdminStatus, adminListBlueprints, adminListAuditLogs,
   adminListCategories, adminListTags, adminListFurniture,
   adminSaveBlueprint, adminSaveCategory, adminSaveTag, adminDeleteTag,
   adminSaveFurniture, adminDeleteBlueprint, adminDeleteFurniture, adminDeleteCategory
@@ -9,7 +9,7 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 })[ch]);
 const cls = "rounded-xl border border-[#D5DFD0] bg-white px-3 py-2 text-sm w-full";
-let modal, data = { blueprints: [], blueprintCategories: [], furnitureCategories: [], tags: [], furniture: [] };
+let modal, data = { blueprints: [], blueprintCategories: [], furnitureCategories: [], tags: [], furniture: [], auditLogs: [] };
 let activeTab = "overview";
 
 function statusLabel(status) {
@@ -55,11 +55,11 @@ function tabs() {
   }));
 }
 async function reload() {
-  const [blueprints, blueprintCategories, furnitureCategories, tags, furniture] = await Promise.all([
+  const [blueprints, blueprintCategories, furnitureCategories, tags, furniture, auditLogs] = await Promise.all([
     adminListBlueprints(), adminListCategories("blueprint"),
-    adminListCategories("furniture"), adminListTags(), adminListFurniture()
+    adminListCategories("furniture"), adminListTags(), adminListFurniture(), adminListAuditLogs()
   ]);
-  data = { blueprints, blueprintCategories, furnitureCategories, tags, furniture };
+  data = { blueprints, blueprintCategories, furnitureCategories, tags, furniture, auditLogs };
 }
 function renderTab() {
   if (activeTab === "overview") renderOverview();
@@ -82,7 +82,9 @@ function renderOverview() {
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">${cards.map(([label,value]) => `<div class="rounded-2xl bg-white border border-[#E7EEDF] p-4"><p class="text-xs text-[#827568]">${label}</p><p class="text-2xl font-black text-[#58775D] mt-1">${value}</p></div>`).join("")}</div>
     <div class="flex flex-wrap gap-2 mt-4">${button("＋ 新增藍圖","overviewNewBlueprint")}${button("管理家具","overviewFurniture",true)}${button("管理分類","overviewCategories",true)}${button("管理標籤","overviewTags",true)}</div>
     <h4 class="font-bold mt-6 mb-2">最近更新的藍圖</h4>
-    <div class="space-y-2">${data.blueprints.slice(0,5).map(b => `<div class="rounded-xl bg-white border border-[#E7EEDF] p-3 flex items-center justify-between gap-3"><div class="min-w-0"><p class="font-bold truncate">${esc(b.title)}</p><p class="text-xs text-[#827568]">${statusLabel(b.status)} · ${new Date(b.updated_at).toLocaleDateString("zh-TW")}</p></div><button data-overview-edit="${b.id}" class="text-sm font-bold text-[#58775D]">編輯</button></div>`).join("") || '<p class="text-sm text-[#827568]">尚無藍圖資料。</p>'}</div>`;
+    <div class="space-y-2">${data.blueprints.slice(0,5).map(b => `<div class="rounded-xl bg-white border border-[#E7EEDF] p-3 flex items-center justify-between gap-3"><div class="min-w-0"><p class="font-bold truncate">${esc(b.title)}</p><p class="text-xs text-[#827568]">${statusLabel(b.status)} · ${new Date(b.updated_at).toLocaleDateString("zh-TW")}</p></div><button data-overview-edit="${b.id}" class="text-sm font-bold text-[#58775D]">編輯</button></div>`).join("") || '<p class="text-sm text-[#827568]">尚無藍圖資料。</p>'}</div>
+    <h4 class="font-bold mt-6 mb-2">最近管理紀錄</h4>
+    <div class="space-y-2">${data.auditLogs.slice(0,8).map(log => `<div class="rounded-xl bg-white border border-[#E7EEDF] p-3"><p class="text-sm font-bold">${({INSERT:"新增",UPDATE:"修改",DELETE:"刪除"})[log.operation] || esc(log.operation)} · ${esc(log.entity_type)}</p><p class="text-xs text-[#827568] mt-1">${new Date(log.created_at).toLocaleString("zh-TW")} · ${esc(log.entity_id || "—")} · ${log.result === "success" ? "成功" : esc(log.result)}</p></div>`).join("") || '<p class="text-sm text-[#827568]">目前沒有管理紀錄。</p>'}</div>`;
   modal.querySelector("#overviewNewBlueprint").addEventListener("click", () => { activeTab="blueprints"; tabs(); renderBlueprintForm(); });
   for (const [id,tab] of [["overviewFurniture","furniture"],["overviewCategories","categories"],["overviewTags","tags"]]) {
     modal.querySelector("#"+id).addEventListener("click", () => { activeTab=tab; tabs(); renderTab(); });
