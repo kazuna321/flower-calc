@@ -9,7 +9,7 @@ This folder contains the version-controlled database schema for 星嶼資料庫.
 - Blueprint records with **draft**, **public**, and **private** visibility.
 - Blueprint images, categories, tags, and many-to-many blueprint/tag links.
 - Shared furniture records and blueprint furniture quantities.
-- The initial furniture categories: seating, tables, storage, decoration, lighting, plants, building materials, and other.
+- Furniture categories aligned with the source catalogue's ten top-level groups: seating, tables & cabinets, bedroom & bathroom, lighting, appliances, decorative objects, wall and flooring, plants, outdoor, and other. The older storage category is merged into tables & cabinets.
 - Per-user favorites (including Supabase anonymous-auth users).
 - Admin roles, MFA-gated admin authorization, and automatic admin mutation logs.
 - A private **catalog-images** Storage bucket for blueprint images, with public-blueprint image access through signed URLs.
@@ -91,7 +91,7 @@ The admin furniture screen accepts a CSV file with these columns:
 
 `name,category,subcategory,set_name,acquisition_method,buy_price,currency`
 
-- `name` and `category` are required. Category values in the file are mapped to an active furniture category in the admin preview before import.
+- `name` and `category` are required. Use the source catalogue's top-level group in `category` (Seating, Tables & cabinets, Bedroom & bathroom, Lighting, Appliances, Decorative Objects, Wall and Flooring, Plants, Outdoor, Other). The admin preview maps these source labels to the corresponding Traditional Chinese category; `subcategory` preserves the source's more specific item type.
 - Blank `buy_price` means unknown; `0` means free. Negative or non-numeric prices are rejected.
 - `currency` accepts `coins`, `footprints`, or `other`; unrecognized or blank values are treated as `other`.
 - Existing names are matched case-insensitively and skipped by default. Duplicate names within the same file are also skipped. The import never overwrites an existing furniture record.
