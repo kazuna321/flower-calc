@@ -1,0 +1,253 @@
+import {
+  isSupabaseConfigured, listBlueprintCategories, listBlueprintTags,
+  listPublicBlueprints, getFavoriteBlueprintIds, setFavorite,
+  getPublicBlueprintDetail, listFavorites, ensureAnonymousSession
+} from "./browser-client.js";
+
+const $ = id => document.getElementById(id);
+const state = {
+  category: "", tags: new Set(), search: "", offset: 0, limit: 24,
+  rows: [], favorites: [], favoriteIds: new Set(), categories: [], tagsList: [],
+  loading: false, hasMore: true, activeDetail: null
+};
+const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+})[ch]);
+const money = (value, currency) => value == null ? "價格未知" :
+  (currency === "coins" ? "星星幣 " : currency === "footprints" ? "足跡 " : (currency || "") + " ") +
+  Number(value).toLocaleString("zh-TW");
+const coverOf = row => (row.images || []).find(img => img.is_cover && img.url) ||
+  (row.images || []).find(img => img.url);
+const status = (id, text, error = false) => {
+  const el = $(id);
+  if (el) { el.textContent = text; el.className = "text-sm mt-4 " + (error ? "text-[#A34E48]" : "text-[#827568]"); }
+};
+
+function renderCategoryFilters() {
+  const host = $("blueprintCategories");
+  if (!host) return;
+  const items = [{id:"",name:"全部分類"}, ...state.categories];
+  host.innerHTML = items.map(item => `<button type="button" data-category="${esc(item.id)}"
+    class="rounded-full border px-3 py-1.5 text-xs font-bold ${state.category===item.id ? "bg-[#58775D] text-white border-[#58775D]" : "bg-white text-[#58775D] border-[#D5DFD0]"}">${esc(item.name)}</button>`).join("");
+  host.querySelectorAll("[data-category]").forEach(btn => btn.addEventListener("click", () => {
+    state.category = btn.dataset.category; state.offset = 0; state.rows = []; state.hasMore = true;
+    renderCategoryFilters(); loadBlueprints();
+  }));
+}
+function renderTagFilters() {
+  const host = $("blueprintTags");
+  if (!host) return;
+  host.innerHTML = state.tagsList.length ? state.tagsList.map(tag => `<button type="button" data-tag="${esc(tag.id)}"
+    class="rounded-full border px-3 py-1.5 text-xs ${state.tags.has(tag.id) ? "bg-[#E7EEDF] border-[#91A98D] text-[#414C3D] font-bold" : "bg-white border-[#D5DFD0] text-[#827568]"}">${esc(tag.name)}</button>`).join("") : '<span class="text-xs text-[#827568]">目前沒有可用標籤。</span>';
+  host.querySelectorAll("[data-tag]").forEach(btn => btn.addEventListener("click", () => {
+    const id = btn.dataset.tag;
+    state.tags.has(id) ? state.tags.delete(id) : state.tags.add(id);
+    state.offset = 0; state.rows = []; state.hasMore = true;
+    renderTagFilters(); loadBlueprints();
+  }));
+}
+function cardMarkup(row, favoritePage = false) {
+  const cover = coverOf(row);
+  const tags = (row.tag_links || []).map(link => link.tag?.name).filter(Boolean);
+  const favorite = state.favoriteIds.has(row.id);
+  return `<article class="rounded-2xl overflow-hidden border border-[#E7EEDF] bg-white shadow-sm flex flex-col">
+    <button type="button" data-open="${esc(row.id)}" class="text-left">
+      ${cover?.url ? `<img src="${esc(cover.url)}" alt="${esc(cover.alt_text || row.title)}" loading="lazy" class="w-full aspect-[4/3] object-cover bg-[#E7EEDF]">` : '<div class="w-full aspect-[4/3] bg-[#E7EEDF] flex items-center justify-center text-4xl">🌿</div>'}
+      <div class="p-3 pb-1"><div class="text-[11px] text-[#827568]">${esc(row.category?.name || "未分類")}</div>
+        <h3 class="font-black text-[#414C3D] mt-1">${esc(row.title)}</h3>
+        <p class="text-xs text-[#827568] mt-1">${row.author ? "作者：" + esc(row.author) : "作者未提供"}</p>
+        <div class="flex flex-wrap gap-1 mt-2">${tags.slice(0,4).map(tag=>`<span class="rounded-full bg-[#F1F4EB] px-2 py-1 text-[10px] text-[#58775D]">${esc(tag)}</span>`).join("")}</div>
+      </div>
+    </button>
+    <div class="mt-auto px-3 pb-3 pt-2 flex items-center justify-between gap-2">
+      <span class="text-[11px] text-[#827568]">${new Date(row.created_at).toLocaleDateString("zh-TW")}</span>
+      <button type="button" data-favorite="${esc(row.id)}" aria-pressed="${favorite}" class="rounded-full border px-3 py-1.5 text-xs font-bold ${favorite ? "bg-[#F8E9E6] border-[#E9C6C2] text-[#A34E48]" : "bg-white border-[#D5DFD0] text-[#58775D]"}">${favorite ? "♥ 已收藏" : "♡ 收藏"}</button>
+    </div>
+  </article>`;
+}
+function bindCards(host) {
+  host.querySelectorAll("[data-open]").forEach(btn => btn.addEventListener("click", () => openDetail(btn.dataset.open)));
+  host.querySelectorAll("[data-favorite]").forEach(btn => btn.addEventListener("click", async () => {
+    const id = btn.dataset.favorite, old = state.favoriteIds.has(id), next = !old;
+    btn.disabled = true;
+    try {
+      await setFavorite(id, next);
+      next ? state.favoriteIds.add(id) : state.favoriteIds.delete(id);
+      btn.setAttribute("aria-pressed", String(next));
+      btn.textContent = next ? "♥ 已收藏" : "♡ 收藏";
+      btn.className = "rounded-full border px-3 py-1.5 text-xs font-bold " +
+        (next ? "bg-[#F8E9E6] border-[#E9C6C2] text-[#A34E48]" : "bg-white border-[#D5DFD0] text-[#58775D]");
+      if ($("favoriteGrid") && ! $("favoriteGrid").classList.contains("hidden")) renderFavorites();
+      if (state.activeDetail?.id === id) renderDetail(state.activeDetail);
+    } catch (error) {
+      status(host.id === "favoriteGrid" ? "favoriteStatus" : "blueprintStatus", "收藏未能更新：" + error.message, true);
+    } finally { btn.disabled = false; }
+  }));
+}
+function renderBlueprints() {
+  const host = $("blueprintGrid");
+  if (!host) return;
+  host.innerHTML = state.rows.length ? state.rows.map(row=>cardMarkup(row)).join("") :
+    '<div class="col-span-full rounded-2xl border border-dashed border-[#D5DFD0] bg-[#FBFCF8] p-8 text-center text-sm text-[#827568]">目前沒有符合條件的公開藍圖。</div>';
+  bindCards(host);
+  $("blueprintMore")?.classList.toggle("hidden", !state.hasMore);
+}
+async function loadBlueprints(reset = false) {
+  if (!isSupabaseConfigured) {
+    status("blueprintStatus","雲端資料庫尚未設定。完成免費 Supabase 設定後，這裡就會載入公開藍圖。");
+    return;
+  }
+  if (state.loading) return;
+  if (reset) { state.offset = 0; state.rows = []; state.hasMore = true; }
+  state.loading = true;
+  status("blueprintStatus","正在載入公開藍圖……");
+  try {
+    const batch = await listPublicBlueprints({
+      search: state.search, categoryId: state.category,
+      tagIds: [...state.tags], limit: state.limit, offset: state.offset
+    });
+    const term = state.search.trim().toLocaleLowerCase();
+    const filtered = term ? batch.filter(row => {
+      const text = [row.title,row.author,row.notes,...(row.tag_links||[]).map(x=>x.tag?.name),
+        ...(row.furniture_links||[]).map(x=>x.furniture?.name)].join(" ").toLocaleLowerCase();
+      return text.includes(term);
+    }) : batch;
+    state.rows = reset ? filtered : [...state.rows, ...filtered];
+    state.offset += batch.length;
+    state.hasMore = batch.length === state.limit;
+    renderBlueprints();
+    status("blueprintStatus",`目前顯示 ${state.rows.length} 筆藍圖。`);
+  } catch (error) {
+    status("blueprintStatus","藍圖載入失敗：" + error.message,true);
+  } finally { state.loading = false; }
+}
+async function refreshFavorites() {
+  if (!isSupabaseConfigured) {
+    status("favoriteStatus","雲端資料庫尚未設定。完成免費 Supabase 設定後，匿名收藏與跨裝置同步即可使用。");
+    return;
+  }
+  status("favoriteStatus","正在載入收藏……");
+  try {
+    await ensureAnonymousSession();
+    const links = await listFavorites();
+    const rows = await Promise.all(links.map(async link => {
+      const detail = await getPublicBlueprintDetail(link.blueprint_id);
+      return detail ? { ...detail, favorited_at: link.created_at } : null;
+    }));
+    state.favorites = rows.filter(Boolean);
+    state.favoriteIds = new Set(state.favorites.map(row=>row.id));
+    renderFavorites();
+  } catch (error) {
+    status("favoriteStatus","收藏載入失敗：" + error.message,true);
+  }
+}
+function renderFavorites() {
+  const host = $("favoriteGrid");
+  if (!host) return;
+  const term = ($("favoriteSearch")?.value || "").trim().toLocaleLowerCase();
+  const rows = state.favorites.filter(row => [row.title,row.author,row.notes,
+    ...(row.tag_links||[]).map(x=>x.tag?.name),
+    ...(row.furniture_links||[]).map(x=>x.furniture?.name)].join(" ").toLocaleLowerCase().includes(term));
+  host.innerHTML = rows.length ? rows.map(row=>cardMarkup(row,true)).join("") :
+    '<div class="col-span-full rounded-2xl border border-dashed border-[#D5DFD0] bg-[#FBFCF8] p-8 text-center text-sm text-[#827568]">還沒有收藏符合條件的藍圖。到藍圖圖鑑看看吧！</div>';
+  bindCards(host);
+  status("favoriteStatus",`共收藏 ${state.favorites.length} 筆藍圖。`);
+}
+async function openDetail(id) {
+  if (!isSupabaseConfigured) return;
+  try {
+    const row = await getPublicBlueprintDetail(id);
+    if (!row) { status("blueprintStatus","這筆藍圖目前無法公開瀏覽。",true); return; }
+    state.activeDetail = row;
+    renderDetail(row);
+    $("blueprintDetailModal").classList.remove("hidden");
+    document.body.classList.add("overflow-hidden");
+    history.replaceState(null,"",location.pathname+location.search+"#blueprint="+encodeURIComponent(id));
+  } catch (error) { status("blueprintStatus","藍圖詳細資料載入失敗："+error.message,true); }
+}
+function renderDetail(row) {
+  const host = $("blueprintDetailBody");
+  const images = (row.images||[]).filter(img=>img.url);
+  const tags = (row.tag_links||[]).map(link=>link.tag?.name).filter(Boolean);
+  const favorite = state.favoriteIds.has(row.id);
+  host.innerHTML = `
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${images.map(img=>`<img src="${esc(img.url)}" alt="${esc(img.alt_text||row.title)}" class="w-full aspect-[4/3] object-cover rounded-xl bg-[#E7EEDF]">`).join("") || '<div class="aspect-[4/3] rounded-xl bg-[#E7EEDF] flex items-center justify-center text-5xl">🌿</div>'}</div>
+    <div class="flex flex-wrap gap-2 mt-4 items-center"><span class="text-xs rounded-full bg-[#E7EEDF] px-3 py-1 text-[#58775D]">${esc(row.category?.name||"未分類")}</span>${tags.map(tag=>`<span class="text-xs rounded-full bg-white border border-[#D5DFD0] px-3 py-1 text-[#827568]">${esc(tag)}</span>`).join("")}</div>
+    <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+      <div><span class="text-xs text-[#827568]">作者</span><p class="font-semibold text-[#414C3D]">${esc(row.author||"未提供")}</p></div>
+      <div><span class="text-xs text-[#827568]">建立日期</span><p class="font-semibold text-[#414C3D]">${new Date(row.created_at).toLocaleDateString("zh-TW")}</p></div>
+    </div>
+    ${row.blueprint_code ? `<div class="mt-4 rounded-xl bg-white border border-[#E7EEDF] p-3"><div class="text-xs text-[#827568]">藍圖代碼</div><div class="font-mono font-bold text-[#414C3D] mt-1">${esc(row.blueprint_code)}</div><button type="button" id="detailCopyCode" class="mt-2 text-xs font-bold text-[#58775D]">複製代碼</button></div>` : ""}
+    ${row.notes ? `<div class="mt-4"><h3 class="font-bold text-[#414C3D]">備註</h3><p class="text-sm leading-7 whitespace-pre-wrap text-[#827568] mt-1">${esc(row.notes)}</p></div>` : ""}
+    ${row.furniture_links?.length ? `<div class="mt-4"><h3 class="font-bold text-[#414C3D]">所需家具</h3><ul class="mt-2 space-y-2">${row.furniture_links.map(link=>`<li class="rounded-xl bg-white border border-[#E7EEDF] px-3 py-2 flex justify-between gap-3 text-sm"><span>${esc(link.furniture?.name||"家具")}</span><span class="font-bold text-[#58775D]">× ${Number(link.quantity)}</span></li>`).join("")}</ul></div>` : ""}
+    <div class="flex flex-wrap gap-2 mt-5">
+      <button type="button" id="detailFavorite" class="rounded-xl px-4 py-2.5 text-sm font-bold ${favorite?"bg-[#F8E9E6] text-[#A34E48]":"bg-[#58775D] text-white"}">${favorite?"♥ 已收藏":"♡ 收藏藍圖"}</button>
+      <button type="button" id="detailShare" class="rounded-xl border border-[#91A98D] bg-white px-4 py-2.5 text-sm font-bold text-[#58775D]">分享此藍圖</button>
+      ${row.source_url ? `<a href="${esc(row.source_url)}" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-[#D5DFD0] bg-white px-4 py-2.5 text-sm font-bold text-[#58775D]">查看來源 ↗</a>` : ""}
+    </div>`;
+  $("detailCopyCode")?.addEventListener("click",async()=>{
+    try { await navigator.clipboard.writeText(row.blueprint_code); $("detailCopyCode").textContent="已複製"; }
+    catch { status("blueprintStatus","無法自動複製，請手動選取代碼。",true); }
+  });
+  $("detailShare")?.addEventListener("click",async()=>{
+    const url=location.origin+location.pathname+location.search+"#blueprint="+encodeURIComponent(row.id);
+    try { await navigator.clipboard.writeText(url); $("detailShare").textContent="連結已複製"; }
+    catch { prompt("請複製這個藍圖連結：",url); }
+  });
+  $("detailFavorite")?.addEventListener("click",async()=>{
+    const old=state.favoriteIds.has(row.id), next=!old, btn=$("detailFavorite");
+    btn.disabled=true;
+    try {
+      await setFavorite(row.id,next);
+      next?state.favoriteIds.add(row.id):state.favoriteIds.delete(row.id);
+      renderDetail(row);
+      if (state.favorites.some(x=>x.id===row.id) && !next) {
+        state.favorites=state.favorites.filter(x=>x.id!==row.id); renderFavorites();
+      } else if (next && !state.favorites.some(x=>x.id===row.id)) {
+        state.favorites.unshift(row); renderFavorites();
+      }
+      renderBlueprints();
+    } catch(error) { status("blueprintStatus","收藏未能更新："+error.message,true); }
+    finally { btn.disabled=false; }
+  });
+}
+function closeDetail() {
+  $("blueprintDetailModal")?.classList.add("hidden");
+  document.body.classList.remove("overflow-hidden");
+  if (location.hash.startsWith("#blueprint=")) history.replaceState(null,"",location.pathname+location.search);
+  state.activeDetail=null;
+}
+
+if ($("blueprintGrid") || $("favoriteGrid")) {
+  if (!isSupabaseConfigured) {
+    status("blueprintStatus","尚未連接 Supabase。公開圖鑑會在完成免費資料庫設定後顯示內容。");
+    status("favoriteStatus","尚未連接 Supabase。收藏功能會在完成免費資料庫設定後啟用。");
+  } else {
+    Promise.all([
+      listBlueprintCategories().then(rows=>{state.categories=rows;renderCategoryFilters();}).catch(e=>status("blueprintStatus",e.message,true)),
+      listBlueprintTags().then(rows=>{state.tagsList=rows;renderTagFilters();}).catch(()=>{})
+    ]).then(()=>loadBlueprints(true));
+    getFavoriteBlueprintIds().then(ids=>{state.favoriteIds=ids;renderBlueprints();}).catch(()=>{});
+  }
+  $("blueprintSearch")?.addEventListener("input",()=>{
+    clearTimeout(window.__blueprintSearchTimer);
+    window.__blueprintSearchTimer=setTimeout(()=>{state.search=$("blueprintSearch").value;loadBlueprints(true);},250);
+  });
+  $("blueprintRefresh")?.addEventListener("click",()=>loadBlueprints(true));
+  $("blueprintMore")?.addEventListener("click",()=>loadBlueprints(false));
+  $("favoriteSearch")?.addEventListener("input",renderFavorites);
+  $("blueprintDetailClose")?.addEventListener("click",closeDetail);
+  $("blueprintDetailModal")?.addEventListener("click",event=>{if(event.target.id==="blueprintDetailModal")closeDetail();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeDetail();});
+  document.querySelectorAll(".island-nav [data-page], [data-go-page]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      const page=button.dataset.page||button.dataset.goPage;
+      if(page==="favorites") refreshFavorites();
+      if(page==="blueprints" && !state.rows.length) loadBlueprints(true);
+    });
+  });
+  if (location.hash.startsWith("#blueprint=")) {
+    const id=decodeURIComponent(location.hash.slice("#blueprint=".length));
+    if(id) openDetail(id);
+  }
+}
