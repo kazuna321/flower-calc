@@ -17,3 +17,12 @@ For this project:
 - Before redistributing a populated catalogue, preserve appropriate attribution and verify the license/provenance of each imported field. In particular, do not assume every live-game-derived metadata field or game image is covered by BWIKI's CC BY-SA 4.0 text license.
 
 This note records provenance; it is not a claim that the source catalogue has already been imported or that its data is error-free.
+
+
+## Additional upstream-source review (2026-12-26)
+
+A public GitHub repository identified by Mumu as the upstream `planet_wiki` source is available at https://github.com/jesongit/planet_wiki. Its repository metadata does not report a detected license, and no root `LICENSE` file is present in its file tree. GitHub's licensing guidance explains that, when a repository has no license, default copyright rules apply and others are not automatically granted permission to reproduce or distribute its contents: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository.
+
+The upstream `public/data/furniture.json` currently contains 1,132 records, not 1,106. It includes entries marked unverified and records grouped as unlocked roads, materials, and other non-standard furniture-related items. It does not contain a buying-price field. The Mumu rendered catalogue does display buying prices for some entries, but that does not establish permission to bulk-copy the upstream dataset or its game-derived text.
+
+Accordingly, this project must not copy or redistribute the upstream JSON wholesale unless the upstream maintainer grants permission or a suitable license is confirmed. The 1,106-row CSV remains pending. The planned import should use a source whose redistribution terms are clear, or a data export explicitly authorized by its owner. Do not silently treat missing prices as free, and do not substitute selling prices for buying prices.
