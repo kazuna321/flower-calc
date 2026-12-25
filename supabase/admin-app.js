@@ -320,7 +320,7 @@ function renderTags() {
 }
 
 function parseFurnitureCsv(source) {
-  const text = String(source || "").replace(/^\\uFEFF/, "");
+  const text = String(source || "").replace(/^\uFEFF/, "");
   const rows = [];
   let row = [], cell = "", quoted = false;
   for (let i = 0; i < text.length; i++) {
@@ -358,8 +358,8 @@ function parseFurnitureCsv(source) {
   });
 }
 function downloadFurnitureCsvTemplate() {
-  const csv = "name,category,subcategory,set_name,acquisition_method,buy_price,currency\\r\\n示範家具,裝飾,小物,示範套組,商店購買,120,coins\\r\\n價格未知家具,其他,,,,,other\\r\\n免費家具,植物,,,,0,coins";
-  const url = URL.createObjectURL(new Blob(["\\uFEFF" + csv], { type:"text/csv;charset=utf-8" }));
+  const csv = "name,category,subcategory,set_name,acquisition_method,buy_price,currency\r\n示範家具,裝飾,小物,示範套組,商店購買,120,coins\r\n價格未知家具,其他,,,,,other\r\n免費家具,植物,,,,0,coins";
+  const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type:"text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url; link.download = "petit-planet-furniture-template.csv";
   document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
@@ -395,9 +395,9 @@ function renderFurniture(editing = null) {
     try {
       furnitureImportRows = parseFurnitureCsv(await file.text());
       const uniqueCategories = [...new Set(furnitureImportRows.map(row => row.sourceCategory).filter(Boolean))];
-      const categoryOptions = data.furnitureCategories.map(category => ({ value:category.id, label:category.name }));
+      const categoryOptions = data.furnitureCategories.filter(category => category.is_active).map(category => ({ value:category.id, label:category.name }));
       modal.querySelector("#furnitureCsvMapping").innerHTML = uniqueCategories.map((name,index) => {
-        const exact = data.furnitureCategories.find(category => category.name.trim().toLowerCase() === name.trim().toLowerCase());
+        const exact = data.furnitureCategories.find(category => category.is_active && category.name.trim().toLowerCase() === name.trim().toLowerCase());
         return '<label class="text-xs font-semibold">' + esc(name) + ' 對應分類<select data-csv-category="' + esc(name) + '" class="' + cls + ' mt-1"><option value="">請選擇</option>' +
           categoryOptions.map(option => '<option value="' + esc(option.value) + '" ' + (exact?.id === option.value ? "selected" : "") + '>' + esc(option.label) + '</option>').join("") +
           '</select></label>';
