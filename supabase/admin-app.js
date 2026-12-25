@@ -406,7 +406,13 @@ function renderFurniture(editing = null) {
       const uniqueCategories = [...new Set(furnitureImportRows.map(row => row.sourceCategory).filter(Boolean))];
       const categoryOptions = data.furnitureCategories.filter(category => category.is_active).map(category => ({ value:category.id, label:category.name }));
       modal.querySelector("#furnitureCsvMapping").innerHTML = uniqueCategories.map((name,index) => {
-        const exact = data.furnitureCategories.find(category => category.is_active && category.name.trim().toLowerCase() === name.trim().toLowerCase());
+        const sourceCategoryMap = {
+          "seating":"座椅", "tables & cabinets":"桌子與櫃體", "bedroom & bathroom":"臥室與衛浴",
+          "lighting":"照明", "appliances":"家電", "decorative objects":"裝飾擺設",
+          "wall and flooring":"牆面與地板", "plants":"植物", "outdoor":"戶外家具", "other":"其他"
+        };
+        const mappedName = sourceCategoryMap[name.trim().toLowerCase()] || name.trim();
+        const exact = data.furnitureCategories.find(category => category.is_active && category.name.trim().toLowerCase() === mappedName.toLowerCase());
         return '<label class="text-xs font-semibold">' + esc(name) + ' 對應分類<select data-csv-category="' + esc(name) + '" class="' + cls + ' mt-1"><option value="">請選擇</option>' +
           categoryOptions.map(option => '<option value="' + esc(option.value) + '" ' + (exact?.id === option.value ? "selected" : "") + '>' + esc(option.label) + '</option>').join("") +
           '</select></label>';
