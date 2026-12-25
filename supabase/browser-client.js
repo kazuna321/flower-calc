@@ -321,6 +321,20 @@ export async function adminSaveCategory({ id, scope, name, slug, sort_order = 0,
   return await unwrap(query);
 }
 
+export async function adminDeleteCategory(id, replacementId = null) {
+  const api = requireClient();
+  const category = await unwrap(api.from("categories").select("id,scope").eq("id", id).single());
+  const table = category.scope === "blueprint" ? "blueprints" : "furniture";
+  const usage = await unwrap(api.from(table).select("id").eq("category_id", id));
+  if (usage.length) {
+    if (!replacementId) throw new Error("這個分類仍被資料使用，請先選擇要轉移到的分類。");
+    const replacement = await unwrap(api.from("categories").select("id,scope").eq("id", replacementId).single());
+    if (replacement.scope !== category.scope || replacement.id === id) throw new Error("替代分類必須是相同用途的其他分類。");
+    await unwrap(api.from(table).update({ category_id: replacementId }).eq("category_id", id));
+  }
+  await unwrap(api.from("categories").delete().eq("id", id));
+}
+
 export async function adminSaveTag({ id, name }) {
   const api = requireClient();
   const query = id
