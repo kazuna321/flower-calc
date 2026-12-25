@@ -59,7 +59,7 @@ create table public.blueprints (
   notes text,
   category_id uuid not null references public.categories(id) on delete restrict,
   status public.blueprint_status not null default 'draft',
-  created_by uuid references auth.users(id) on delete set null,
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -141,6 +141,8 @@ create index blueprint_furniture_furniture_idx
   on public.blueprint_furniture (furniture_id, blueprint_id);
 create index favorites_user_created_idx
   on public.favorites (user_id, created_at desc);
+create index admin_audit_logs_created_idx
+  on public.admin_audit_logs (created_at desc);
 create index furniture_category_active_idx
   on public.furniture (category_id, is_active);
 
@@ -379,6 +381,41 @@ after update of status on public.blueprints
 for each row
 when (old.status is distinct from new.status)
 execute function private.remove_favorites_when_blueprint_hidden();
+
+-- Removing or moving the cover of a public blueprint first unpublishes it.
+-- This prevents a public record from being left without its required cover.
+create or replace function private.unpublish_when_cover_removed()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  should_unpublish boolean := false;
+begin
+  if tg_op = 'DELETE' then
+    should_unpublish := old.is_cover;
+  else
+    should_unpublish := old.is_cover
+      and (new.is_cover is not true or new.blueprint_id is distinct from old.blueprint_id);
+  end if;
+
+  if should_unpublish then
+    update public.blueprints
+    set status = 'draft'
+    where id = old.blueprint_id and status = 'public';
+  end if;
+
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$;
+
+create trigger blueprint_images_unpublish_if_cover_removed
+before delete or update of is_cover, blueprint_id on public.blueprint_images
+for each row execute function private.unpublish_when_cover_removed();
 
 create or replace function private.is_furniture_used_by_public_blueprint(target_furniture_id uuid)
 returns boolean
