@@ -16,6 +16,7 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
 const money = (value, currency) => value == null ? "價格未知" :
   (currency === "coins" ? "星星幣 " : currency === "footprints" ? "足跡 " : (currency || "") + " ") +
   Number(value).toLocaleString("zh-TW");
+const safeHttpUrl = value => { try { const url = new URL(value); return ["https:","http:"].includes(url.protocol) ? url.href : ""; } catch { return ""; } };
 const coverOf = row => (row.images || []).find(img => img.is_cover && img.url) ||
   (row.images || []).find(img => img.url);
 const status = (id, text, error = false) => {
@@ -183,7 +184,7 @@ function renderDetail(row) {
     <div class="flex flex-wrap gap-2 mt-5">
       <button type="button" id="detailFavorite" class="rounded-xl px-4 py-2.5 text-sm font-bold ${favorite?"bg-[#F8E9E6] text-[#A34E48]":"bg-[#58775D] text-white"}">${favorite?"♥ 已收藏":"♡ 收藏藍圖"}</button>
       <button type="button" id="detailShare" class="rounded-xl border border-[#91A98D] bg-white px-4 py-2.5 text-sm font-bold text-[#58775D]">分享此藍圖</button>
-      ${row.source_url ? `<a href="${esc(row.source_url)}" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-[#D5DFD0] bg-white px-4 py-2.5 text-sm font-bold text-[#58775D]">查看來源 ↗</a>` : ""}
+      ${safeHttpUrl(row.source_url) ? `<a href="${esc(safeHttpUrl(row.source_url))}" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-[#D5DFD0] bg-white px-4 py-2.5 text-sm font-bold text-[#58775D]">查看來源 ↗</a>` : ""}
     </div>`;
   $("detailCopyCode")?.addEventListener("click",async()=>{
     try { await navigator.clipboard.writeText(row.blueprint_code); $("detailCopyCode").textContent="已複製"; }
