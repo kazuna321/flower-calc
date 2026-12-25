@@ -26,6 +26,16 @@ create table public.categories (
   unique (scope, name)
 );
 
+insert into public.categories (scope, name, slug, sort_order) values
+  ('furniture', '座椅', 'seating', 1),
+  ('furniture', '桌子', 'tables', 2),
+  ('furniture', '收納', 'storage', 3),
+  ('furniture', '裝飾', 'decoration', 4),
+  ('furniture', '照明', 'lighting', 5),
+  ('furniture', '植物', 'plants', 6),
+  ('furniture', '建築材料', 'building-materials', 7),
+  ('furniture', '其他', 'other', 8);
+
 create table public.tags (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(btrim(name)) > 0),
