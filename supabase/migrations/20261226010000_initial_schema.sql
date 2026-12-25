@@ -87,9 +87,7 @@ create table public.blueprint_tags (
 
 create table public.furniture (
   id uuid primary key default gen_random_uuid(),
-  code text not null unique default (
-    'FUR-' || lpad(nextval('public.furniture_code_seq'::regclass)::text, 4, '0')
-  ),
+  code text not null unique,
   name text not null check (char_length(btrim(name)) > 0),
   category_id uuid not null references public.categories(id) on delete restrict,
   subcategory text,
@@ -103,6 +101,25 @@ create table public.furniture (
   updated_at timestamptz not null default now()
 );
 create unique index furniture_name_lower_uidx on public.furniture (lower(name));
+
+-- Generate furniture codes inside a privileged trigger; clients cannot consume the sequence directly.
+create or replace function private.assign_furniture_code()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  new.code := 'FUR-' || lpad(nextval('public.furniture_code_seq'::regclass)::text, 4, '0');
+  return new;
+end;
+$;
+
+create trigger furniture_assign_code
+before insert on public.furniture
+for each row execute function private.assign_furniture_code();
+
+revoke all on function private.assign_furniture_code() from public, anon, authenticated;
 
 create table public.blueprint_furniture (
   blueprint_id uuid not null references public.blueprints(id) on delete cascade,
@@ -462,7 +479,6 @@ grant insert, update, delete on public.categories, public.tags,
 
 grant select, insert, delete on public.favorites to authenticated;
 grant select on public.admin_audit_logs to authenticated;
-grant usage, select on sequence public.furniture_code_seq to authenticated;
 
 grant execute on function private.is_admin() to anon, authenticated;
 grant execute on function private.can_read_catalog_image(text) to anon, authenticated;
