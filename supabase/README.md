@@ -2,7 +2,7 @@
 
 This folder contains the version-controlled database schema for 星嶼資料庫.
 
-**Status:** the initial migration has been successfully applied to a disposable local Supabase database in GitHub Actions. The expanded suite passed all 69 pgTAP assertions (53 structural checks and 16 role-based behavior checks), including anonymous-auth favorites and Storage image access. The migration has **not** been applied to a production Supabase project.
+**Status:** the initial migration has been successfully applied to a disposable local Supabase database in GitHub Actions. The expanded suite passed all 72 pgTAP assertions (53 structural checks, 16 role-based behavior checks, and 3 security-function checks), including anonymous-auth favorites and Storage image access. The migration has **not** been applied to a production Supabase project.
 
 ## What this migration creates
 
@@ -101,4 +101,4 @@ The admin furniture screen accepts a CSV file with these columns:
 
 Download the CSV template from the admin furniture screen. Review the category mapping and preview carefully before confirming import. The importer only runs after an authenticated admin has passed MFA.
 
-Furniture catalogue provenance and image/license exclusions are documented in [DATA_ATTRIBUTION.md](./DATA_ATTRIBUTION.md).
+Furniture catalogue provenance and image/license exclusions are documented in [DATA_ATTRIBUTION.md](./DATA_ATTRIBUTION.md). The 1,106-row initial catalogue has not yet been created or imported: the upstream `planet_wiki` repository currently has no detected license, its JSON contains 1,132 mixed records, and it does not include buying prices. Do not bulk-copy that dataset unless permission or suitable licensing is confirmed.
