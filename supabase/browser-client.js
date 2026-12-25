@@ -287,8 +287,10 @@ export async function adminListBlueprints() {
   `).order("updated_at", { ascending: false }));
   return await Promise.all(rows.map(async row => {
     const images = await Promise.all((row.images || []).map(async item => {
-      const signed = await unwrap(api.storage.from("catalog-images").createSignedUrl(item.object_path, 1800));
-      return { ...item, signed_url: signed.signedUrl };
+      try {
+        const signed = await unwrap(api.storage.from("catalog-images").createSignedUrl(item.object_path, 1800));
+        return { ...item, signed_url: signed.signedUrl };
+      } catch { return { ...item, signed_url: null }; }
     }));
     return { ...row, images };
   }));
@@ -342,6 +344,22 @@ export async function adminSaveFurniture({ id, name, category_id, subcategory = 
     ? api.from("furniture").update(values).eq("id", id).select().single()
     : api.from("furniture").insert(values).select().single();
   return await unwrap(query);
+}
+
+export async function adminDeleteBlueprint(id) {
+  const api = requireClient();
+  const images = await unwrap(api.from("blueprint_images").select("object_path").eq("blueprint_id", id));
+  await unwrap(api.from("blueprints").delete().eq("id", id));
+  if (images.length) {
+    await api.storage.from("catalog-images").remove(images.map(image => image.object_path));
+  }
+}
+
+export async function adminDeleteFurniture(id) {
+  const api = requireClient();
+  const usage = await unwrap(api.from("blueprint_furniture").select("blueprint_id").eq("furniture_id", id).limit(1));
+  if (usage.length) throw new Error("這件家具仍被藍圖使用，請先停用，不可直接刪除。");
+  await unwrap(api.from("furniture").delete().eq("id", id));
 }
 
 export async function adminSaveBlueprint({ id, title, author, source_url, blueprint_code, notes, category_id, status, tagIds = [], furnitureItems = [], newImages = [], imageOrder = [], coverImageId = null, deleteImageIds = [] }) {
