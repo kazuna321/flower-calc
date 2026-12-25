@@ -2,7 +2,7 @@
 -- These tests run inside a transaction and roll back all fixtures.
 begin;
 
-select plan(11);
+select plan(17);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password,
@@ -10,7 +10,8 @@ insert into auth.users (
 ) values
   ('00000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'rls-user@example.invalid', '', '{}'::jsonb, '{}'::jsonb, now(), now(), false),
   ('00000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'rls-other@example.invalid', '', '{}'::jsonb, '{}'::jsonb, now(), now(), false),
-  ('00000000-0000-4000-8000-000000000003', 'authenticated', 'authenticated', 'rls-admin@example.invalid', '', '{}'::jsonb, '{}'::jsonb, now(), now(), false);
+  ('00000000-0000-4000-8000-000000000003', 'authenticated', 'authenticated', 'rls-admin@example.invalid', '', '{}'::jsonb, '{}'::jsonb, now(), now(), false),
+  ('00000000-0000-4000-8000-000000000004', 'authenticated', 'authenticated', 'rls-anonymous@example.invalid', '', '{}'::jsonb, '{}'::jsonb, now(), now(), true);
 
 insert into public.user_roles (user_id, role)
 values ('00000000-0000-4000-8000-000000000003', 'admin');
@@ -25,7 +26,14 @@ values
   ('20000000-0000-4000-8000-000000000003', 'RLS draft blueprint', '10000000-0000-4000-8000-000000000001', 'draft');
 
 insert into public.blueprint_images (blueprint_id, object_path, is_cover)
-values ('20000000-0000-4000-8000-000000000001', 'rls-test/public-cover.webp', true);
+values
+  ('20000000-0000-4000-8000-000000000001', 'rls-test/public-cover.webp', true),
+  ('20000000-0000-4000-8000-000000000002', 'rls-test/private-cover.webp', true);
+
+insert into storage.objects (bucket_id, name)
+values
+  ('catalog-images', 'rls-test/public-cover.webp'),
+  ('catalog-images', 'rls-test/private-cover.webp');
 
 update public.blueprints
 set status = 'public'
@@ -36,10 +44,20 @@ values
   ('00000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001'),
   ('00000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001');
 
--- Anonymous visitors can read public catalogue data, but not private or draft blueprints.
+-- Anonymous visitors can read public catalogue data and public images, but not private or draft data.
 set local role anon;
 select is((select count(*)::integer from public.blueprints), 1, 'anon sees only public blueprints');
 select is((select count(*)::integer from public.categories where slug = 'rls-test-category'), 1, 'anon can read categories');
+select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 1, 'anon can read only public blueprint images');
+reset role;
+
+-- An anonymous Auth session is still an authenticated user and can manage only its own favorites.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000004","role":"authenticated","aal":"aal1","is_anonymous":true}', true);
+set local role authenticated;
+insert into public.favorites (user_id, blueprint_id)
+values ('00000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000001');
+select is((select count(*)::integer from public.favorites), 1, 'anonymous Auth user can favorite a public blueprint');
 reset role;
 
 -- A normal signed-in user can see public blueprints and only their own favorites.
@@ -49,6 +67,7 @@ set local role authenticated;
 select is((select count(*)::integer from public.blueprints), 1, 'normal user sees only public blueprints');
 select is((select count(*)::integer from public.favorites), 1, 'normal user sees only their own favorites');
 select is((select count(*)::integer from public.admin_audit_logs), 0, 'normal user cannot read admin audit logs');
+select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 1, 'normal user can read only public blueprint images');
 reset role;
 
 -- An admin without a completed second factor must not receive admin access.
@@ -57,6 +76,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 set local role authenticated;
 select is((select count(*)::integer from public.blueprints), 1, 'admin at aal1 sees only public blueprints');
 select is((select count(*)::integer from public.admin_audit_logs), 0, 'admin at aal1 cannot read audit logs');
+select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 1, 'admin at aal1 cannot read private blueprint images');
 reset role;
 
 -- The same admin receives private data and audit access only at aal2.
@@ -65,6 +85,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 set local role authenticated;
 select is((select count(*)::integer from public.blueprints), 3, 'admin at aal2 can read public, private, and draft blueprints');
 select ok((select count(*)::integer from public.admin_audit_logs) > 0, 'admin at aal2 can read audit logs');
+select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 2, 'admin at aal2 can read public and private blueprint images');
 reset role;
 
 select ok(not has_table_privilege('authenticated', 'public.user_roles', 'SELECT'), 'authenticated clients cannot read user_roles directly');
