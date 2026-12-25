@@ -13,6 +13,7 @@ let modal, data = { blueprints: [], blueprintCategories: [], furnitureCategories
 let activeTab = "overview";
 let furnitureImportRows = [];
 let furnitureImportPreview = [];
+let furnitureImportReport = null;
 
 function statusLabel(status) {
   return ({ public: "公開", private: "私人", draft: "草稿" })[status] || status;
@@ -375,6 +376,7 @@ function renderFurniture(editing = null) {
       <div class="mt-3 flex flex-wrap gap-2 items-center"><input id="furnitureCsvFile" type="file" accept=".csv,text/csv" class="text-sm max-w-full"><button type="button" id="previewFurnitureCsv" class="rounded-xl bg-[#58775D] text-white px-3 py-2 text-sm font-bold">讀取並預覽</button></div>
       <div id="furnitureCsvMapping" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
       <div id="furnitureCsvPreview" class="mt-3"></div>
+      <div id="furnitureCsvReport" class="mt-3 text-sm"></div>
     </section>
     <form id="adminFurnitureForm" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 mt-4">
       ${field("家具名稱","furName",f.name || "", "text", true)}
@@ -389,10 +391,17 @@ function renderFurniture(editing = null) {
     <div class="space-y-2 mt-4">${data.furniture.map(item => `<div class="rounded-xl border border-[#E7EEDF] bg-white p-3 flex flex-wrap items-center justify-between gap-2"><div><b>${esc(item.code)} · ${esc(item.name)}</b><div class="text-xs text-[#827568] mt-1">${esc(item.category?.name)} · ${item.unit_price === null ? "價格未知" : item.unit_price + "（" + item.currency + "）"} · ${item.is_active ? "啟用" : "停用"}</div></div><div class="flex gap-2"><button data-edit-furniture="${item.id}" class="text-sm font-bold text-[#58775D]">編輯</button><button data-toggle-furniture="${item.id}" class="text-sm font-bold text-[#58775D]">${item.is_active ? "停用" : "啟用"}</button><button data-delete-furniture="${item.id}" class="text-sm font-bold text-[#A34E48]">刪除</button></div></div>`).join("") || '<p class="text-sm text-[#827568]">目前沒有家具資料。</p>'}</div>`;
 
   modal.querySelector("#downloadFurnitureTemplate").addEventListener("click", downloadFurnitureCsvTemplate);
+  if (furnitureImportReport) {
+    const failedNames = furnitureImportReport.failures.flatMap(item => item.names);
+    modal.querySelector("#furnitureCsvReport").innerHTML =
+      '<div class="rounded-xl border border-[#D5DFD0] bg-[#F7FAF3] p-3"><b>上次匯入結果</b><p class="mt-1">成功 ' + furnitureImportReport.inserted.length + ' 件；失敗 ' + failedNames.length + ' 件。</p>' +
+      (failedNames.length ? '<p class="mt-2 text-xs text-[#A34E48]">失敗批次包含：' + failedNames.map(esc).join("、") + '<br>請檢查資料後重新匯入；已成功匯入的同名項目會自動跳過。</p>' : "") + '</div>';
+  }
   modal.querySelector("#previewFurnitureCsv").addEventListener("click", async () => {
     const file = modal.querySelector("#furnitureCsvFile").files[0];
     if (!file) { say("請先選擇 CSV 檔案。", true); return; }
     try {
+      furnitureImportReport = null;
       furnitureImportRows = parseFurnitureCsv(await file.text());
       const uniqueCategories = [...new Set(furnitureImportRows.map(row => row.sourceCategory).filter(Boolean))];
       const categoryOptions = data.furnitureCategories.filter(category => category.is_active).map(category => ({ value:category.id, label:category.name }));
@@ -453,10 +462,11 @@ function renderFurniture(editing = null) {
       }));
       try {
         const result = await adminImportFurnitureRows(payload);
+        furnitureImportReport = result;
         await reload(); renderFurniture();
         const failed = result.failures.reduce((sum,item) => sum + item.names.length,0);
         say("匯入完成：成功 " + result.inserted.length + " 件；失敗 " + failed + " 件。" +
-          (result.failures[0] ? " 第一批錯誤：" + result.failures[0].message : ""), failed > 0);
+          (result.failures[0] ? " 錯誤原因：" + result.failures[0].message : ""), failed > 0);
       } catch(error) { say(error.message || "匯入失敗。", true); commit.disabled = false; }
     });
   }
