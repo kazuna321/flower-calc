@@ -119,10 +119,10 @@ if (!root) {
         }
       }
       if (admin.isAdmin) {
-        const adminNote = document.createElement("p");
-        adminNote.className = "text-sm font-bold text-[#58775D] mt-2";
-        adminNote.textContent = "管理員權限已由資料庫確認；管理後台介面仍在建置中。";
-        $("accountSession").appendChild(adminNote);
+        const adminArea = document.createElement("div");
+        adminArea.className = "mt-3 rounded-xl border border-[#D5DFD0] bg-[#FBFCF8] p-3";
+        adminArea.innerHTML = '<p class="text-sm font-bold text-[#58775D]">管理員權限已由資料庫確認。</p><button id="openAdminConsole" type="button" class="mt-2 rounded-xl bg-[#58775D] text-white px-4 py-2.5 text-sm font-bold">開啟管理後台</button>';
+        $("accountSession").appendChild(adminArea);
       }
     } catch (e) {
       message(e.message, true);
