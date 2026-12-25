@@ -445,8 +445,12 @@ alter table public.blueprint_furniture enable row level security;
 alter table public.favorites enable row level security;
 alter table public.admin_audit_logs enable row level security;
 
-revoke all on public.user_roles from anon, authenticated;
-revoke all on public.admin_audit_logs from anon, authenticated;
+-- Remove any project-level default table grants, then grant only what each role needs.
+revoke all on public.categories, public.tags, public.user_roles, public.blueprints,
+  public.blueprint_images, public.blueprint_tags, public.furniture,
+  public.blueprint_furniture, public.favorites, public.admin_audit_logs
+  from anon, authenticated;
+revoke all on sequence public.furniture_code_seq from anon, authenticated;
 
 grant select on public.categories, public.tags, public.blueprints,
   public.blueprint_images, public.blueprint_tags, public.furniture,
