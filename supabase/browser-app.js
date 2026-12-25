@@ -1,7 +1,7 @@
 import {
   isSupabaseConfigured, getSession, ensureAnonymousSession,
   signUpWithEmail, signInWithEmail, signOut, sendPasswordReset,
-  updatePassword, getAdminStatus, listMfaFactors, challengeMfa, verifyMfa,
+  updatePassword, getAdminStatus, listMfaFactors, enrollMfa, challengeMfa, verifyMfa,
   getConfigurationStatus
 } from "./browser-client.js";
 
@@ -98,7 +98,7 @@ if (!root) {
       if (admin.needsMfa) {
         const mfa = document.createElement("div");
         mfa.className = "mt-3 p-3 rounded-xl bg-[#FFF9E8] text-sm";
-        mfa.textContent = "此帳號需要完成雙重驗證，才能進入管理員功能。";
+        mfa.textContent = "管理員帳號需要設定並完成雙重驗證，才能進入管理後台。請使用 Google Authenticator、Microsoft Authenticator 或其他 TOTP 驗證器 App。";
         $("accountSession").appendChild(mfa);
         const factors = await listMfaFactors();
         const factor = (factors.totp || []).find(item => item.status === "verified");
@@ -116,6 +116,48 @@ if (!root) {
             } catch (e) { message(e.message, true); }
           });
           mfa.appendChild(start);
+        } else {
+          const enroll = document.createElement("button");
+          enroll.type = "button"; enroll.className = "mt-2 rounded-xl px-4 py-2 bg-[#58775D] text-white font-bold";
+          enroll.textContent = "設定雙重驗證";
+          enroll.addEventListener("click", async () => {
+            enroll.disabled = true; enroll.textContent = "正在建立設定資料…";
+            try {
+              const result = await enrollMfa();
+              mfa.innerHTML = "";
+              const instructions = document.createElement("p");
+              instructions.textContent = "請使用驗證器 App 掃描下方 QR Code；若無法掃描，可手動輸入密鑰。完成後按下方按鈕並輸入 App 顯示的 6 位數驗證碼。";
+              mfa.appendChild(instructions);
+              if (result.totp?.qr_code) {
+                const qr = document.createElement("img");
+                qr.alt = "雙重驗證 QR Code";
+                qr.src = result.totp.qr_code;
+                qr.className = "mt-3 w-48 h-48 rounded-xl bg-white p-2";
+                mfa.appendChild(qr);
+              }
+              const secret = document.createElement("p");
+              secret.className = "mt-3 break-all rounded-lg bg-white border border-[#E7EEDF] p-3 text-xs";
+              secret.textContent = "手動設定密鑰：" + (result.totp?.secret || "請使用 QR Code 設定");
+              mfa.appendChild(secret);
+              const verify = document.createElement("button");
+              verify.type = "button"; verify.className = "mt-3 rounded-xl px-4 py-2 bg-[#58775D] text-white font-bold";
+              verify.textContent = "驗證並啟用";
+              verify.addEventListener("click", async () => {
+                try {
+                  const challenge = await challengeMfa(result.id);
+                  const code = prompt("請輸入驗證器 App 顯示的 6 位數驗證碼：");
+                  if (!code) return;
+                  await verifyMfa(result.id, challenge.id, code);
+                  message("雙重驗證設定完成。"); await refreshSession();
+                } catch (e) { message(e.message, true); }
+              });
+              mfa.appendChild(verify);
+            } catch (e) {
+              message(e.message, true);
+              enroll.disabled = false; enroll.textContent = "重新設定雙重驗證";
+            }
+          });
+          mfa.appendChild(enroll);
         }
       }
       if (admin.isAdmin) {
