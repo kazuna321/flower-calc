@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const state = {
   category: "", tags: new Set(), search: "", offset: 0, limit: 24,
   rows: [], favorites: [], favoriteIds: new Set(), categories: [], tagsList: [],
-  loading: false, hasMore: true, activeDetail: null
+  loading: false, hasMore: true, activeDetail: null, favoriteCategory: "", favoriteTags: new Set()
 };
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -46,6 +46,26 @@ function renderTagFilters() {
     state.offset = 0; state.rows = []; state.hasMore = true;
     renderTagFilters(); loadBlueprints();
   }));
+}
+function renderFavoriteFilters() {
+  const categories=$("favoriteCategories"), tags=$("favoriteTags");
+  if(categories) {
+    categories.innerHTML=[{id:"",name:"全部分類"},...state.categories].map(item=>
+      `<button type="button" data-fav-category="${esc(item.id)}" class="rounded-full border px-3 py-1.5 text-xs font-bold ${state.favoriteCategory===item.id?"bg-[#58775D] text-white border-[#58775D]":"bg-white text-[#58775D] border-[#D5DFD0]"}">${esc(item.name)}</button>`
+    ).join("");
+    categories.querySelectorAll("[data-fav-category]").forEach(btn=>btn.addEventListener("click",()=>{
+      state.favoriteCategory=btn.dataset.favCategory; renderFavoriteFilters(); renderFavorites();
+    }));
+  }
+  if(tags) {
+    tags.innerHTML=state.tagsList.length?state.tagsList.map(tag=>
+      `<button type="button" data-fav-tag="${esc(tag.id)}" class="rounded-full border px-3 py-1.5 text-xs ${state.favoriteTags.has(tag.id)?"bg-[#E7EEDF] border-[#91A98D] text-[#414C3D] font-bold":"bg-white border-[#D5DFD0] text-[#827568]"}">${esc(tag.name)}</button>`
+    ).join(""):'<span class="text-xs text-[#827568]">目前沒有可用標籤。</span>';
+    tags.querySelectorAll("[data-fav-tag]").forEach(btn=>btn.addEventListener("click",()=>{
+      const id=btn.dataset.favTag; state.favoriteTags.has(id)?state.favoriteTags.delete(id):state.favoriteTags.add(id);
+      renderFavoriteFilters(); renderFavorites();
+    }));
+  }
 }
 function cardMarkup(row, favoritePage = false) {
   const cover = coverOf(row);
@@ -146,9 +166,13 @@ function renderFavorites() {
   const host = $("favoriteGrid");
   if (!host) return;
   const term = ($("favoriteSearch")?.value || "").trim().toLocaleLowerCase();
-  const rows = state.favorites.filter(row => [row.title,row.author,row.notes,
-    ...(row.tag_links||[]).map(x=>x.tag?.name),
-    ...(row.furniture_links||[]).map(x=>x.furniture?.name)].join(" ").toLocaleLowerCase().includes(term));
+  const rows = state.favorites.filter(row =>
+    (!state.favoriteCategory || row.category?.id===state.favoriteCategory) &&
+    (!state.favoriteTags.size || (row.tag_links||[]).some(link=>state.favoriteTags.has(link.tag?.id))) &&
+    [row.title,row.author,row.notes,
+      ...(row.tag_links||[]).map(x=>x.tag?.name),
+      ...(row.furniture_links||[]).map(x=>x.furniture?.name)].join(" ").toLocaleLowerCase().includes(term)
+  );
   host.innerHTML = rows.length ? rows.map(row=>cardMarkup(row,true)).join("") :
     '<div class="col-span-full rounded-2xl border border-dashed border-[#D5DFD0] bg-[#FBFCF8] p-8 text-center text-sm text-[#827568]">還沒有收藏符合條件的藍圖。到藍圖圖鑑看看吧！</div>';
   bindCards(host);
@@ -225,8 +249,8 @@ if ($("blueprintGrid") || $("favoriteGrid")) {
     status("favoriteStatus","尚未連接 Supabase。收藏功能會在完成免費資料庫設定後啟用。");
   } else {
     Promise.all([
-      listBlueprintCategories().then(rows=>{state.categories=rows;renderCategoryFilters();}).catch(e=>status("blueprintStatus",e.message,true)),
-      listBlueprintTags().then(rows=>{state.tagsList=rows;renderTagFilters();}).catch(()=>{})
+      listBlueprintCategories().then(rows=>{state.categories=rows;renderCategoryFilters();renderFavoriteFilters();}).catch(e=>status("blueprintStatus",e.message,true)),
+      listBlueprintTags().then(rows=>{state.tagsList=rows;renderTagFilters();renderFavoriteFilters();}).catch(()=>{})
     ]).then(()=>loadBlueprints(true));
     getFavoriteBlueprintIds().then(ids=>{state.favoriteIds=ids;renderBlueprints();}).catch(()=>{});
   }
