@@ -2,7 +2,7 @@ import {
   isSupabaseConfigured, getAdminStatus, adminListBlueprints,
   adminListCategories, adminListTags, adminListFurniture,
   adminSaveBlueprint, adminSaveCategory, adminSaveTag, adminDeleteTag,
-  adminSaveFurniture
+  adminSaveFurniture, adminDeleteBlueprint, adminDeleteFurniture
 } from "./browser-client.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -71,7 +71,7 @@ function renderBlueprintList() {
   const rows = data.blueprints.map(b => `
     <div class="rounded-xl border border-[#E7EEDF] bg-white p-3 flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0"><div class="font-bold">${esc(b.title)}</div><div class="text-xs text-[#827568] mt-1">${esc(b.category?.name)} · ${statusLabel(b.status)} · ${new Date(b.updated_at).toLocaleDateString("zh-TW")}</div></div>
-      <button type="button" data-edit-blueprint="${b.id}" class="rounded-lg border border-[#91A98D] px-3 py-2 text-sm font-bold text-[#58775D]">編輯</button>
+      <div class="flex gap-2"><button type="button" data-edit-blueprint="${b.id}" class="rounded-lg border border-[#91A98D] px-3 py-2 text-sm font-bold text-[#58775D]">編輯</button><button type="button" data-delete-blueprint="${b.id}" class="rounded-lg border border-[#E6C8C3] px-3 py-2 text-sm font-bold text-[#A34E48]">刪除</button></div>
     </div>`).join("");
   modal.querySelector("#adminContent").innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-black text-lg">藍圖資料</h3><p class="text-xs text-[#827568] mt-1">公開、私人與草稿都會列在這裡。</p></div>${button("＋ 新增藍圖","adminNewBlueprint")}</div>
@@ -79,6 +79,12 @@ function renderBlueprintList() {
   modal.querySelector("#adminNewBlueprint").addEventListener("click", () => renderBlueprintForm());
   modal.querySelectorAll("[data-edit-blueprint]").forEach(btn => btn.addEventListener("click", () =>
     renderBlueprintForm(data.blueprints.find(b => b.id === btn.dataset.editBlueprint))));
+  modal.querySelectorAll("[data-delete-blueprint]").forEach(btn => btn.addEventListener("click", async () => {
+    const blueprint = data.blueprints.find(b => b.id === btn.dataset.deleteBlueprint);
+    if (!confirm(`確定刪除藍圖「${blueprint.title}」？這也會移除相關收藏與家具需求，無法復原。`)) return;
+    try { await adminDeleteBlueprint(blueprint.id); await reload(); renderBlueprintList(); say("藍圖已刪除。"); }
+    catch (error) { say(error.message || "刪除失敗。", true); }
+  }));
 }
 function renderBlueprintForm(item = null) {
   const b = item || {};
@@ -228,27 +234,51 @@ function renderTags() {
     catch(e) { say(e.message,true); }
   }));
 }
-function renderFurniture() {
+function renderFurniture(editing = null) {
   const cats = data.furnitureCategories.filter(c => c.is_active).map(c => ({value:c.id,label:c.name}));
+  const f = editing || {};
   modal.querySelector("#adminContent").innerHTML = `
     <h3 class="font-black text-lg">家具管理</h3>
+    <p class="text-xs text-[#827568] mt-1">單價留空代表未知；輸入 0 代表免費。已被藍圖使用的家具不可刪除，只能停用。</p>
     <form id="adminFurnitureForm" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 mt-4">
-      ${field("家具名稱","furName")}
-      ${select("分類","furCategory",cats)}
-      ${field("單價（留空代表未知）","furPrice","","number")}
-      ${select("貨幣","furCurrency",[{value:"coins",label:"星幣"},{value:"footprints",label:"足跡"},{value:"other",label:"其他／未知"}],"other")}
-      <div class="sm:col-span-2 md:col-span-4">${button("新增家具","adminAddFurniture")}</div>
+      ${field("家具名稱","furName",f.name || "", "text", true)}
+      ${select("分類","furCategory",cats,f.category_id || "")}
+      ${field("細分類（選填）","furSubcategory",f.subcategory || "")}
+      ${field("套組（選填）","furSetName",f.set_name || "")}
+      ${field("取得方式（選填）","furAcquisition",f.acquisition_method || "")}
+      ${field("單價（留空代表未知）","furPrice",f.unit_price ?? "","number")}
+      ${select("貨幣","furCurrency",[{value:"coins",label:"星幣"},{value:"footprints",label:"足跡"},{value:"other",label:"其他／未知"}],f.currency || "other")}
+      <div class="sm:col-span-2 md:col-span-4 flex gap-2">${button(editing ? "儲存修改" : "新增家具","adminAddFurniture")}${editing ? button("取消編輯","adminCancelFurniture",true) : ""}</div>
     </form>
-    <div class="space-y-2 mt-4">${data.furniture.map(f => `<div class="rounded-xl border border-[#E7EEDF] bg-white p-3 flex flex-wrap items-center justify-between gap-2"><div><b>${esc(f.code)} · ${esc(f.name)}</b><div class="text-xs text-[#827568] mt-1">${esc(f.category?.name)} · ${f.unit_price === null ? "價格未知" : f.unit_price + "（" + f.currency + "）"} · ${f.is_active ? "啟用" : "停用"}</div></div><button data-toggle-furniture="${f.id}" data-active="${f.is_active}" class="text-sm font-bold text-[#58775D]">${f.is_active ? "停用" : "啟用"}</button></div>`).join("") || '<p class="text-sm text-[#827568]">目前沒有家具資料。</p>'}</div>`;
+    <div class="space-y-2 mt-4">${data.furniture.map(item => `<div class="rounded-xl border border-[#E7EEDF] bg-white p-3 flex flex-wrap items-center justify-between gap-2"><div><b>${esc(item.code)} · ${esc(item.name)}</b><div class="text-xs text-[#827568] mt-1">${esc(item.category?.name)} · ${item.unit_price === null ? "價格未知" : item.unit_price + "（" + item.currency + "）"} · ${item.is_active ? "啟用" : "停用"}</div></div><div class="flex gap-2"><button data-edit-furniture="${item.id}" class="text-sm font-bold text-[#58775D]">編輯</button><button data-toggle-furniture="${item.id}" class="text-sm font-bold text-[#58775D]">${item.is_active ? "停用" : "啟用"}</button><button data-delete-furniture="${item.id}" class="text-sm font-bold text-[#A34E48]">刪除</button></div></div>`).join("") || '<p class="text-sm text-[#827568]">目前沒有家具資料。</p>'}</div>`;
   modal.querySelector("#adminAddFurniture").addEventListener("click", async () => {
     try {
-      await adminSaveFurniture({ name:modal.querySelector("#furName").value, category_id:modal.querySelector("#furCategory").value, unit_price:modal.querySelector("#furPrice").value, currency:modal.querySelector("#furCurrency").value });
-      await reload(); renderFurniture(); say("家具已新增。");
+      await adminSaveFurniture({
+        id:f.id, name:modal.querySelector("#furName").value,
+        category_id:modal.querySelector("#furCategory").value,
+        subcategory:modal.querySelector("#furSubcategory").value || null,
+        set_name:modal.querySelector("#furSetName").value || null,
+        acquisition_method:modal.querySelector("#furAcquisition").value || null,
+        unit_price:modal.querySelector("#furPrice").value,
+        currency:modal.querySelector("#furCurrency").value,
+        is_active:f.is_active ?? true
+      });
+      await reload(); renderFurniture(); say(editing ? "家具資料已更新。" : "家具已新增。");
     } catch(e) { say(e.message,true); }
   });
+  if (editing) modal.querySelector("#adminCancelFurniture").addEventListener("click", () => renderFurniture());
+  modal.querySelectorAll("[data-edit-furniture]").forEach(btn => btn.addEventListener("click", () => {
+    renderFurniture(data.furniture.find(item => item.id === btn.dataset.editFurniture));
+  }));
   modal.querySelectorAll("[data-toggle-furniture]").forEach(btn => btn.addEventListener("click", async () => {
-    const f = data.furniture.find(x => x.id === btn.dataset.toggleFurniture);
-    try { await adminSaveFurniture({ ...f, is_active:!f.is_active }); await reload(); renderFurniture(); say("家具狀態已更新。"); }
+    const item = data.furniture.find(x => x.id === btn.dataset.toggleFurniture);
+    try { await adminSaveFurniture({ ...item, is_active:!item.is_active }); await reload(); renderFurniture(); say("家具狀態已更新。"); }
+    catch(e) { say(e.message,true); }
+  }));
+  modal.querySelectorAll("[data-delete-furniture]").forEach(btn => btn.addEventListener("click", async () => {
+    const item = data.furniture.find(x => x.id === btn.dataset.deleteFurniture);
+    if (!confirm(`確定刪除家具「${item.name}」？`)) return;
+    try { await adminDeleteFurniture(item.id); await reload(); renderFurniture(); say("家具已刪除。"); }
     catch(e) { say(e.message,true); }
   }));
 }
