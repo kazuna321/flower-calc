@@ -112,10 +112,8 @@ export async function getAdminStatus() {
   if (assurance.currentLevel !== "aal2") {
     return { isAdmin: false, needsMfa: assurance.nextLevel === "aal2" };
   }
-  const rows = await unwrap(
-    api.from("user_roles").select("role").eq("user_id", sessionData.session.user.id).limit(1)
-  );
-  return { isAdmin: rows.some(row => row.role === "admin"), needsMfa: false };
+  const isAdmin = await unwrap(api.rpc("is_current_user_admin"));
+  return { isAdmin: Boolean(isAdmin), needsMfa: false };
 }
 
 export async function listMfaFactors() {
