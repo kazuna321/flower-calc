@@ -108,12 +108,21 @@ export async function getAdminStatus() {
   const api = requireClient();
   const { data: sessionData } = await api.auth.getSession();
   if (!sessionData.session) return { isAdmin: false, needsMfa: false };
+  const isAdminAccount = await unwrap(api.rpc("is_admin_account"));
+  if (!isAdminAccount) return { isAdmin: false, needsMfa: false };
   const assurance = await unwrap(api.auth.mfa.getAuthenticatorAssuranceLevel());
   if (assurance.currentLevel !== "aal2") {
-    return { isAdmin: false, needsMfa: assurance.nextLevel === "aal2" };
+    return { isAdmin: false, needsMfa: true };
   }
   const isAdmin = await unwrap(api.rpc("is_current_user_admin"));
   return { isAdmin: Boolean(isAdmin), needsMfa: false };
+}
+
+export async function enrollMfa() {
+  return await unwrap(requireClient().auth.mfa.enroll({
+    factorType: "totp",
+    friendlyName: "星嶼資料庫管理員驗證",
+  }));
 }
 
 export async function listMfaFactors() {
