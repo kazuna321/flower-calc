@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>星布谷地星嶼規劃工具</title>
+  <title>Petit Planet｜星布谷地資料庫</title>
   <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -86,7 +86,7 @@
       <div class="flex items-center gap-3">
         <span id="headerIcon" class="w-10 h-10 rounded-2xl bg-[#e0f0f6] border border-[#8cb9cf] flex items-center justify-center text-xl shadow-lg shadow-[#f2c14e]/15">✨</span>
         <div>
-          <h1 id="headerTitle" class="text-2xl lg:text-3xl font-bold text-[#414C3D] tracking-tight">星嶼資料庫</h1>
+          <h1 id="headerTitle" class="text-2xl lg:text-3xl font-bold text-[#414C3D] tracking-tight">Petit Planet</h1>
           <p id="headerSub" class="text-xs sm:text-sm text-[#827568] mt-0.5 font-medium">開發中小工具</p>
         </div>
       </div>
@@ -304,7 +304,7 @@
       </main>
     </div>
 
-    <footer class="mt-8 pb-4 text-center text-[11px] text-[#827568]">星嶼資料庫 · 讓每一份島嶼靈感都有自己的位置 ✿</footer>
+    <footer class="mt-8 pb-4 text-center text-[11px] text-[#827568]">Petit Planet · 讓每一份島嶼靈感都有自己的位置 ✿</footer>
   </div>
 
   <script>
@@ -1205,7 +1205,7 @@
     document.getElementById("flowerExportBtn").addEventListener("click", handleFlowerExport);
     document.getElementById("flowerImportBtn").addEventListener("click", handleFlowerImport);
     const sitePages={home:document.getElementById("pageHome"),blueprints:document.getElementById("pageBlueprints"),favorites:document.getElementById("pageFavorites"),furniture:document.getElementById("pageFurniture"),flower:document.getElementById("toolFlowerView"),account:document.getElementById("pageAccount")};
-    function showSitePage(key){if(!sitePages[key])return;Object.entries(sitePages).forEach(([name,page])=>page.classList.toggle("hidden",name!==key));document.querySelectorAll(".island-nav [data-page]").forEach(btn=>{const active=btn.dataset.page===key;btn.classList.toggle("active",active);if(active)btn.setAttribute("aria-current","page");else btn.removeAttribute("aria-current");});const labels={home:["星嶼資料庫","開發中小工具"],blueprints:["藍圖圖鑑","探索島嶼佈置靈感"],favorites:["我的收藏","收藏喜歡的島嶼藍圖"],furniture:["家具與成本","整理家具資料與建造成本"],flower:["花朵雜交計算器","花朵培育與雜交規劃工具"],account:["帳號與設定","管理收藏同步與帳號"]};document.getElementById("headerTitle").textContent=labels[key][0];document.getElementById("headerSub").textContent=labels[key][1];window.scrollTo({top:0,behavior:"smooth"});}
+    function showSitePage(key){if(!sitePages[key])return;Object.entries(sitePages).forEach(([name,page])=>page.classList.toggle("hidden",name!==key));document.querySelectorAll(".island-nav [data-page]").forEach(btn=>{const active=btn.dataset.page===key;btn.classList.toggle("active",active);if(active)btn.setAttribute("aria-current","page");else btn.removeAttribute("aria-current");});const labels={home:["Petit Planet","開發中小工具"],blueprints:["藍圖圖鑑","探索島嶼佈置靈感"],favorites:["我的收藏","收藏喜歡的島嶼藍圖"],furniture:["家具與成本","整理家具資料與建造成本"],flower:["花朵雜交計算器","花朵培育與雜交規劃工具"],account:["帳號與設定","管理收藏同步與帳號"]};document.getElementById("headerTitle").textContent=labels[key][0];document.getElementById("headerSub").textContent=labels[key][1];window.scrollTo({top:0,behavior:"smooth"});}
     document.querySelectorAll(".island-nav [data-page]").forEach(btn=>btn.addEventListener("click",()=>showSitePage(btn.dataset.page)));document.querySelectorAll("[data-go-page]").forEach(btn=>btn.addEventListener("click",()=>showSitePage(btn.dataset.goPage)));showSitePage("home");
   </script>
 </body>
