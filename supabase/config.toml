@@ -1,0 +1,14 @@
+# Local Supabase CLI configuration for Petit Planet.
+# This file does not create or link a hosted Supabase project.
+project_id = "petit-planet"
+
+[auth]
+enabled = true
+enable_signup = true
+enable_anonymous_sign_ins = true
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["http://localhost:3000"]
+
+[auth.email]
+# Matches the chosen product behavior: no mandatory email confirmation.
+enable_confirmations = false
