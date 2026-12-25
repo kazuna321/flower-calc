@@ -82,6 +82,7 @@ function renderBlueprintList() {
 }
 function renderBlueprintForm(item = null) {
   const b = item || {};
+  let imageRows = [...(b.images || [])].sort((x, y) => x.sort_order - y.sort_order);
   const categoryOptions = data.blueprintCategories.filter(c => c.is_active).map(c => ({ value:c.id, label:c.name }));
   const selectedTags = new Set((b.tag_links || []).map(x => x.tag_id));
   const selectedFurniture = new Map((b.furniture_links || []).map(x => [x.furniture_id, x.quantity]));
@@ -97,11 +98,36 @@ function renderBlueprintForm(item = null) {
         ${select("公開狀態","bpStatus",[{value:"draft",label:"草稿"},{value:"public",label:"公開"},{value:"private",label:"私人"}],b.status || "draft")}
       </div>
       <label class="block text-sm font-semibold">備註<textarea id="bpNotes" rows="3" class="mt-1.5 ${cls}">${esc(b.notes || "")}</textarea></label>
-      <section class="rounded-xl bg-[#FBFCF8] border border-[#E7EEDF] p-3"><h4 class="font-bold text-sm">新增圖片</h4><p class="text-xs text-[#827568] mt-1">可一次選擇多張圖片；系統會壓縮成 WebP。已有封面會保留，新藍圖的第一張圖片會作為封面。</p><input id="bpImages" type="file" accept="image/jpeg,image/png,image/webp" multiple class="mt-3 block w-full text-sm"><p id="bpImageHint" class="text-xs text-[#827568] mt-2"></p></section>
+      <section class="rounded-xl bg-[#FBFCF8] border border-[#E7EEDF] p-3"><h4 class="font-bold text-sm">圖片管理</h4><p class="text-xs text-[#827568] mt-1">可新增多張圖片、調整順序、指定封面或移除圖片。公開藍圖至少需要一張封面。</p><div id="bpImageManager" class="space-y-2 mt-3"></div><input id="bpImages" type="file" accept="image/jpeg,image/png,image/webp" multiple class="mt-3 block w-full text-sm"><p id="bpImageHint" class="text-xs text-[#827568] mt-2"></p></section>
       <section><h4 class="font-bold text-sm mb-2">標籤</h4><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${data.tags.map(t => `<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="bpTag" value="${t.id}" ${selectedTags.has(t.id) ? "checked" : ""}> ${esc(t.name)}</label>`).join("") || '<p class="text-xs text-[#827568]">尚無標籤，請先到標籤管理新增。</p>'}</div></section>
       <section><h4 class="font-bold text-sm mb-2">所需家具與數量</h4><div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto rounded-xl border border-[#E7EEDF] bg-white p-3">${data.furniture.filter(f => f.is_active).map(f => `<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="bpFurniture" value="${f.id}" ${selectedFurniture.has(f.id) ? "checked" : ""}><span class="flex-1">${esc(f.name)}</span><input aria-label="${esc(f.name)}數量" data-qty-for="${f.id}" type="number" min="1" value="${selectedFurniture.get(f.id) || 1}" class="w-16 rounded-lg border border-[#D5DFD0] px-2 py-1" ${selectedFurniture.has(f.id) ? "" : "disabled"}></label>`).join("") || '<p class="text-xs text-[#827568]">尚無家具資料。</p>'}</div></section>
       <div class="flex flex-wrap gap-2"><button id="adminSaveBlueprint" type="submit" class="rounded-xl bg-[#58775D] px-5 py-2.5 text-sm font-bold text-white">儲存藍圖</button>${button("取消","adminCancelBlueprint",true)}</div>
     </form>`;
+  const imageManager = modal.querySelector("#bpImageManager");
+  const renderImageManager = () => {
+    const selectedFiles = [...modal.querySelector("#bpImages").files];
+    const checkedCover = modal.querySelector('input[name="bpCover"]:checked')?.value;
+    const existingMarkup = imageRows.map((image, index) => `
+      <div data-existing-image="${image.id}" class="flex items-center gap-3 rounded-xl border border-[#E7EEDF] bg-white p-2">
+        <img src="${esc(image.signed_url || "")}" alt="${esc(image.alt_text || "藍圖圖片")}" class="w-16 h-16 rounded-lg object-cover bg-[#F1F0E8]">
+        <div class="min-w-0 flex-1"><p class="text-xs font-bold">${image.is_cover ? "目前封面" : "圖片 " + (index + 1)}</p><label class="text-xs mr-3"><input type="radio" name="bpCover" value="${image.id}" ${(checkedCover || (b.images || []).find(x => x.is_cover)?.id) === image.id ? "checked" : ""}> 設為封面</label><label class="text-xs"><input type="checkbox" name="bpDeleteImage" value="${image.id}"> 移除</label></div>
+        <div class="flex flex-col gap-1"><button type="button" data-move-image="${image.id}" data-dir="-1" class="rounded-lg border px-2 py-1 text-xs" ${index === 0 ? "disabled" : ""}>上移</button><button type="button" data-move-image="${image.id}" data-dir="1" class="rounded-lg border px-2 py-1 text-xs" ${index === imageRows.length - 1 ? "disabled" : ""}>下移</button></div>
+      </div>`).join("");
+    const newMarkup = selectedFiles.length ? `
+      <div class="rounded-xl border border-dashed border-[#91A98D] bg-white p-3">
+        <p class="text-xs font-bold text-[#58775D]">新增的 ${selectedFiles.length} 張圖片</p>
+        <label class="text-xs mt-2 inline-flex items-center gap-2"><input type="radio" name="bpCover" value="new:0" ${checkedCover === "new:0" || (!checkedCover && !imageRows.some(x => x.is_cover)) ? "checked" : ""}> 將第一張新增圖片設為封面</label>
+      </div>` : "";
+    imageManager.innerHTML = existingMarkup + newMarkup || '<p class="text-xs text-[#827568]">尚未加入圖片。</p>';
+    imageManager.querySelectorAll("[data-move-image]").forEach(btn => btn.addEventListener("click", () => {
+      const index = imageRows.findIndex(x => x.id === btn.dataset.moveImage);
+      const next = index + Number(btn.dataset.dir);
+      if (next < 0 || next >= imageRows.length) return;
+      [imageRows[index], imageRows[next]] = [imageRows[next], imageRows[index]];
+      renderImageManager();
+    }));
+  };
+  renderImageManager();
   modal.querySelector("#adminBack").addEventListener("click", renderBlueprintList);
   modal.querySelector("#adminCancelBlueprint").addEventListener("click", renderBlueprintList);
   modal.querySelectorAll('input[name="bpFurniture"]').forEach(box => box.addEventListener("change", () => {
@@ -109,6 +135,7 @@ function renderBlueprintForm(item = null) {
   }));
   modal.querySelector("#bpImages").addEventListener("change", e => {
     modal.querySelector("#bpImageHint").textContent = e.target.files.length ? `已選擇 ${e.target.files.length} 張圖片。` : "";
+    renderImageManager();
   });
   modal.querySelector("#adminBlueprintForm").addEventListener("submit", async e => {
     e.preventDefault();
@@ -131,7 +158,10 @@ function renderBlueprintForm(item = null) {
         notes: modal.querySelector("#bpNotes").value,
         category_id: modal.querySelector("#bpCategory").value,
         status: modal.querySelector("#bpStatus").value,
-        tagIds, furnitureItems, newImages
+        tagIds, furnitureItems, newImages,
+        imageOrder: [...imageManager.querySelectorAll("[data-existing-image]")].map(el => el.dataset.existingImage),
+        coverImageId: modal.querySelector('input[name="bpCover"]:checked')?.value || null,
+        deleteImageIds: [...modal.querySelectorAll('input[name="bpDeleteImage"]:checked')].map(el => el.value)
       });
       say("藍圖已儲存。");
       await reload(); renderBlueprintList();
