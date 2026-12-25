@@ -61,6 +61,7 @@ The browser app must complete an MFA challenge so its access token has aal2 befo
 
 ## Data notes
 
+- Furniture records preserve the source subcategory, set name, and acquisition method fields for the planned initial catalogue import.
 - furniture.unit_price = NULL means price not yet known; 0 means free.
 - Currency values are kept separate: coins, footprints, and other.
 - Blueprint costs always join the current furniture price, so editing a furniture price updates future cost calculations without storing price history.
