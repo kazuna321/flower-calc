@@ -67,10 +67,14 @@ async function loadBlueprints() {
       if(batch.length<100 || offset>=2000) break;
     }
     state.rows=all;
-    const available=new Set(all.map(row=>row.id));
-    const before=state.selected.size;
-    state.selected=new Set([...state.selected].filter(id=>available.has(id)));
-    if(state.selected.size!==before) saveSelection();
+    // Preserve selections while the user searches; prune hidden/deleted blueprints
+    // only after a complete unfiltered public catalogue refresh.
+    if (!state.search.trim() && offset < 2000) {
+      const available=new Set(all.map(row=>row.id));
+      const before=state.selected.size;
+      state.selected=new Set([...state.selected].filter(id=>available.has(id)));
+      if(state.selected.size!==before) saveSelection();
+    }
     renderFilters(); renderBlueprints();
     if(offset>=2000) status("目前先載入前 2,000 張公開藍圖；如資料量增加，會再擴充分頁。");
   } catch(error) { status("藍圖載入失敗："+error.message); }
