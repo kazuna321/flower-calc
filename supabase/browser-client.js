@@ -138,7 +138,7 @@ export async function listBlueprintCategories() {
 }
 
 export async function listBlueprintTags() {
-  return await unwrap(requireClient().from("tags").select("id,name").order("name"));
+  return await unwrap(requireClient().from("tags").select("id,name,tag_links:blueprint_tags(count)").order("name"));
 }
 
 export async function listPublicBlueprints({ search = "", categoryId = "", tagIds = [], limit = 24, offset = 0 } = {}) {
