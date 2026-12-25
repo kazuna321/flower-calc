@@ -359,7 +359,7 @@ function parseFurnitureCsv(source) {
   });
 }
 function downloadFurnitureCsvTemplate() {
-  const csv = "name,category,subcategory,set_name,acquisition_method,buy_price,currency\r\n示範家具,裝飾,小物,示範套組,商店購買,120,coins\r\n價格未知家具,其他,,,,,other\r\n免費家具,植物,,,,0,coins";
+  const csv = "name,category,subcategory,set_name,acquisition_method,buy_price,currency\r\n示範家具,Decorative Objects,小物,示範套組,商店購買,120,coins\r\n價格未知家具,Other,,,,,other\r\n免費家具,Plants,,,,0,coins";
   const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type:"text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url; link.download = "petit-planet-furniture-template.csv";
