@@ -2,7 +2,7 @@ import {
   isSupabaseConfigured, getAdminStatus, adminListBlueprints,
   adminListCategories, adminListTags, adminListFurniture,
   adminSaveBlueprint, adminSaveCategory, adminSaveTag, adminDeleteTag,
-  adminSaveFurniture, adminDeleteBlueprint, adminDeleteFurniture
+  adminSaveFurniture, adminDeleteBlueprint, adminDeleteFurniture, adminDeleteCategory
 } from "./browser-client.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -192,7 +192,7 @@ async function compressImage(file) {
 function renderCategories() {
   const all = [...data.blueprintCategories, ...data.furnitureCategories];
   modal.querySelector("#adminContent").innerHTML = `
-    <h3 class="font-black text-lg">分類管理</h3><p class="text-xs text-[#827568] mt-1">已使用的分類不直接刪除；可先停用，避免既有藍圖或家具失去分類。</p>
+    <h3 class="font-black text-lg">分類管理</h3><p class="text-xs text-[#827568] mt-1">刪除已使用的分類時，必須先將原有藍圖或家具轉移到同用途的其他分類。</p>
     <form id="adminCategoryForm" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 mt-4">
       ${select("分類用途","catScope",[{value:"blueprint",label:"藍圖"},{value:"furniture",label:"家具"}],"blueprint")}
       ${field("分類名稱","catName")}
@@ -200,7 +200,13 @@ function renderCategories() {
       ${field("排序","catOrder","0","number")}
       <div class="sm:col-span-2 md:col-span-4">${button("新增分類","adminAddCategory")}</div>
     </form>
-    <div class="space-y-2 mt-4">${all.map(c => `<div class="rounded-xl bg-white border border-[#E7EEDF] p-3 flex flex-wrap justify-between gap-2 items-center"><div><b>${esc(c.name)}</b><span class="text-xs text-[#827568] ml-2">${c.scope === "blueprint" ? "藍圖" : "家具"} · ${c.is_active ? "啟用" : "停用"}</span></div><button data-toggle-category="${c.id}" data-active="${c.is_active}" class="text-sm font-bold text-[#58775D]">${c.is_active ? "停用" : "啟用"}</button></div>`).join("")}</div>`;
+    <div class="space-y-2 mt-4">${all.map(category => {
+      const alternatives = all.filter(other => other.scope === category.scope && other.id !== category.id && other.is_active);
+      return `<div class="rounded-xl bg-white border border-[#E7EEDF] p-3 space-y-2">
+        <div class="flex flex-wrap justify-between gap-2 items-center"><div><b>${esc(category.name)}</b><span class="text-xs text-[#827568] ml-2">${category.scope === "blueprint" ? "藍圖" : "家具"} · ${category.is_active ? "啟用" : "停用"}</span></div><div class="flex gap-3"><button data-edit-category="${category.id}" class="text-sm font-bold text-[#58775D]">編輯</button><button data-toggle-category="${category.id}" class="text-sm font-bold text-[#58775D]">${category.is_active ? "停用" : "啟用"}</button></div></div>
+        <div class="flex flex-wrap items-center gap-2"><select data-replacement-for="${category.id}" class="rounded-lg border border-[#D5DFD0] bg-white px-2 py-1 text-xs"><option value="">刪除時轉移到…（若有使用中資料）</option>${alternatives.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select><button data-delete-category="${category.id}" class="text-xs font-bold text-[#A34E48]">刪除分類</button></div>
+      </div>`;
+    }).join("")}</div>`;
   modal.querySelector("#catName").addEventListener("input", e => {
     if (!modal.querySelector("#catSlug").dataset.touched) modal.querySelector("#catSlug").value =
       e.target.value.trim().toLowerCase().replace(/\s+/g,"-").replace(/[^a-z0-9-]/g,"");
@@ -212,17 +218,34 @@ function renderCategories() {
       await reload(); renderCategories(); say("分類已新增。");
     } catch(e) { say(e.message,true); }
   });
-  modal.querySelectorAll("[data-toggle-category]").forEach(btn => btn.addEventListener("click", async () => {
-    const c = all.find(x => x.id === btn.dataset.toggleCategory);
-    try { await adminSaveCategory({ ...c, is_active:!c.is_active }); await reload(); renderCategories(); say("分類狀態已更新。"); }
+  modal.querySelectorAll("[data-edit-category]").forEach(btn => btn.addEventListener("click", async () => {
+    const category = all.find(x => x.id === btn.dataset.editCategory);
+    const name = prompt("修改分類名稱", category.name);
+    if (name === null) return;
+    const slug = prompt("修改分類英文代碼（slug）", category.slug);
+    if (slug === null) return;
+    try { await adminSaveCategory({ ...category, name, slug }); await reload(); renderCategories(); say("分類已更新。"); }
     catch(e) { say(e.message,true); }
+  }));
+  modal.querySelectorAll("[data-toggle-category]").forEach(btn => btn.addEventListener("click", async () => {
+    const category = all.find(x => x.id === btn.dataset.toggleCategory);
+    try { await adminSaveCategory({ ...category, is_active:!category.is_active }); await reload(); renderCategories(); say("分類狀態已更新。"); }
+    catch(e) { say(e.message,true); }
+  }));
+  modal.querySelectorAll("[data-delete-category]").forEach(btn => btn.addEventListener("click", async () => {
+    const category = all.find(x => x.id === btn.dataset.deleteCategory);
+    if (!confirm(`確定刪除分類「${category.name}」？`)) return;
+    try {
+      await adminDeleteCategory(category.id, modal.querySelector(`[data-replacement-for="${category.id}"]`).value || null);
+      await reload(); renderCategories(); say("分類已刪除。");
+    } catch(e) { say(e.message,true); }
   }));
 }
 function renderTags() {
   modal.querySelector("#adminContent").innerHTML = `
     <h3 class="font-black text-lg">標籤管理</h3>
     <form id="adminTagForm" class="flex flex-wrap gap-2 mt-4"><input id="newTagName" placeholder="輸入標籤名稱" class="flex-1 min-w-[180px] ${cls}">${button("新增標籤","adminAddTag")}</form>
-    <div class="flex flex-wrap gap-2 mt-4">${data.tags.map(t => `<span class="inline-flex items-center gap-2 rounded-full bg-white border border-[#D5DFD0] px-3 py-2 text-sm">${esc(t.name)}<button type="button" data-delete-tag="${t.id}" class="text-[#A34E48] font-black" aria-label="刪除${esc(t.name)}">×</button></span>`).join("") || '<p class="text-sm text-[#827568]">目前沒有標籤。</p>'}</div>`;
+    <div class="flex flex-wrap gap-2 mt-4">${data.tags.map(t => `<span class="inline-flex items-center gap-2 rounded-full bg-white border border-[#D5DFD0] px-3 py-2 text-sm">${esc(t.name)} <span class="text-xs text-[#827568]">${t.tag_links?.[0]?.count ?? 0} 張藍圖</span><button type="button" data-delete-tag="${t.id}" class="text-[#A34E48] font-black" aria-label="刪除${esc(t.name)}">×</button></span>`).join("") || '<p class="text-sm text-[#827568]">目前沒有標籤。</p>'}</div>`;
   modal.querySelector("#adminAddTag").addEventListener("click", async () => {
     try { await adminSaveTag({ name:modal.querySelector("#newTagName").value }); await reload(); renderTags(); say("標籤已新增。"); }
     catch(e) { say(e.message,true); }
