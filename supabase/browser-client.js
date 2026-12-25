@@ -389,8 +389,11 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
   const available = allImages.filter(image => !removed.has(image.id));
   const orderedIds = [...imageOrder.filter(id => available.some(image => image.id === id)),
     ...available.map(image => image.id).filter(id => !imageOrder.includes(id))];
-  const chosenCover = coverImageId && orderedIds.includes(coverImageId)
-    ? coverImageId
+  const requestedCover = typeof coverImageId === "string" && coverImageId.startsWith("new:")
+    ? uploadedRows[Number(coverImageId.slice(4))]?.id
+    : coverImageId;
+  const chosenCover = requestedCover && orderedIds.includes(requestedCover)
+    ? requestedCover
     : (available.find(image => image.is_cover)?.id || orderedIds[0] || null);
   if (status === "public" && !chosenCover) {
     throw new Error("公開藍圖至少需要一張圖片，請先上傳封面。");
