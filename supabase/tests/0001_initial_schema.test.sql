@@ -1,7 +1,7 @@
 -- Structural checks for the initial schema. These do not replace role-by-role RLS tests.
 begin;
 
-select plan(53);
+select plan(56);
 
 select ok(to_regclass('public.categories') is not null, 'categories table exists');
 select ok(to_regclass('public.tags') is not null, 'tags table exists');
@@ -162,6 +162,14 @@ select ok(not has_table_privilege('anon', 'public.favorites', 'SELECT'),
   'anonymous API role cannot read favorites');
 select ok(not has_table_privilege('authenticated', 'public.admin_audit_logs', 'INSERT'),
   'authenticated API role cannot directly insert audit logs');
+
+select ok(to_regprocedure('public.is_admin_account()') is not null,
+  'safe admin candidate status function exists');
+select ok((select prosecdef from pg_proc where oid = 'public.is_admin_account()'::regprocedure),
+  'admin candidate status function is security definer');
+select ok(has_function_privilege('authenticated', 'public.is_admin_account()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.is_admin_account()', 'EXECUTE'),
+  'admin candidate status function is executable only by authenticated users');
 
 select * from finish();
 rollback;
