@@ -275,6 +275,129 @@ export async function deleteBlueprintImage(path) {
   return await unwrap(requireClient().storage.from("catalog-images").remove([path]));
 }
 
+
+export async function adminListBlueprints() {
+  const api = requireClient();
+  return await unwrap(api.from("blueprints").select(`
+    id,title,author,source_url,blueprint_code,notes,category_id,status,created_at,updated_at,
+    category:categories(id,name),
+    images:blueprint_images(id,object_path,alt_text,sort_order,is_cover),
+    tag_links:blueprint_tags(tag_id),
+    furniture_links:blueprint_furniture(furniture_id,quantity)
+  `).order("updated_at", { ascending: false }));
+}
+
+export async function adminListCategories(scope) {
+  return await unwrap(requireClient().from("categories")
+    .select("id,scope,name,slug,sort_order,is_active")
+    .eq("scope", scope).order("sort_order").order("name"));
+}
+
+export async function adminListTags() {
+  return await unwrap(requireClient().from("tags").select("id,name").order("name"));
+}
+
+export async function adminListFurniture() {
+  return await unwrap(requireClient().from("furniture")
+    .select("id,code,name,category_id,subcategory,set_name,acquisition_method,unit_price,currency,image_path,is_active,category:categories(name)")
+    .order("code"));
+}
+
+export async function adminSaveCategory({ id, scope, name, slug, sort_order = 0, is_active = true }) {
+  const api = requireClient();
+  const values = { scope, name: name.trim(), slug: slug.trim(), sort_order, is_active };
+  const query = id
+    ? api.from("categories").update(values).eq("id", id).select().single()
+    : api.from("categories").insert(values).select().single();
+  return await unwrap(query);
+}
+
+export async function adminSaveTag({ id, name }) {
+  const api = requireClient();
+  const query = id
+    ? api.from("tags").update({ name: name.trim() }).eq("id", id).select().single()
+    : api.from("tags").insert({ name: name.trim() }).select().single();
+  return await unwrap(query);
+}
+
+export async function adminDeleteTag(id) {
+  return await unwrap(requireClient().from("tags").delete().eq("id", id));
+}
+
+export async function adminSaveFurniture({ id, name, category_id, subcategory = null, set_name = null, acquisition_method = null, unit_price = null, currency = "other", is_active = true }) {
+  const api = requireClient();
+  const values = {
+    name: name.trim(), category_id, subcategory, set_name, acquisition_method,
+    unit_price: unit_price === "" || unit_price === null ? null : Number(unit_price),
+    currency, is_active,
+  };
+  const query = id
+    ? api.from("furniture").update(values).eq("id", id).select().single()
+    : api.from("furniture").insert(values).select().single();
+  return await unwrap(query);
+}
+
+export async function adminSaveBlueprint({ id, title, author, source_url, blueprint_code, notes, category_id, status, tagIds = [], furnitureItems = [], newImages = [] }) {
+  const api = requireClient();
+  const values = {
+    title: title.trim(),
+    author: author.trim() || null,
+    source_url: source_url.trim() || null,
+    blueprint_code: blueprint_code.trim() || null,
+    notes: notes.trim() || null,
+    category_id,
+  };
+  let blueprintId = id;
+  if (blueprintId) {
+    await unwrap(api.from("blueprints").update({ ...values, status: "draft" })
+      .eq("id", blueprintId));
+  } else {
+    const created = await unwrap(api.from("blueprints")
+      .insert({ ...values, status: "draft" }).select("id").single());
+    blueprintId = created.id;
+  }
+
+  if (newImages.length) {
+    const current = await unwrap(api.from("blueprint_images")
+      .select("id,is_cover").eq("blueprint_id", blueprintId));
+    const oldCover = current.filter(image => image.is_cover).map(image => image.id);
+    if (oldCover.length) {
+      await unwrap(api.from("blueprint_images").update({ is_cover: false }).in("id", oldCover));
+    }
+    for (let index = 0; index < newImages.length; index++) {
+      const image = newImages[index];
+      const path = `blueprints/${blueprintId}/${crypto.randomUUID()}.webp`;
+      await uploadBlueprintImage(path, image.blob, "image/webp");
+      await unwrap(api.from("blueprint_images").insert({
+        blueprint_id: blueprintId, object_path: path,
+        alt_text: image.altText || null, sort_order: current.length + index,
+        is_cover: index === 0,
+      }));
+    }
+  }
+
+  await unwrap(api.from("blueprint_tags").delete().eq("blueprint_id", blueprintId));
+  if (tagIds.length) {
+    await unwrap(api.from("blueprint_tags").insert(tagIds.map(tag_id => ({
+      blueprint_id: blueprintId, tag_id,
+    })));
+  }
+
+  await unwrap(api.from("blueprint_furniture").delete().eq("blueprint_id", blueprintId));
+  const validFurniture = furnitureItems.filter(item => item.furniture_id && Number(item.quantity) > 0);
+  if (validFurniture.length) {
+    await unwrap(api.from("blueprint_furniture").insert(validFurniture.map(item => ({
+      blueprint_id: blueprintId,
+      furniture_id: item.furniture_id,
+      quantity: Number(item.quantity),
+    }))));
+  }
+
+  // Publish only after all metadata and a cover image are safely registered.
+  await unwrap(api.from("blueprints").update({ status }).eq("id", blueprintId));
+  return blueprintId;
+}
+
 export function getConfigurationStatus() {
   return { configured: isSupabaseConfigured };
 }
