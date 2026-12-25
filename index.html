@@ -87,20 +87,13 @@
         <span id="headerIcon" class="w-10 h-10 rounded-2xl bg-[#e0f0f6] border border-[#8cb9cf] flex items-center justify-center text-xl shadow-lg shadow-[#f2c14e]/15">✨</span>
         <div>
           <h1 id="headerTitle" class="text-2xl lg:text-3xl font-bold text-[#414C3D] tracking-tight">星嶼資料庫</h1>
-          <p id="headerSub" class="text-xs sm:text-sm text-[#827568] mt-0.5 font-medium">星布谷地・溫柔自然系遊戲圖鑑</p>
+          <p id="headerSub" class="text-xs sm:text-sm text-[#827568] mt-0.5 font-medium">開發中小工具</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
-        <!-- Dual Tool Switch -->
-        <div class="bg-[#e3eef3] p-1 rounded-2xl inline-flex gap-1 border border-[#c8dce6]">
-          <button id="toolFlowerBtn" type="button" class="top-tool-btn active px-4 py-2 rounded-xl text-xs font-bold text-[#4c6b7c] transition">
-            ✨ 花朵雜交計算器
-          </button>
-        </div>
-
-        <div id="statusBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#e0f0f6] text-[#3b82a6] border border-[#9bc4d8]">
-          <span class="w-2 h-2 rounded-full bg-[#4aa3b5]"></span>
+        <div id="statusBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#E7EEDF] text-[#58775D] border border-[#91A98D]">
+          <span class="w-2 h-2 rounded-full bg-[#58775D]"></span>
           <span>準備就緒</span>
         </div>
       </div>
@@ -1009,7 +1002,7 @@
       if (worker) worker.terminate();
       worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: "application/javascript" })));
       startBtn.disabled = true; stopBtn.classList.remove("hidden"); stopBtn.disabled = false; progressWrap.classList.remove("hidden");
-      statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#d49a4a] animate-pulse"></span><span>招魂計算中...</span>`;
+      statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#C49A45] animate-pulse"></span><span>招魂計算中...</span>`;
       const seedBase = Math.floor(Date.now() % 100000);
       worker.onmessage = e => {
         const d = e.data;
@@ -1017,7 +1010,7 @@
         else if (d.type === "done") {
           progressBar.style.width = "100%"; progressPct.textContent = "100%"; progressText.textContent = "完成！";
           startBtn.disabled = false; stopBtn.classList.add("hidden");
-          statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#4aa3b5]"></span><span>計算完成</span>`;
+          statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#58775D]"></span><span>計算完成</span>`;
           const totalUsed = new Array(fKeys.length).fill(0); let allMatch = true;
           const fieldResults = fieldsData.map((fd, fi) => {
             const grid = d.grids[fi], verifiedAll = evaluateFullGrid(grid, fd.R, fd.C, fd.allRules, fKeys), fieldUsed = new Array(fKeys.length).fill(0);
@@ -1119,7 +1112,7 @@
     addFieldBtn.addEventListener("click", () => { fields.push(createFieldConfig(`田地 ${fields.length + 1}`, 7, 7)); renderFieldsConfig(); initPainterCanvas(); });
     showBorderToggle.addEventListener("change", () => { if (lastResult) renderAllResults(); });
     startBtn.addEventListener("click", startSearch);
-    stopBtn.addEventListener("click", () => { if (worker) worker.terminate(); startBtn.disabled = false; stopBtn.classList.add("hidden"); statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#948b7e]"></span><span>已停止</span>`; });
+    stopBtn.addEventListener("click", () => { if (worker) worker.terminate(); startBtn.disabled = false; stopBtn.classList.add("hidden"); statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#827568]"></span><span>已停止</span>`; });
     copyBtn.addEventListener("click", () => { reportText.select(); navigator.clipboard?.writeText(reportText.value); const old = copyBtn.textContent; copyBtn.textContent = "已複製！"; setTimeout(() => (copyBtn.textContent = old), 1500); });
     loadFlowerAutoSave();
     loadSpecies("iceflower");
@@ -1217,7 +1210,7 @@
     document.getElementById("flowerExportBtn").addEventListener("click", handleFlowerExport);
     document.getElementById("flowerImportBtn").addEventListener("click", handleFlowerImport);
     const sitePages={home:document.getElementById("pageHome"),blueprints:document.getElementById("pageBlueprints"),favorites:document.getElementById("pageFavorites"),furniture:document.getElementById("pageFurniture"),flower:document.getElementById("toolFlowerView"),account:document.getElementById("pageAccount")};
-    function showSitePage(key){if(!sitePages[key])return;Object.entries(sitePages).forEach(([name,page])=>page.classList.toggle("hidden",name!==key));document.querySelectorAll(".island-nav [data-page]").forEach(btn=>{const active=btn.dataset.page===key;btn.classList.toggle("active",active);if(active)btn.setAttribute("aria-current","page");else btn.removeAttribute("aria-current");});const labels={home:["星嶼資料庫","星布谷地・溫柔自然系遊戲圖鑑"],blueprints:["藍圖圖鑑","探索島嶼佈置靈感"],favorites:["我的收藏","收藏喜歡的島嶼藍圖"],furniture:["家具與成本","整理家具資料與建造成本"],flower:["花朵雜交計算器","AKA金花招魂計算器"],account:["帳號與設定","管理收藏同步與帳號"]};document.getElementById("headerTitle").textContent=labels[key][0];document.getElementById("headerSub").textContent=labels[key][1];window.scrollTo({top:0,behavior:"smooth"});}
+    function showSitePage(key){if(!sitePages[key])return;Object.entries(sitePages).forEach(([name,page])=>page.classList.toggle("hidden",name!==key));document.querySelectorAll(".island-nav [data-page]").forEach(btn=>{const active=btn.dataset.page===key;btn.classList.toggle("active",active);if(active)btn.setAttribute("aria-current","page");else btn.removeAttribute("aria-current");});const labels={home:"星嶼資料庫",blueprints:"藍圖圖鑑",favorites:"我的收藏",furniture:"家具與成本",flower:"花朵雜交計算器",account:"帳號與設定"};document.getElementById("headerTitle").textContent=labels[key];document.getElementById("headerSub").textContent="開發中小工具";window.scrollTo({top:0,behavior:"smooth"});}
     document.querySelectorAll(".island-nav [data-page]").forEach(btn=>btn.addEventListener("click",()=>showSitePage(btn.dataset.page)));document.querySelectorAll("[data-go-page]").forEach(btn=>btn.addEventListener("click",()=>showSitePage(btn.dataset.goPage)));showSitePage("home");
   </script>
 </body>
