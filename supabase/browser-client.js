@@ -384,6 +384,22 @@ export async function adminDeleteBlueprint(id) {
   }
 }
 
+export async function adminImportFurnitureRows(rows, chunkSize = 50) {
+  const api = requireClient();
+  const inserted = [];
+  const failures = [];
+  for (let start = 0; start < rows.length; start += chunkSize) {
+    const chunk = rows.slice(start, start + chunkSize);
+    const { data, error } = await api.from("furniture").insert(chunk).select("id,code,name");
+    if (error) {
+      failures.push({ names: chunk.map(row => row.name), message: error.message });
+    } else {
+      inserted.push(...data);
+    }
+  }
+  return { inserted, failures };
+}
+
 export async function adminDeleteFurniture(id) {
   const api = requireClient();
   const usage = await unwrap(api.from("blueprint_furniture").select("blueprint_id").eq("furniture_id", id).limit(1));
