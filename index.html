@@ -98,7 +98,7 @@
 <section id="pageBlueprints" class="island-page island-page-card hidden"><div class="island-page-kicker">BLUEPRINT LIBRARY</div><h2 class="text-2xl font-black mt-2">藍圖圖鑑</h2><p class="mt-3 text-sm leading-7 text-[#827568]">公開藍圖瀏覽、搜尋、分類與詳細頁功能正在建置中。</p><p class="mt-4 text-xs font-bold text-[#58775D]">功能建置中・目前尚無藍圖資料</p></section>
 <section id="pageFavorites" class="island-page island-page-card hidden"><div class="island-page-kicker">MY FAVORITES</div><h2 class="text-2xl font-black mt-2">我的收藏</h2><p class="mt-3 text-sm leading-7 text-[#827568]">收藏清單與跨裝置同步功能將在帳號及資料庫完成後啟用。</p><p class="mt-4 text-xs font-bold text-[#58775D]">功能建置中・尚未儲存雲端收藏</p></section>
 <section id="pageFurniture" class="island-page island-page-card hidden"><div class="island-page-kicker">FURNITURE & COST</div><h2 class="text-2xl font-black mt-2">家具與成本</h2><p class="mt-3 text-sm leading-7 text-[#827568]">共用家具資料庫與多張藍圖合併成本計算器正在建置中；不同貨幣會分開計算，待補價格也會獨立標示。</p><p class="mt-4 text-xs font-bold text-[#58775D]">功能建置中・尚未載入家具資料</p></section>
-<section id="pageAccount" class="island-page island-page-card hidden"><div class="island-page-kicker">ACCOUNT & SETTINGS</div><h2 class="text-2xl font-black mt-2">帳號與設定</h2><p class="mt-3 text-sm leading-7 text-[#827568]">匿名收藏、正式帳號、密碼管理與管理員後台會在安全性設定完成後開放。</p><p class="mt-4 text-xs font-bold text-[#58775D]">功能建置中・尚未連接 Supabase</p></section>
+<section id="pageAccount" class="island-page island-page-card hidden"><div class="island-page-kicker">ACCOUNT & SETTINGS</div><h2 class="text-2xl font-black mt-2">帳號與設定</h2><p class="mt-3 text-sm leading-7 text-[#827568]">公開藍圖可直接瀏覽；收藏會先以匿名帳號保存，之後可綁定電子郵件或登入既有帳號同步。</p><div id="accountPanel" class="mt-5"></div></section>
     <!-- ===================================================================== -->
     <!-- TOOL 1: FLOWER HYBRID CALCULATOR                                      -->
     <!-- ===================================================================== -->
@@ -1208,5 +1208,7 @@
     function showSitePage(key){if(!sitePages[key])return;Object.entries(sitePages).forEach(([name,page])=>page.classList.toggle("hidden",name!==key));document.querySelectorAll(".island-nav [data-page]").forEach(btn=>{const active=btn.dataset.page===key;btn.classList.toggle("active",active);if(active)btn.setAttribute("aria-current","page");else btn.removeAttribute("aria-current");});const labels={home:["星嶼資料庫","開發中小工具"],blueprints:["藍圖圖鑑","探索島嶼佈置靈感"],favorites:["我的收藏","收藏喜歡的島嶼藍圖"],furniture:["家具與成本","整理家具資料與建造成本"],flower:["花朵雜交計算器","花朵培育與雜交規劃工具"],account:["帳號與設定","管理收藏同步與帳號"]};document.getElementById("headerTitle").textContent=labels[key][0];document.getElementById("headerSub").textContent=labels[key][1];window.scrollTo({top:0,behavior:"smooth"});}
     document.querySelectorAll(".island-nav [data-page]").forEach(btn=>btn.addEventListener("click",()=>showSitePage(btn.dataset.page)));document.querySelectorAll("[data-go-page]").forEach(btn=>btn.addEventListener("click",()=>showSitePage(btn.dataset.goPage)));showSitePage("home");
   </script>
+  <script src="./supabase-config.js"></script>
+  <script type="module" src="./supabase/browser-app.js"></script>
 </body>
 </html>
