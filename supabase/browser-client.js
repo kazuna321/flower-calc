@@ -349,8 +349,7 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
   };
   let blueprintId = id;
   if (blueprintId) {
-    await unwrap(api.from("blueprints").update(newImages.length
-      ? { ...values, status: "draft" } : values).eq("id", blueprintId));
+    await unwrap(api.from("blueprints").update(values).eq("id", blueprintId));
   } else {
     const created = await unwrap(api.from("blueprints")
       .insert({ ...values, status: "draft" }).select("id").single());
@@ -360,10 +359,7 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
   if (newImages.length) {
     const current = await unwrap(api.from("blueprint_images")
       .select("id,is_cover").eq("blueprint_id", blueprintId));
-    const oldCover = current.filter(image => image.is_cover).map(image => image.id);
-    if (oldCover.length) {
-      await unwrap(api.from("blueprint_images").update({ is_cover: false }).in("id", oldCover));
-    }
+    const alreadyHasCover = current.some(image => image.is_cover);
     for (let index = 0; index < newImages.length; index++) {
       const image = newImages[index];
       const path = `blueprints/${blueprintId}/${crypto.randomUUID()}.webp`;
@@ -371,7 +367,7 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
       await unwrap(api.from("blueprint_images").insert({
         blueprint_id: blueprintId, object_path: path,
         alt_text: image.altText || null, sort_order: current.length + index,
-        is_cover: index === 0,
+        is_cover: !alreadyHasCover && index === 0,
       }));
     }
   }
