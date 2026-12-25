@@ -133,7 +133,15 @@ function renderBlueprintForm(item = null) {
       <label class="block text-sm font-semibold">備註<textarea id="bpNotes" rows="3" class="mt-1.5 ${cls}">${esc(b.notes || "")}</textarea></label>
       <section class="rounded-xl bg-[#FBFCF8] border border-[#E7EEDF] p-3"><h4 class="font-bold text-sm">圖片管理</h4><p class="text-xs text-[#827568] mt-1">可新增多張圖片、調整順序、指定封面或移除圖片。公開藍圖至少需要一張封面。</p><div id="bpImageManager" class="space-y-2 mt-3"></div><input id="bpImages" type="file" accept="image/jpeg,image/png,image/webp" multiple class="mt-3 block w-full text-sm"><p id="bpImageHint" class="text-xs text-[#827568] mt-2"></p></section>
       <section><h4 class="font-bold text-sm mb-2">標籤</h4><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${data.tags.map(t => `<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="bpTag" value="${t.id}" ${selectedTags.has(t.id) ? "checked" : ""}> ${esc(t.name)}</label>`).join("") || '<p class="text-xs text-[#827568]">尚無標籤，請先到標籤管理新增。</p>'}</div></section>
-      <section><h4 class="font-bold text-sm mb-2">所需家具與數量</h4><div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto rounded-xl border border-[#E7EEDF] bg-white p-3">${data.furniture.filter(f => f.is_active).map(f => `<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="bpFurniture" value="${f.id}" ${selectedFurniture.has(f.id) ? "checked" : ""}><span class="flex-1">${esc(f.name)}</span><input aria-label="${esc(f.name)}數量" data-qty-for="${f.id}" type="number" min="1" value="${selectedFurniture.get(f.id) || 1}" class="w-16 rounded-lg border border-[#D5DFD0] px-2 py-1" ${selectedFurniture.has(f.id) ? "" : "disabled"}></label>`).join("") || '<p class="text-xs text-[#827568]">尚無家具資料。</p>'}</div></section>
+      <section><h4 class="font-bold text-sm mb-2">所需家具與數量</h4>
+        <div id="bpFurnitureList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto rounded-xl border border-[#E7EEDF] bg-white p-3">${data.furniture.filter(f => f.is_active).map(f => `<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="bpFurniture" value="${f.id}" ${selectedFurniture.has(f.id) ? "checked" : ""}><span class="flex-1">${esc(f.name)}</span><input aria-label="${esc(f.name)}數量" data-qty-for="${f.id}" type="number" min="1" value="${selectedFurniture.get(f.id) || 1}" class="w-16 rounded-lg border border-[#D5DFD0] px-2 py-1" ${selectedFurniture.has(f.id) ? "" : "disabled"}></label>`).join("") || '<p class="text-xs text-[#827568]">尚無家具資料。</p>'}</div>
+        <div class="mt-3 rounded-xl border border-dashed border-[#91A98D] bg-[#FBFCF8] p-3"><p class="text-xs font-bold text-[#58775D] mb-2">直接新增家具並加入這張藍圖</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${field("家具名稱","bpNewFurName")}
+          ${select("家具分類","bpNewFurCategory",data.furnitureCategories.filter(x=>x.is_active).map(x=>({value:x.id,label:x.name})))}
+          ${field("單價（留空代表未知）","bpNewFurPrice","","number")}
+          ${select("貨幣","bpNewFurCurrency",[{value:"coins",label:"星幣"},{value:"footprints",label:"足跡"},{value:"other",label:"其他／未知"}],"other")}
+        </div><button type="button" id="bpAddFurniture" class="mt-2 rounded-xl border border-[#91A98D] px-3 py-2 text-xs font-bold text-[#58775D]">新增並加入藍圖</button></div>
+      </section>
       <div class="flex flex-wrap gap-2"><button id="adminSaveBlueprint" type="submit" class="rounded-xl bg-[#58775D] px-5 py-2.5 text-sm font-bold text-white">儲存藍圖</button>${button("取消","adminCancelBlueprint",true)}</div>
     </form>`;
   const imageManager = modal.querySelector("#bpImageManager");
@@ -166,6 +174,30 @@ function renderBlueprintForm(item = null) {
   modal.querySelectorAll('input[name="bpFurniture"]').forEach(box => box.addEventListener("change", () => {
     const qty = modal.querySelector(`[data-qty-for="${box.value}"]`); qty.disabled = !box.checked;
   }));
+  modal.querySelector("#bpAddFurniture").addEventListener("click", async () => {
+    const name = modal.querySelector("#bpNewFurName").value.trim();
+    const category_id = modal.querySelector("#bpNewFurCategory").value;
+    if (!name || !category_id) { say("請填寫家具名稱並選擇分類。", true); return; }
+    try {
+      const created = await adminSaveFurniture({
+        name, category_id,
+        unit_price:modal.querySelector("#bpNewFurPrice").value,
+        currency:modal.querySelector("#bpNewFurCurrency").value
+      });
+      await reload();
+      const item = data.furniture.find(x => x.id === created.id) || created;
+      const row = document.createElement("label");
+      row.className = "flex items-center gap-2 text-sm";
+      row.innerHTML = `<input type="checkbox" name="bpFurniture" value="${esc(item.id)}" checked><span class="flex-1">${esc(item.name)}</span><input aria-label="${esc(item.name)}數量" data-qty-for="${esc(item.id)}" type="number" min="1" value="1" class="w-16 rounded-lg border border-[#D5DFD0] px-2 py-1">`;
+      modal.querySelector("#bpFurnitureList").appendChild(row);
+      row.querySelector('input[name="bpFurniture"]').addEventListener("change", e => {
+        row.querySelector(`[data-qty-for="${CSS.escape(item.id)}"]`).disabled = !e.target.checked;
+      });
+      modal.querySelector("#bpNewFurName").value = "";
+      modal.querySelector("#bpNewFurPrice").value = "";
+      say("家具已新增，並已加入目前藍圖。");
+    } catch(error) { say(error.message || "新增家具失敗。", true); }
+  });
   modal.querySelector("#bpImages").addEventListener("change", e => {
     modal.querySelector("#bpImageHint").textContent = e.target.files.length ? `已選擇 ${e.target.files.length} 張圖片。` : "";
     renderImageManager();
