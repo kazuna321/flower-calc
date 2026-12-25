@@ -349,8 +349,8 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
   };
   let blueprintId = id;
   if (blueprintId) {
-    await unwrap(api.from("blueprints").update({ ...values, status: "draft" })
-      .eq("id", blueprintId));
+    await unwrap(api.from("blueprints").update(newImages.length
+      ? { ...values, status: "draft" } : values).eq("id", blueprintId));
   } else {
     const created = await unwrap(api.from("blueprints")
       .insert({ ...values, status: "draft" }).select("id").single());
