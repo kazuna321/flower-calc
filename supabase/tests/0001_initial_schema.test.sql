@@ -1,7 +1,7 @@
 -- Structural checks for the initial schema. These do not replace role-by-role RLS tests.
 begin;
 
-select plan(27);
+select plan(35);
 
 select ok(to_regclass('public.categories') is not null, 'categories table exists');
 select ok(to_regclass('public.tags') is not null, 'tags table exists');
@@ -49,6 +49,39 @@ select ok(exists (
 select ok(to_regclass('public.blueprint_images_one_cover_per_blueprint') is not null,
   'only one cover image is allowed per blueprint');
 select ok(to_regclass('public.projects') is null, 'the cancelled projects feature is absent');
+
+select ok(exists (
+  select 1 from public.categories
+  where scope = 'furniture' and name = '座椅'
+), 'initial furniture category 座椅 exists');
+select ok(exists (
+  select 1 from public.categories
+  where scope = 'furniture' and name = '桌子'
+), 'initial furniture category 桌子 exists');
+select ok(exists (
+  select 1 from public.categories
+  where scope = 'furniture' and name = '收納'
+), 'initial furniture category 收納 exists');
+select ok(exists (
+  select 1 from public.categories
+  where scope = 'furniture' and name = '裝飾'
+), 'initial furniture category 裝飾 exists');
+select ok(exists (
+  select 1 from public.categories
+  where scope = 'furniture' and name = '照明'
+), 'initial furniture category 照明 exists');
+select ok(exists (
+  select 1 from public.categories
+  where scope = 'furniture' and name = '植物'
+), 'initial furniture category 植物 exists');
+select ok(exists (
+  select 1 from public.categories
+  where scope = 'furniture' and name = '建築材料'
+), 'initial furniture category 建築材料 exists');
+select ok(exists (
+  select 1 from public.categories
+  where scope = 'furniture' and name = '其他'
+), 'initial furniture category 其他 exists');
 
 select * from finish();
 rollback;
