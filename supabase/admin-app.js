@@ -2,7 +2,7 @@ import {
   isSupabaseConfigured, getAdminStatus, adminListBlueprints, adminListAuditLogs,
   adminListCategories, adminListTags, adminListFurniture,
   adminSaveBlueprint, adminSaveCategory, adminSaveTag, adminDeleteTag,
-  adminSaveFurniture, adminDeleteBlueprint, adminDeleteFurniture, adminDeleteCategory
+  adminSaveFurniture, adminDeleteBlueprint, adminDeleteFurniture, adminDeleteCategory, adminImportFurnitureRows
 } from "./browser-client.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -11,6 +11,8 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
 const cls = "rounded-xl border border-[#D5DFD0] bg-white px-3 py-2 text-sm w-full";
 let modal, data = { blueprints: [], blueprintCategories: [], furnitureCategories: [], tags: [], furniture: [], auditLogs: [] };
 let activeTab = "overview";
+let furnitureImportRows = [];
+let furnitureImportPreview = [];
 
 function statusLabel(status) {
   return ({ public: "公開", private: "私人", draft: "草稿" })[status] || status;
@@ -316,12 +318,64 @@ function renderTags() {
     catch(e) { say(e.message,true); }
   }));
 }
+
+function parseFurnitureCsv(source) {
+  const text = String(source || "").replace(/^\\uFEFF/, "");
+  const rows = [];
+  let row = [], cell = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); cell = "";
+      if (row.some(value => value.trim())) rows.push(row);
+      row = [];
+    } else cell += ch;
+  }
+  row.push(cell);
+  if (row.some(value => value.trim())) rows.push(row);
+  if (rows.length < 2) throw new Error("CSV 至少需要標題列與一筆資料。");
+  const headers = rows.shift().map(value => value.trim().toLowerCase());
+  const aliases = {
+    name:["name","家具名稱"], category:["category","分類"], subcategory:["subcategory","細分類"],
+    set_name:["set_name","set","套組"], acquisition_method:["acquisition_method","acquisition","取得方式"],
+    buy_price:["buy_price","unit_price","price","買入價格","單價"], currency:["currency","貨幣"]
+  };
+  const index = Object.fromEntries(Object.entries(aliases).map(([key, names]) => [key, headers.findIndex(h => names.includes(h))]));
+  if (index.name < 0 || index.category < 0) throw new Error("CSV 必須包含 name 與 category 欄位。");
+  return rows.map((values, rowIndex) => {
+    const get = key => index[key] < 0 ? "" : String(values[index[key]] ?? "").trim();
+    return { rowNumber:rowIndex + 2, name:get("name"), sourceCategory:get("category"),
+      subcategory:get("subcategory") || null, set_name:get("set_name") || null,
+      acquisition_method:get("acquisition_method") || null, priceText:get("buy_price"),
+      currencyText:get("currency").toLowerCase() };
+  });
+}
+function downloadFurnitureCsvTemplate() {
+  const csv = "name,category,subcategory,set_name,acquisition_method,buy_price,currency\\r\\n示範家具,裝飾,小物,示範套組,商店購買,120,coins\\r\\n價格未知家具,其他,,,,,other\\r\\n免費家具,植物,,,,0,coins";
+  const url = URL.createObjectURL(new Blob(["\\uFEFF" + csv], { type:"text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url; link.download = "petit-planet-furniture-template.csv";
+  document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+}
 function renderFurniture(editing = null) {
   const cats = data.furnitureCategories.filter(c => c.is_active).map(c => ({value:c.id,label:c.name}));
   const f = editing || {};
   modal.querySelector("#adminContent").innerHTML = `
     <h3 class="font-black text-lg">家具管理</h3>
     <p class="text-xs text-[#827568] mt-1">單價留空代表未知；輸入 0 代表免費。已被藍圖使用的家具不可刪除，只能停用。</p>
+    <section class="mt-4 rounded-2xl border border-[#D5DFD0] bg-white p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2"><div><h4 class="font-bold">家具 CSV 批次匯入</h4><p class="text-xs text-[#827568] mt-1">支援欄位：name、category、subcategory、set_name、acquisition_method、buy_price、currency。</p></div><button type="button" id="downloadFurnitureTemplate" class="text-xs font-bold text-[#58775D] underline">下載 CSV 範本</button></div>
+      <div class="mt-3 flex flex-wrap gap-2 items-center"><input id="furnitureCsvFile" type="file" accept=".csv,text/csv" class="text-sm max-w-full"><button type="button" id="previewFurnitureCsv" class="rounded-xl bg-[#58775D] text-white px-3 py-2 text-sm font-bold">讀取並預覽</button></div>
+      <div id="furnitureCsvMapping" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      <div id="furnitureCsvPreview" class="mt-3"></div>
+    </section>
     <form id="adminFurnitureForm" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 mt-4">
       ${field("家具名稱","furName",f.name || "", "text", true)}
       ${select("分類","furCategory",cats,f.category_id || "")}
@@ -333,6 +387,79 @@ function renderFurniture(editing = null) {
       <div class="sm:col-span-2 md:col-span-4 flex gap-2">${button(editing ? "儲存修改" : "新增家具","adminAddFurniture")}${editing ? button("取消編輯","adminCancelFurniture",true) : ""}</div>
     </form>
     <div class="space-y-2 mt-4">${data.furniture.map(item => `<div class="rounded-xl border border-[#E7EEDF] bg-white p-3 flex flex-wrap items-center justify-between gap-2"><div><b>${esc(item.code)} · ${esc(item.name)}</b><div class="text-xs text-[#827568] mt-1">${esc(item.category?.name)} · ${item.unit_price === null ? "價格未知" : item.unit_price + "（" + item.currency + "）"} · ${item.is_active ? "啟用" : "停用"}</div></div><div class="flex gap-2"><button data-edit-furniture="${item.id}" class="text-sm font-bold text-[#58775D]">編輯</button><button data-toggle-furniture="${item.id}" class="text-sm font-bold text-[#58775D]">${item.is_active ? "停用" : "啟用"}</button><button data-delete-furniture="${item.id}" class="text-sm font-bold text-[#A34E48]">刪除</button></div></div>`).join("") || '<p class="text-sm text-[#827568]">目前沒有家具資料。</p>'}</div>`;
+
+  modal.querySelector("#downloadFurnitureTemplate").addEventListener("click", downloadFurnitureCsvTemplate);
+  modal.querySelector("#previewFurnitureCsv").addEventListener("click", async () => {
+    const file = modal.querySelector("#furnitureCsvFile").files[0];
+    if (!file) { say("請先選擇 CSV 檔案。", true); return; }
+    try {
+      furnitureImportRows = parseFurnitureCsv(await file.text());
+      const uniqueCategories = [...new Set(furnitureImportRows.map(row => row.sourceCategory).filter(Boolean))];
+      const categoryOptions = data.furnitureCategories.map(category => ({ value:category.id, label:category.name }));
+      modal.querySelector("#furnitureCsvMapping").innerHTML = uniqueCategories.map((name,index) => {
+        const exact = data.furnitureCategories.find(category => category.name.trim().toLowerCase() === name.trim().toLowerCase());
+        return '<label class="text-xs font-semibold">' + esc(name) + ' 對應分類<select data-csv-category="' + esc(name) + '" class="' + cls + ' mt-1"><option value="">請選擇</option>' +
+          categoryOptions.map(option => '<option value="' + esc(option.value) + '" ' + (exact?.id === option.value ? "selected" : "") + '>' + esc(option.label) + '</option>').join("") +
+          '</select></label>';
+      }).join("");
+      modal.querySelector("#furnitureCsvMapping").querySelectorAll("[data-csv-category]").forEach(selectEl => {
+        selectEl.addEventListener("change", () => renderFurnitureCsvPreview());
+      });
+      renderFurnitureCsvPreview();
+      say("已讀取 " + furnitureImportRows.length + " 筆資料，請確認分類對應與匯入預覽。");
+    } catch(error) { say(error.message || "CSV 讀取失敗。", true); }
+  });
+  function renderFurnitureCsvPreview() {
+    const mapping = Object.fromEntries([...modal.querySelectorAll("[data-csv-category]")].map(el => [el.dataset.csvCategory,el.value]));
+    const existing = new Set(data.furniture.map(item => item.name.trim().toLowerCase()));
+    const seen = new Set();
+    furnitureImportPreview = furnitureImportRows.map(row => {
+      const issues = [];
+      const category_id = mapping[row.sourceCategory] || null;
+      if (!row.name) issues.push("缺少名稱");
+      if (!category_id) issues.push("未指定家具分類");
+      let unit_price = null;
+      if (row.priceText !== "") {
+        unit_price = Number(row.priceText);
+        if (!Number.isFinite(unit_price) || unit_price < 0) issues.push("價格格式錯誤");
+      }
+      const key = row.name.trim().toLowerCase();
+      if (key && (existing.has(key) || seen.has(key))) issues.push("同名資料，預設跳過");
+      if (key) seen.add(key);
+      const currencyRaw = row.currencyText;
+      const currency = ["coins","coin","星幣"].includes(currencyRaw) ? "coins" :
+        ["footprints","footprint","足跡"].includes(currencyRaw) ? "footprints" : "other";
+      return { ...row, category_id, unit_price, currency, issues, ready:issues.length === 0 };
+    });
+    const ready = furnitureImportPreview.filter(row => row.ready);
+    const skipped = furnitureImportPreview.length - ready.length;
+    const body = furnitureImportPreview.slice(0,40).map(row =>
+      '<tr class="border-t border-[#E7EEDF]"><td class="p-2">' + row.rowNumber + '</td><td class="p-2">' + esc(row.name) + '</td><td class="p-2">' + esc(row.sourceCategory) + '</td><td class="p-2">' + (row.priceText === "" ? "未知" : esc(row.priceText)) + '</td><td class="p-2 ' + (row.ready ? 'text-[#58775D]' : 'text-[#A34E48]') + '">' + (row.ready ? "可匯入" : esc(row.issues.join("、"))) + '</td></tr>'
+    ).join("");
+    modal.querySelector("#furnitureCsvPreview").innerHTML =
+      '<div class="flex flex-wrap gap-3 text-sm mb-2"><b>總筆數：' + furnitureImportPreview.length + '</b><span class="text-[#58775D]">可匯入：' + ready.length + '</span><span class="text-[#A34E48]">跳過／需修正：' + skipped + '</span></div>' +
+      '<div class="overflow-x-auto rounded-xl border border-[#E7EEDF]"><table class="w-full text-xs text-left"><thead class="bg-[#F5F7F0]"><tr><th class="p-2">列</th><th class="p-2">名稱</th><th class="p-2">原分類</th><th class="p-2">價格</th><th class="p-2">檢查結果</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+      (furnitureImportPreview.length > 40 ? '<p class="text-xs text-[#827568] mt-2">目前顯示前 40 筆，匯入檢查涵蓋全部資料。</p>' : "") +
+      '<button type="button" id="commitFurnitureCsv" ' + (ready.length ? "" : "disabled") + ' class="mt-3 rounded-xl px-4 py-2 text-sm font-bold bg-[#58775D] text-white disabled:opacity-40">確認匯入 ' + ready.length + ' 筆</button>';
+    const commit = modal.querySelector("#commitFurnitureCsv");
+    if (commit) commit.addEventListener("click", async () => {
+      if (!confirm("確定匯入 " + ready.length + " 件家具？同名資料會跳過，不會覆蓋現有資料。")) return;
+      commit.disabled = true; commit.textContent = "匯入中…";
+      const payload = ready.map(row => ({
+        name:row.name.trim(), category_id:row.category_id,
+        subcategory:row.subcategory, set_name:row.set_name,
+        acquisition_method:row.acquisition_method,
+        unit_price:row.unit_price, currency:row.currency, is_active:true
+      }));
+      try {
+        const result = await adminImportFurnitureRows(payload);
+        await reload(); renderFurniture();
+        const failed = result.failures.reduce((sum,item) => sum + item.names.length,0);
+        say("匯入完成：成功 " + result.inserted.length + " 件；失敗 " + failed + " 件。" +
+          (result.failures[0] ? " 第一批錯誤：" + result.failures[0].message : ""), failed > 0);
+      } catch(error) { say(error.message || "匯入失敗。", true); commit.disabled = false; }
+    });
+  }
   modal.querySelector("#adminAddFurniture").addEventListener("click", async () => {
     try {
       await adminSaveFurniture({
