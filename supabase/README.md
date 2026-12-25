@@ -1,6 +1,6 @@
-# Petit Planet — Supabase setup
+# 星嶼資料庫 — Supabase 設定
 
-This folder contains the version-controlled database schema for Petit Planet.
+This folder contains the version-controlled database schema for 星嶼資料庫.
 
 **Status:** the initial migration is committed to the development branch but has not yet been applied to, or executed against, a Supabase database. The current tests are structural pgTAP checks only. Do not apply this migration to a production project until it has been reviewed and tested in a disposable local environment.
 
@@ -12,7 +12,7 @@ This folder contains the version-controlled database schema for Petit Planet.
 - The initial furniture categories: seating, tables, storage, decoration, lighting, plants, building materials, and other.
 - Per-user favorites (including Supabase anonymous-auth users).
 - Admin roles, MFA-gated admin authorization, and automatic admin mutation logs.
-- A private **catalog-images** Storage bucket with public-blueprint image access through signed URLs.
+- A private **catalog-images** Storage bucket for blueprint images, with public-blueprint image access through signed URLs.
 
 There is intentionally no projects / project_items feature and no public furniture catalogue.
 
@@ -63,7 +63,7 @@ The browser app must complete an MFA challenge so its access token has aal2 befo
 
 ## Data notes
 
-- Furniture records preserve the source subcategory, set name, and acquisition method fields for the planned initial catalogue import.
+- Furniture records preserve the source subcategory, set name, and acquisition method fields for the planned initial catalogue import. Furniture images are intentionally excluded from the initial import; the nullable `image_path` field is reserved for possible future use.
 - furniture.unit_price = NULL means price not yet known; 0 means free.
 - Currency values are kept separate: coins, footprints, and other.
 - Blueprint costs always join the current furniture price, so editing a furniture price updates future cost calculations without storing price history.
@@ -72,7 +72,8 @@ The browser app must complete an MFA challenge so its access token has aal2 befo
 - Deleting a tag removes its blueprint/tag links.
 - Changing a blueprint from public to private or draft automatically removes its favorites.
 - blueprint_code is stored but is not intended to be searched.
-- catalog-images allows JPEG, PNG, and WebP up to 10 MiB per file.
+- Initial image uploads are for blueprint images only; furniture images are not uploaded or imported. The optional furniture `image_path` field remains unused for now.
+- Blueprint images should be resized and compressed in the browser before upload (recommended maximum long edge: 1600 px; prefer WebP at roughly 80–85% quality when transparency is not needed). The Storage bucket accepts JPEG, PNG, and WebP up to 10 MiB per file as a final safety limit.
 
 ## Still required before production
 
