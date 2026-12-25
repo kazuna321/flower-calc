@@ -153,6 +153,59 @@ for each row execute function private.set_updated_at();
 create trigger blueprint_furniture_set_updated_at before update on public.blueprint_furniture
 for each row execute function private.set_updated_at();
 
+-- Enforce that each record points to a category from the matching category group.
+create or replace function private.enforce_category_scope()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+declare
+  actual_scope text;
+begin
+  select c.scope::text into actual_scope
+  from public.categories c
+  where c.id = new.category_id;
+
+  if actual_scope is distinct from tg_argv[0] then
+    raise exception 'Category must belong to the % category group', tg_argv[0]
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+
+create trigger blueprints_check_category_scope
+before insert or update of category_id on public.blueprints
+for each row execute function private.enforce_category_scope('blueprint');
+create trigger furniture_check_category_scope
+before insert or update of category_id on public.furniture
+for each row execute function private.enforce_category_scope('furniture');
+
+-- A blueprint cannot become public until its cover image is registered.
+create or replace function private.require_blueprint_cover_before_publish()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if new.status = 'public'
+     and (tg_op = 'INSERT' or old.status is distinct from new.status)
+     and not exists (
+       select 1
+       from public.blueprint_images bi
+       where bi.blueprint_id = new.id and bi.is_cover
+     ) then
+    raise exception 'A public blueprint must have a cover image'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+
+create trigger blueprints_require_cover_before_publish
+before insert or update of status on public.blueprints
+for each row execute function private.require_blueprint_cover_before_publish();
+
 -- Admin authorization is stored in a table that clients cannot edit.
 -- Admin access requires a verified second factor (JWT assurance level aal2).
 create or replace function private.is_admin()
@@ -212,9 +265,19 @@ declare
   target_id uuid;
 begin
   if tg_op = 'DELETE' then
-    target_id := (to_jsonb(old) ->> 'id')::uuid;
+    target_id := coalesce(
+      (to_jsonb(old) ->> 'id')::uuid,
+      (to_jsonb(old) ->> 'blueprint_id')::uuid,
+      (to_jsonb(old) ->> 'furniture_id')::uuid,
+      (to_jsonb(old) ->> 'tag_id')::uuid
+    );
   else
-    target_id := (to_jsonb(new) ->> 'id')::uuid;
+    target_id := coalesce(
+      (to_jsonb(new) ->> 'id')::uuid,
+      (to_jsonb(new) ->> 'blueprint_id')::uuid,
+      (to_jsonb(new) ->> 'furniture_id')::uuid,
+      (to_jsonb(new) ->> 'tag_id')::uuid
+    );
   end if;
 
   insert into public.admin_audit_logs (
@@ -238,6 +301,12 @@ for each row execute function private.log_admin_mutation();
 create trigger tags_admin_audit after insert or update or delete on public.tags
 for each row execute function private.log_admin_mutation();
 create trigger furniture_admin_audit after insert or update or delete on public.furniture
+for each row execute function private.log_admin_mutation();
+create trigger blueprint_images_admin_audit after insert or update or delete on public.blueprint_images
+for each row execute function private.log_admin_mutation();
+create trigger blueprint_tags_admin_audit after insert or update or delete on public.blueprint_tags
+for each row execute function private.log_admin_mutation();
+create trigger blueprint_furniture_admin_audit after insert or update or delete on public.blueprint_furniture
 for each row execute function private.log_admin_mutation();
 
 -- Public blueprints must not remain in anyone's favorites after being hidden.
@@ -302,6 +371,7 @@ grant insert, update, delete on public.categories, public.tags,
 
 grant select, insert, delete on public.favorites to authenticated;
 grant select on public.admin_audit_logs to authenticated;
+grant usage, select on sequence public.furniture_code_seq to authenticated;
 
 grant execute on function private.is_admin() to anon, authenticated;
 grant execute on function private.can_read_catalog_image(text) to anon, authenticated;
