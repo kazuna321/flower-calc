@@ -1117,14 +1117,17 @@
     loadSpecies("iceflower");
 
     // Flower-only Save / Load Slots & Code Export/Import
-    // New flower slots are separate. Legacy farm slots are read-only for migration.
+    // Legacy combined farm/flower saves are read only to recover their flower data.
     const FLOWER_SLOT_PREFIX = "starvalley_flower_slot_v1_";
     const LEGACY_FARM_SLOT_PREFIX = "starvalley_farm_slot_";
 
     function buildFlowerPayload() {
       saveCurrentSpeciesInputsToInventory();
-      return { version: 3, savedAt: new Date().toISOString(),
-        flowers: { currentSpeciesKey, inventory: flowerInventory } };
+      return {
+        version: 3,
+        savedAt: new Date().toISOString(),
+        flowers: { currentSpeciesKey, inventory: flowerInventory }
+      };
     }
 
     function applyFlowerPayload(parsed) {
@@ -1144,7 +1147,9 @@
         const hint = flowerAutoSaveHint();
         if (hint) hint.textContent = "已存入「存檔 " + slot + "」";
         alert("已將花朵庫存儲存至存檔 " + slot + "！");
-      } catch (e) { alert("存檔失敗，請確認瀏覽器儲存空間是否足夠。"); }
+      } catch (e) {
+        alert("存檔失敗，請確認瀏覽器儲存空間是否足夠。");
+      }
     }
 
     function handleFlowerLoad(slot) {
@@ -1160,8 +1165,12 @@
           alert("已成功讀取存檔 " + slot + " 的花朵資料！");
         } else if (!newRaw && parsed && (parsed.farm || parsed.zones)) {
           alert("這是舊版純農田存檔，裡面沒有花朵資料；原始存檔未被更動。");
-        } else { alert("存檔格式不正確，找不到花朵資料。"); }
-      } catch (e) { alert("存檔讀取失敗，原有資料沒有被覆蓋。"); }
+        } else {
+          alert("存檔格式不正確，找不到花朵資料。");
+        }
+      } catch (e) {
+        alert("存檔讀取失敗，原有資料沒有被覆蓋。");
+      }
     }
 
     function handleFlowerExport() {
@@ -1169,7 +1178,9 @@
         const code = btoa(unescape(encodeURIComponent(JSON.stringify(buildFlowerPayload()))));
         navigator.clipboard?.writeText(code);
         prompt("花朵存檔碼已產生（僅包含花朵資料，並已嘗試自動複製）：", code);
-      } catch (e) { alert("產生存檔碼失敗。"); }
+      } catch (e) {
+        alert("產生存檔碼失敗。");
+      }
     }
 
     function handleFlowerImport() {
@@ -1178,112 +1189,26 @@
       try {
         const parsed = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
         if (applyFlowerPayload(parsed)) {
-          alert("匯入成功！花朵資料已更新，農田資料不會受到影響。");
+          alert("匯入成功！花朵資料已更新，其他舊版農田資料不會受到影響。");
         } else if (parsed && (parsed.farm || parsed.zones)) {
           alert("這份舊版存檔只有農田資料，沒有可匯入的花朵資料；目前花朵資料保持不變。");
-        } else { alert("存檔碼格式錯誤，找不到花朵資料。"); }
-      } catch (e) { alert("存檔碼格式錯誤，請確認是否完整複製。"); }
-    }
-
-    // Legacy farm-side unified save system remains isolated until the farm tool is retired.
-    function buildUnifiedPayload() {
-      saveCurrentSpeciesInputsToInventory();
-      return {
-        version: 2,
-        savedAt: new Date().toISOString(),
-        farm: farmState,
-        flowers: {
-          currentSpeciesKey,
-          inventory: flowerInventory
-        }
-      };
-    }
-
-    function applyUnifiedPayload(parsed, slotLabel) {
-      if (!parsed || typeof parsed !== "object") return false;
-      // Backward compatible with v1 (farm-only) saves
-      if (parsed.farm && parsed.farm.zones) {
-        farmState = parsed.farm;
-      } else if (parsed.zones) {
-        farmState = parsed;
-      }
-      ensureFarmStateDefaults();
-      autoSaveFarm();
-
-      if (parsed.flowers && parsed.flowers.inventory) {
-        flowerInventory = parsed.flowers.inventory;
-        localStorage.setItem(FLOWER_AUTO_KEY, JSON.stringify(flowerInventory));
-        const targetSp = (parsed.flowers.currentSpeciesKey && SPECIES_DB[parsed.flowers.currentSpeciesKey])
-          ? parsed.flowers.currentSpeciesKey
-          : currentSpeciesKey;
-        loadSpecies(targetSp);
-      }
-
-      renderFarmAll();
-      if (slotLabel) {
-        farmAutoSaveHint.textContent = `已讀取「存檔 ${slotLabel}」`;
-        const fHint = flowerAutoSaveHint();
-        if (fHint) fHint.textContent = `已讀取「存檔 ${slotLabel}」`;
-      }
-      return true;
-    }
-
-    function handleUnifiedSave(s) {
-      const payload = buildUnifiedPayload();
-      localStorage.setItem(FARM_SLOT_PREFIX + s, JSON.stringify(payload));
-      localStorage.setItem(FLOWER_AUTO_KEY, JSON.stringify(flowerInventory));
-      farmAutoSaveHint.textContent = `已存入「存檔 ${s}」`;
-      const fHint = flowerAutoSaveHint();
-      if (fHint) fHint.textContent = `已存入「存檔 ${s}」`;
-      alert(`已將「花朵庫存 + 農田配置」合併儲存至存檔 ${s}！`);
-    }
-
-    function handleUnifiedLoad(s) {
-      const raw = localStorage.getItem(FARM_SLOT_PREFIX + s);
-      if (!raw) { alert(`存檔 ${s} 目前是空的！`); return; }
-      try {
-        const parsed = JSON.parse(raw);
-        if (applyUnifiedPayload(parsed, s)) {
-          alert(`已成功讀取存檔 ${s}（花朵庫存與農田配置已同步還原）！`);
-        }
-      } catch (e) { alert(`存檔 ${s} 讀取失敗！`); }
-    }
-
-    function handleUnifiedExport() {
-      const code = btoa(unescape(encodeURIComponent(JSON.stringify(buildUnifiedPayload()))));
-      navigator.clipboard?.writeText(code);
-      prompt("星嶼整合存檔碼已產生（包含花朵 + 農田，並已嘗試自動複製）：", code);
-    }
-
-    function handleUnifiedImport() {
-      const code = prompt("請貼上先前匯出的存檔碼（相容舊版純農田存檔碼）：");
-      if (!code) return;
-      try {
-        const parsed = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-        if (applyUnifiedPayload(parsed, null)) {
-          alert("匯入成功！花朵庫存與農田配置已同步更新。");
         } else {
-          alert("存檔碼格式錯誤，請確認是否完整複製！");
+          alert("存檔碼格式錯誤，找不到花朵資料。");
         }
-      } catch (e) { alert("存檔碼格式錯誤，請確認是否完整複製！"); }
+      } catch (e) {
+        alert("存檔碼格式錯誤，請確認是否完整複製。");
+      }
     }
 
-    document.querySelectorAll(".farm-save-btn").forEach(btn => {
-      btn.addEventListener("click", () => handleUnifiedSave(btn.dataset.slot));
-    });
-    document.querySelectorAll(".farm-load-btn").forEach(btn => {
-      btn.addEventListener("click", () => handleUnifiedLoad(btn.dataset.load));
-    });
     document.querySelectorAll(".flower-save-btn").forEach(btn => {
       btn.addEventListener("click", () => handleFlowerSave(btn.dataset.slot));
     });
     document.querySelectorAll(".flower-load-btn").forEach(btn => {
       btn.addEventListener("click", () => handleFlowerLoad(btn.dataset.load));
     });
-    document.getElementById("farmExportBtn").addEventListener("click", handleUnifiedExport);
-    document.getElementById("farmImportBtn").addEventListener("click", handleUnifiedImport);
     document.getElementById("flowerExportBtn").addEventListener("click", handleFlowerExport);
     document.getElementById("flowerImportBtn").addEventListener("click", handleFlowerImport);
+
   </script>
 </body>
 </html>
