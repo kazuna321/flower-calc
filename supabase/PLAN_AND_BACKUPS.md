@@ -1,4 +1,4 @@
-# Petit Planet — Supabase plan and backup notes
+# 星嶼資料庫 — Supabase 方案與備份規劃
 
 Research date: 2026-12-26. Supabase quotas and prices can change; re-check the official pricing page before choosing a production plan.
 
@@ -18,9 +18,9 @@ Research date: 2026-12-26. Supabase quotas and prices can change; re-check the o
 
 Enterprise daily backups can be retained for up to 30 days. Point-in-Time Recovery is a separate paid add-on, not included in the standard Free or Pro plan.
 
-## What this means for Petit Planet
+## 對星嶼資料庫的影響
 
-- Free is suitable for initial development and a small trial. Its 500 MB database and 1 GB file storage may be enough at first, but the image library must be compressed and usage monitored.
+- Free is suitable for initial development and a small trial. Its 500 MB database and 1 GB file storage should be ample to start. The initial version will store blueprint images only; furniture images are excluded. Blueprint images should be compressed before upload and usage monitored.
 - Free does not provide automatic backups and a quiet project may pause after a week. It should not be treated as the final production backup solution.
 - Pro is a more practical production starting point if the site becomes regularly used: it avoids inactivity pausing and increases storage substantially. Its built-in daily backups only retain 7 days, however.
 - The requested backup policy (daily copies for 30 days, monthly copies, plus separately retained manual backups) is not met by the standard Pro backup retention. Team also provides only 14 days. Enterprise offers 30 days, but is likely excessive for this project.
