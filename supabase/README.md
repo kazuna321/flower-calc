@@ -2,7 +2,7 @@
 
 This folder contains the version-controlled database schema for 星嶼資料庫.
 
-**Status:** the initial migration has been successfully applied to a disposable local Supabase database in GitHub Actions. The expanded suite passed all 72 pgTAP assertions (53 structural checks, 16 role-based behavior checks, and 3 security-function checks), including anonymous-auth favorites and Storage image access. The migration has **not** been applied to a production Supabase project.
+**Status:** the initial migration has been successfully applied to a disposable local Supabase database in GitHub Actions. The expanded suite passed all 74 pgTAP assertions (58 structural checks and 16 role-based behavior checks), including anonymous-auth favorites and Storage image access. The migration has **not** been applied to a production Supabase project.
 
 ## What this migration creates
 
