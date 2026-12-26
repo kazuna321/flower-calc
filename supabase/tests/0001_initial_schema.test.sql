@@ -1,7 +1,17 @@
 -- Structural checks for the initial schema. These do not replace role-by-role RLS tests.
 begin;
 
-select plan(58);
+select plan(62);
+
+select ok(to_regclass('auth.users') is not null, 'Supabase Auth users table exists');
+select ok(to_regclass('auth.identities') is not null, 'Supabase Auth identities table exists');
+select ok(to_regclass('auth.mfa_factors') is not null, 'Supabase Auth MFA factors table exists');
+select ok(exists (
+  select 1 from pg_constraint
+  where conrelid = 'public.favorites'::regclass
+    and confrelid = 'auth.users'::regclass
+    and contype = 'f'
+), 'favorites retain a foreign-key relationship to Auth users');
 
 select ok(to_regclass('public.categories') is not null, 'categories table exists');
 select ok(to_regclass('public.tags') is not null, 'tags table exists');
