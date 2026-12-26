@@ -149,7 +149,7 @@ function renderBlueprintList() {
 function renderBlueprintForm(item = null) {
   const b = item || {};
   let imageRows = [...(b.images || [])].sort((x, y) => x.sort_order - y.sort_order);
-  const categoryOptions = data.blueprintCategories.filter(c => c.is_active).map(c => ({ value:c.id, label:c.name }));
+  const categoryOptions = data.blueprintCategories.filter(c => c.is_active || c.id === b.category_id).map(c => ({ value:c.id, label:c.is_active ? c.name : `${c.name}（已停用，僅供舊資料保留）` }));
   const selectedTags = new Set((b.tag_links || []).map(x => x.tag_id));
   modal.querySelector("#adminContent").innerHTML = `
     <div class="flex items-center justify-between gap-3"><h3 class="font-black text-lg">${item ? "編輯藍圖" : "新增藍圖"}</h3>${button("返回列表","adminBack",true)}</div>
@@ -167,6 +167,7 @@ function renderBlueprintForm(item = null) {
       <section><h4 class="font-bold text-sm mb-2">標籤</h4><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${data.tags.map(t => `<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="bpTag" value="${t.id}" ${selectedTags.has(t.id) ? "checked" : ""}> ${esc(t.name)}</label>`).join("") || '<p class="text-xs text-[#827568]">尚無標籤，請先到標籤管理新增。</p>'}</div></section>
       <div class="flex flex-wrap gap-2"><button id="adminSaveBlueprint" type="submit" class="rounded-xl bg-[#58775D] px-5 py-2.5 text-sm font-bold text-white">儲存藍圖</button>${button("取消","adminCancelBlueprint",true)}</div>
     </form>`;
+  modal.querySelector("#bpCategory").required = true;
   const imageManager = modal.querySelector("#bpImageManager");
   const renderImageManager = () => {
     const selectedFiles = [...modal.querySelector("#bpImages").files];
