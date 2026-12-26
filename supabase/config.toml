@@ -2,6 +2,11 @@
 # This file does not create or link a hosted Supabase project.
 project_id = "star-island-database"
 
+# Use non-default local DB ports to avoid collisions on hosted CI runners.
+[db]
+port = 55432
+shadow_port = 55430
+
 [auth]
 enabled = true
 enable_signup = true
