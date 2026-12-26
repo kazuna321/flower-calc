@@ -4,7 +4,7 @@
 
 ## Auth 使用者資料：可匯出，但必須分清楚用途
 
-Supabase 官方文件確認，可以在不同 Supabase 專案間遷移 auth schema 的資料，包括使用者與密碼雜湊。官方 CLI 備份範例也指出：`schema.sql` 不會重建 Supabase 管理的 auth/storage schema 定義，但 `data.sql` 可包含 Auth 使用者密碼雜湊、MFA factor secrets、有效 refresh tokens，以及 Storage 資料表中的 metadata。Storage 圖片等實體物件仍須另外複製。這些匯出檔案高度敏感，必須加密並限制存取。跨專案還原的相容性仍須在隔離環境驗證。參考官方 [Auth 專案遷移說明](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects) 與 [平台專案還原指南](https://supabase.com/docs/guides/self-hosting/restore-from-platform)。
+Supabase 官方文件確認，可以在不同 Supabase 專案間遷移 auth schema 的資料，包括使用者與密碼雜湊。請特別區分「schema 定義」與「資料列」：`schema.sql` 不會重建 Supabase 管理的 auth/storage schema 定義；但官方 Cloud-to-self-hosted 還原流程明確說明，使用 `supabase db dump --data-only` 產生的 `data.sql` 會包含 auth 與 storage schema 的資料列，包括 `auth.users`、密碼雜湊、MFA factor secrets 及有效 refresh tokens。這兩件事並不矛盾。Storage 圖片等實體物件仍須另外複製。這些匯出檔案高度敏感，必須加密並限制存取。跨專案還原的相容性仍須在隔離環境驗證，尤其官方這份完整操作指南的目標是 self-hosted，不能直接當成 Supabase Cloud-to-Cloud 還原保證。參考官方 [Auth 專案遷移說明](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects) 與 [平台專案還原指南](https://supabase.com/docs/guides/self-hosting/restore-from-platform)。
 
 ### A. 管理用帳號清冊（不是完整還原備份）
 
@@ -71,8 +71,8 @@ supabase db dump --remote="REPLACE_WITH_DATABASE_CONNECTION_STRING" -f data.sql 
 
 三個檔案的用途：
 - roles.sql：資料庫角色匯出。
-- schema.sql：自建 schema 的資料表、函式、觸發器、RLS 等定義；Supabase 管理的 auth/storage schema 定義不會由此檔案重建。
-- data.sql：資料列備份；依官方平台還原指南，可包含 Auth 使用者資料（例如密碼雜湊、MFA factor secrets、有效 refresh tokens）及 Storage metadata。Storage 圖片實體檔案仍須依下一節另行複製。
+- schema.sql：自建 schema 的資料表、函式、觸發器、RLS 等定義；Supabase 管理的 auth/storage schema 定義不會由此檔案重建。注意，這不代表 Auth/Storage 的資料列也被排除。
+- data.sql：資料列備份；依官方 Cloud-to-self-hosted 還原指南，`--data-only` 匯出會包含 Auth 資料列（例如使用者、密碼雜湊、MFA factor secrets、有效 refresh tokens）及 Storage metadata。Storage 圖片實體檔案仍須依下一節另行複製。CLI 文件中提到排除 managed schemas，應與 schema 定義匯出區分；官方還原指南明確指出 data dump 包含 auth/storage 資料列。
 
 **重要安全提醒：** `data.sql` 可能包含密碼雜湊、MFA 秘密與有效 refresh tokens，應視同登入憑證保護。只保存於管理員控制、加密且限制存取的位置；不得上傳 GitHub、雲端公開資料夾或傳送到聊天。還原驗證完成後，依你的保留政策安全刪除不再需要的臨時副本。
 
