@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   migrations:
-    if: github.ref == 'refs/heads/feature/star-island-database'
+    if: github.ref == 'refs/heads/feature/star-island-database' && contains(github.event.head_commit.message, '[run-supabase-migrations]')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
