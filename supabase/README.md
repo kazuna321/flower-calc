@@ -2,7 +2,7 @@
 
 This folder contains the version-controlled database schema for 星嶼資料庫.
 
-**Status:** the initial migration has been successfully applied to a disposable local Supabase database in GitHub Actions. The expanded suite passed all 74 pgTAP assertions (58 structural checks and 16 role-based behavior checks), including anonymous-auth favorites and Storage image access. The migration has **not** been applied to a production Supabase project.
+**Status:** the initial migration has been successfully applied to a disposable local Supabase database in GitHub Actions. The test suite currently defines 76 pgTAP assertions (58 structural checks and 18 role-based behavior checks), including anonymous-auth favorites, tag cleanup, hidden-blueprint favorite cleanup, and Storage image access. Check the latest GitHub Actions run before treating a particular commit as fully verified. The migration has **not** been applied to a production Supabase project.
 
 ## What this migration creates
 
@@ -24,6 +24,8 @@ The current browser app focuses on the blueprint catalogue and flower hybridizat
 - The user_roles table has no client grants. Assign the first admin manually in the SQL Editor after the admin account has been created.
 - The Storage bucket is private. The app creates short-lived signed URLs for images attached to public blueprints; draft/private images are only available to an MFA-authenticated admin.
 - Never put a Supabase service-role/secret key in index.html, GitHub Pages, or any browser code.
+- Account deletion is performed by the `delete-account` Edge Function. It validates the caller's bearer token, derives the target user ID from that token, refuses self-deletion of the sole admin account, and uses the service-role key only inside the Edge Function runtime. The browser cannot submit an arbitrary target user ID.
+- Deleting an ordinary account removes only that Auth user; the foreign key on `favorites.user_id` cascades to that user's favorites. Admin accounts must first have admin responsibility safely transferred before deletion.
 
 ## Migration workflow
 
@@ -59,6 +61,12 @@ The browser app must complete an MFA challenge so its access token has aal2 befo
 - If the email already belongs to an existing account, do not attempt to link it as if it were new. Supabase replaces the anonymous session when the existing account signs in. The app must first read the anonymous user's own favorites, then sign in, then insert those blueprint IDs under the signed-in account. Define and present a duplicate-favorite rule (keep existing favorites and add missing ones) before implementing that flow.
 - Never expose another user's anonymous rows through a broad RLS policy or a client-callable function that accepts an arbitrary source user ID.
 
+## Account deletion
+
+The account panel offers a two-step confirmation before calling the `delete-account` Edge Function. The function accepts only a POST request from the site's configured origin, validates the current access token with Supabase Auth, and obtains the deletion target exclusively from the verified user object. It checks the protected `user_roles` table and blocks deletion of the admin account. For an ordinary user, Auth deletion cascades to that user's favorites through the existing foreign key. The browser then clears only a pending favorite-merge record belonging to that same user and signs out locally.
+
+The function expects the standard Supabase Edge Function runtime secrets (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`). The service-role secret is read only in the server runtime and must never be copied into repository files, GitHub Pages, or browser configuration. No hosted function has been deployed by this change.
+
 ## Data notes
 
 - Furniture records preserve the source subcategory, set name, and acquisition method fields for the planned initial catalogue import. Furniture images are intentionally excluded from the initial import; the nullable `image_path` field is reserved for possible future use.
@@ -76,6 +84,7 @@ The browser app must complete an MFA challenge so its access token has aal2 befo
 - Continue adding edge-case tests as browser integration is implemented.
 - Keep the production project on Supabase Free only; use manual CLI database exports and separate image-file copies for backups unless a genuinely free and secure automated destination is verified.
 - Confirm Supabase project settings, email/password and anonymous sign-in settings, MFA enrollment, redirect URLs, and rate limits.
+- Deploy the `delete-account` Edge Function only after a free Supabase project is deliberately connected; its runtime uses Supabase-provided server-side environment secrets and no secret is committed to Git.
 - Complete browser-side signed-URL refresh, image cleanup/retry, and UI error-state handling.
 - Implement the safe existing-account favorite merge described above.
 - Confirm the free-plan limits and a genuinely zero-cost backup destination before deciding how backups will be handled. Do not enable paid backups or upgrades.

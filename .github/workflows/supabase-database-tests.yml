@@ -37,6 +37,14 @@ jobs:
             node --input-type=module --check < "$file"
           done
 
+      - name: Check account deletion Edge Function types
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check account deletion Edge Function
+        run: deno check supabase/functions/delete-account/index.ts
+
       - name: Start local Supabase stack
         run: supabase start
 

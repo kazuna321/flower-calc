@@ -133,6 +133,26 @@ export async function retryPendingFavoriteMerge() {
   }
 }
 
+export async function deleteMyAccount() {
+  const api = requireClient();
+  const { data: sessionData } = await api.auth.getSession();
+  const userId = sessionData.session?.user?.id;
+  if (!userId) throw new Error("目前沒有登入中的帳號。");
+
+  // The Edge Function derives the target user from the verified bearer token.
+  // No user ID or privileged key is accepted from the browser.
+  const result = await unwrap(api.functions.invoke("delete-account", { method: "POST" }));
+
+  try {
+    const pending = JSON.parse(window.localStorage.getItem(PENDING_FAVORITE_MERGE_KEY) || "null");
+    if (pending?.userId === userId) window.localStorage.removeItem(PENDING_FAVORITE_MERGE_KEY);
+  } catch {
+    // A malformed local retry record must not prevent local sign-out.
+  }
+  await unwrap(api.auth.signOut({ scope: "local" }));
+  return result;
+}
+
 export async function signOut() {
   return await unwrap(requireClient().auth.signOut());
 }

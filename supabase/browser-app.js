@@ -1,7 +1,7 @@
 import {
   isSupabaseConfigured, getSession, ensureAnonymousSession,
   signUpWithEmail, signInWithEmail, retryPendingFavoriteMerge, signOut, sendPasswordReset,
-  updatePassword, getAdminStatus, listMfaFactors, enrollMfa, challengeMfa, verifyMfa,
+  updatePassword, deleteMyAccount, getAdminStatus, listMfaFactors, enrollMfa, challengeMfa, verifyMfa,
   getConfigurationStatus
 } from "./browser-client.js";
 
@@ -94,10 +94,32 @@ if (!root) {
       const actions = [];
       if (!user.is_anonymous) actions.push(button("accountChangePassword","變更密碼",true));
       actions.push(button("accountLogout","登出",true));
+      actions.push('<button id="accountDelete" type="button" class="rounded-xl border border-[#D8A19A] bg-white px-4 py-2.5 text-sm font-bold text-[#A34E48]">刪除帳號</button>');
       $("accountSessionActions").innerHTML = actions.join("");
       $("accountLogout")?.addEventListener("click", async () => {
         try { await signOut(); message("已登出。"); await refreshSession(); }
         catch (e) { message(e.message, true); }
+      });
+      $("accountDelete")?.addEventListener("click", async () => {
+        const confirmed = window.confirm(
+          "確定要永久刪除此帳號嗎？此操作無法復原，這個帳號的收藏也會一併刪除。"
+        );
+        if (!confirmed) return;
+        const phrase = window.prompt('最後確認：請輸入 DELETE 才會刪除帳號。');
+        if (phrase !== "DELETE") {
+          message("未輸入正確確認文字，帳號沒有刪除。", true);
+          return;
+        }
+        const control = $("accountDelete");
+        if (control) { control.disabled = true; control.textContent = "正在刪除…"; }
+        try {
+          await deleteMyAccount();
+          message("帳號與該帳號的收藏已刪除。");
+          await refreshSession();
+        } catch (e) {
+          message(e.message, true);
+          if (control) { control.disabled = false; control.textContent = "刪除帳號"; }
+        }
       });
       $("accountChangePassword")?.addEventListener("click", async () => {
         const next = prompt("請輸入新的密碼（至少 6 個字元）：");
