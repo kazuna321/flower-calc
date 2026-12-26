@@ -94,7 +94,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 set local role authenticated;
 select is((select count(*)::integer from public.blueprints), 3, 'admin at aal2 can read public, private, and draft blueprints');
 select ok((select count(*)::integer from public.admin_audit_logs) > 0, 'admin at aal2 can read audit logs');
-select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 2, 'admin at aal2 can read public and private blueprint images');
+select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 3, 'admin at aal2 can read public, private, and draft blueprint images');
 delete from public.tags where id = '30000000-0000-4000-8000-000000000001';
 select is((select count(*)::integer from public.blueprint_tags where tag_id = '30000000-0000-4000-8000-000000000001'), 0, 'deleting a tag removes its blueprint links only');
 update public.blueprints set status = 'private'
