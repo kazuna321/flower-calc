@@ -397,8 +397,8 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
   const chosenCover = requestedCover && orderedIds.includes(requestedCover)
     ? requestedCover
     : (available.find(image => image.is_cover)?.id || orderedIds[0] || null);
-  if (!chosenCover) {
-    throw new Error("每張藍圖都需要封面圖片，請先上傳並指定封面。");
+  if (!chosenCover && status === "public") {
+    throw new Error("公開藍圖需要至少一張圖片並指定封面；草稿或私人藍圖可以暫時沒有圖片。");
   }
 
   // Clear the previous cover before assigning another one (partial unique index).
