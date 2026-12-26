@@ -295,7 +295,8 @@ export async function adminListCategories(scope) {
 }
 
 export async function adminListTags() {
-  return await unwrap(requireClient().from("tags").select("id,name").order("name"));
+  return await unwrap(requireClient().from("tags")
+    .select("id,name,tag_links:blueprint_tags(count)").order("name"));
 }
 
 export async function adminSaveCategory({ id, scope, name, slug, sort_order = 0, is_active = true }) {
