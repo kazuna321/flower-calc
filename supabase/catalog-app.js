@@ -73,7 +73,7 @@ function cardMarkup(row, favoritePage = false) {
   const favorite = state.favoriteIds.has(row.id);
   return `<article class="rounded-2xl overflow-hidden border border-[#E7EEDF] bg-white shadow-sm flex flex-col">
     <button type="button" data-open="${esc(row.id)}" class="text-left">
-      ${cover?.url ? `<img src="${esc(cover.url)}" alt="${esc(cover.alt_text || row.title)}" loading="lazy" class="w-full aspect-[4/3] object-cover bg-[#E7EEDF]">` : '<div class="w-full aspect-[4/3] bg-[#E7EEDF] flex items-center justify-center text-4xl">🌿</div>'}
+      ${cover?.url ? `<img data-card-cover src="${esc(cover.url)}" alt="${esc(cover.alt_text || row.title)}" loading="lazy" class="w-full aspect-[4/3] object-cover bg-[#E7EEDF]">` : '<div class="w-full aspect-[4/3] bg-[#E7EEDF] flex items-center justify-center text-4xl">🌿</div>'}
       <div class="p-3 pb-1"><div class="text-[11px] text-[#827568]">${esc(row.category?.name || "未分類")}</div>
         <h3 class="font-black text-[#414C3D] mt-1">${esc(row.title)}</h3>
         <div class="flex flex-wrap gap-1 mt-2">${tags.slice(0,4).map(tag=>`<span class="rounded-full bg-[#F1F4EB] px-2 py-1 text-[10px] text-[#58775D]">${esc(tag)}</span>`).join("")}</div>
@@ -86,6 +86,14 @@ function cardMarkup(row, favoritePage = false) {
   </article>`;
 }
 function bindCards(host) {
+  host.querySelectorAll("img[data-card-cover]").forEach(img => img.addEventListener("error", () => {
+    const fallback = document.createElement("div");
+    fallback.className = "w-full aspect-[4/3] bg-[#E7EEDF] flex items-center justify-center text-4xl";
+    fallback.setAttribute("role", "img");
+    fallback.setAttribute("aria-label", "藍圖圖片暫時無法載入");
+    fallback.textContent = "🌿";
+    img.replaceWith(fallback);
+  }, { once: true }));
   host.querySelectorAll("[data-open]").forEach(btn => btn.addEventListener("click", () => openDetail(btn.dataset.open)));
   host.querySelectorAll("[data-favorite]").forEach(btn => btn.addEventListener("click", async () => {
     const id = btn.dataset.favorite, old = state.favoriteIds.has(id), next = !old;
@@ -97,7 +105,12 @@ function bindCards(host) {
       btn.textContent = next ? "♥ 已收藏" : "♡ 收藏";
       btn.className = "rounded-full border px-3 py-1.5 text-xs font-bold " +
         (next ? "bg-[#F8E9E6] border-[#E9C6C2] text-[#A34E48]" : "bg-white border-[#D5DFD0] text-[#58775D]");
-      if ($("favoriteGrid") && ! $("favoriteGrid").classList.contains("hidden")) renderFavorites();
+      if (host.id === "favoriteGrid" && !next) {
+        state.favorites = state.favorites.filter(row => row.id !== id);
+        renderFavorites();
+      } else if ($("favoriteGrid") && !$("favoriteGrid").classList.contains("hidden")) {
+        renderFavorites();
+      }
       if (state.activeDetail?.id === id) renderDetail(state.activeDetail);
     } catch (error) {
       status(host.id === "favoriteGrid" ? "favoriteStatus" : "blueprintStatus", "收藏未能更新：" + error.message, true);
@@ -193,6 +206,9 @@ function ensureImageViewer() {
   imageViewer.setAttribute("aria-label", "藍圖圖片檢視");
   imageViewer.innerHTML = '<button type="button" data-viewer-close class="absolute top-3 right-3 z-10 w-10 h-10 rounded-full bg-white/15 text-white text-2xl" aria-label="關閉圖片">×</button><button type="button" data-viewer-prev class="absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 text-white text-2xl" aria-label="上一張圖片">‹</button><figure class="w-full h-full flex flex-col items-center justify-center gap-3"><img data-viewer-image class="max-h-[82vh] max-w-full object-contain rounded-lg" alt=""><figcaption data-viewer-caption class="text-sm text-white/80 text-center"></figcaption></figure><button type="button" data-viewer-next class="absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 text-white text-2xl" aria-label="下一張圖片">›</button>';
   document.body.appendChild(imageViewer);
+  imageViewer.querySelector("[data-viewer-image]").addEventListener("error", () => {
+    imageViewer.querySelector("[data-viewer-caption]").textContent = "圖片暫時無法載入，請稍後重新開啟。";
+  });
   imageViewer.querySelector("[data-viewer-close]").addEventListener("click", closeImageViewer);
   imageViewer.addEventListener("click", event => { if (event.target === imageViewer) closeImageViewer(); });
   imageViewer.querySelector("[data-viewer-prev]").addEventListener("click", () => moveViewer(-1));
@@ -234,7 +250,7 @@ function renderDetail(row) {
   const favorite = state.favoriteIds.has(row.id);
   $("blueprintDetailTitle").textContent = row.title;
   host.innerHTML = `
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${images.map((img,index)=>`<button type="button" data-detail-image="${index}" class="block w-full overflow-hidden rounded-xl focus:outline-none focus:ring-2 focus:ring-[#58775D]" aria-label="放大檢視第 ${index+1} 張圖片"><img src="${esc(img.url)}" alt="${esc(img.alt_text||row.title)}" loading="lazy" class="w-full aspect-[4/3] object-cover rounded-xl bg-[#E7EEDF]"></button>`).join("") || '<div class="aspect-[4/3] rounded-xl bg-[#E7EEDF] flex items-center justify-center text-5xl">🌿</div>'}</div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${images.map((img,index)=>`<button type="button" data-detail-image="${index}" class="block w-full overflow-hidden rounded-xl focus:outline-none focus:ring-2 focus:ring-[#58775D]" aria-label="放大檢視第 ${index+1} 張圖片"><img data-detail-image-content src="${esc(img.url)}" alt="${esc(img.alt_text||row.title)}" loading="lazy" class="w-full aspect-[4/3] object-cover rounded-xl bg-[#E7EEDF]"></button>`).join("") || '<div class="aspect-[4/3] rounded-xl bg-[#E7EEDF] flex items-center justify-center text-5xl">🌿</div>'}</div>
     <div class="flex flex-wrap gap-2 mt-4 items-center"><span class="text-xs rounded-full bg-[#E7EEDF] px-3 py-1 text-[#58775D]">${esc(row.category?.name||"未分類")}</span>${tags.map(tag=>`<span class="text-xs rounded-full bg-white border border-[#D5DFD0] px-3 py-1 text-[#827568]">${esc(tag)}</span>`).join("")}</div>
     <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
       <div><span class="text-xs text-[#827568]">作者</span><p class="font-semibold text-[#414C3D]">${esc(row.author||"未提供")}</p></div>
@@ -247,6 +263,14 @@ function renderDetail(row) {
       <button type="button" id="detailShare" class="rounded-xl border border-[#91A98D] bg-white px-4 py-2.5 text-sm font-bold text-[#58775D]">分享此藍圖</button>
       ${safeHttpUrl(row.source_url) ? `<a href="${esc(safeHttpUrl(row.source_url))}" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-[#D5DFD0] bg-white px-4 py-2.5 text-sm font-bold text-[#58775D]">查看來源 ↗</a>` : ""}
     </div>`;
+  host.querySelectorAll("img[data-detail-image-content]").forEach(img => img.addEventListener("error", () => {
+    const fallback = document.createElement("div");
+    fallback.className = "w-full aspect-[4/3] rounded-xl bg-[#E7EEDF] flex items-center justify-center text-4xl";
+    fallback.setAttribute("role", "img");
+    fallback.setAttribute("aria-label", "藍圖圖片暫時無法載入");
+    fallback.textContent = "🌿";
+    img.replaceWith(fallback);
+  }, { once: true }));
   host.querySelectorAll("[data-detail-image]").forEach(btn => btn.addEventListener("click", () => openImageViewer(images, Number(btn.dataset.detailImage))));
   $("detailCopyCode")?.addEventListener("click",async()=>{
     try { await navigator.clipboard.writeText(row.blueprint_code); $("detailCopyCode").textContent="已複製"; }
