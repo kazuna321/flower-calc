@@ -42,7 +42,7 @@ Do not make schema edits directly in the remote Table Editor or SQL Editor after
 
 ## Backup procedure
 
-See [BACKUP_GUIDE.md](./BACKUP_GUIDE.md) for the free, manual database and Storage image backup steps. Important: the CLI exports exclude Supabase-managed Auth and Storage metadata, so this procedure is not yet a complete account-level disaster-recovery solution. Do not treat it as a full restore guarantee.
+See [BACKUP_GUIDE.md](./BACKUP_GUIDE.md) for the free, manual database and Storage image backup steps. The CLI schema dump does not recreate Supabase-managed Auth/Storage schema definitions, while the data dump can include Auth records (including password hashes, MFA factor secrets, and active refresh tokens) and Storage metadata; Storage image binaries are copied separately. Cross-project Auth/MFA restore and the complete disaster-recovery procedure have not yet been tested for this project, so do not treat them as a verified restore guarantee.
 
 ## First admin account
 
