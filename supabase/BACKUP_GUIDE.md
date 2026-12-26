@@ -4,7 +4,7 @@
 
 ## Auth 使用者資料：可匯出，但必須分清楚用途
 
-Supabase 官方文件確認，管理員可在 Dashboard 的 SQL Editor 查詢 auth.users 與 auth.identities，並將查詢結果匯出 CSV；也確認可透過 PostgreSQL pg_dump / psql 遷移整個 auth schema（包含使用者與密碼雜湊）。但 Supabase CLI 的 supabase db dump 會刻意排除 auth、storage 等平台管理 schema，因此不能只依賴前面的三個 CLI dump 檔案。參考官方 [使用者資料管理](https://supabase.com/docs/guides/auth/managing-user-data) 與 [Auth 專案遷移說明](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects)。
+Supabase 官方文件確認，可以在不同 Supabase 專案間遷移 auth schema 的資料，包括使用者與密碼雜湊。官方 CLI 備份範例也指出：`schema.sql` 不會重建 Supabase 管理的 auth/storage schema 定義，但 `data.sql` 可包含 Auth 使用者密碼雜湊、MFA factor secrets、有效 refresh tokens，以及 Storage 資料表中的 metadata。Storage 圖片等實體物件仍須另外複製。這些匯出檔案高度敏感，必須加密並限制存取。跨專案還原的相容性仍須在隔離環境驗證。參考官方 [Auth 專案遷移說明](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects) 與 [平台專案還原指南](https://supabase.com/docs/guides/self-hosting/restore-from-platform)。
 
 ### A. 管理用帳號清冊（不是完整還原備份）
 
@@ -15,11 +15,11 @@ select * from auth.users;
 select * from auth.identities;
 ~~~
 
-這些 CSV 可能包含電子郵件、電話、使用者 metadata、登入識別資料，以及 auth.users 中的密碼雜湊欄位。它們是高度敏感資料，必須加密保存、限制存取，絕不可放到 GitHub、網站或聊天訊息中。CSV 清冊可協助盤點帳號，**不能單獨當作可直接匯入還原的完整備份**；它也不涵蓋整個 Auth schema、所有登入狀態或專案 Auth 設定。
+這些 CSV 可能包含電子郵件、電話、使用者 metadata、登入識別資料，以及密碼雜湊欄位。它們是高度敏感資料，必須加密保存、限制存取，絕不可放到 GitHub、網站或聊天訊息中。CSV 清冊只作帳號盤點，不應取代完整資料庫備份，也不包含完整 MFA 因子、refresh token、Auth schema 及專案設定。
 
 ### B. 完整 Auth schema 邏輯備份（進階；尚未驗證前不要自行還原）
 
-Supabase 官方 KB 說明可使用 PostgreSQL pg_dump / psql 遷移整個 auth schema，包含使用者及密碼雜湊；這與 supabase db dump 不同。這個步驟涉及 Supabase 管理的 schema，且沒有官方提供的一鍵通用腳本。若未來需要完整帳號復原，必須先在另一個全新、免費的測試專案驗證匯出與還原流程，確認資料表相容、登入、密碼、身份連結及管理員 TOTP MFA 都正常，再考慮作為正式備份程序。測試期間不得覆蓋正式專案，也不得改動正式資料。
+Supabase 官方 KB 說明可透過 PostgreSQL 備份/還原流程遷移 Auth 資料；官方平台還原指南的 CLI 範例亦顯示，`data.sql` 會包含 Auth 資料（包括密碼雜湊、MFA factor secrets 與有效 refresh tokens），而 Auth schema 的定義由目標 Supabase 環境提供。這不代表任意版本間都能直接匯入，也不代表官方保證所有 Supabase Cloud 專案間的完整還原步驟相同。未來若要把它列為本專案可用的備份程序，必須先在另一個隔離、免費且獲授權的測試環境驗證資料匯出、匯入順序、schema 版本、登入、密碼、身份連結及管理員 TOTP MFA。不得在正式資料庫上試做。
 
 即使 Auth schema 成功移轉，新的 Supabase 專案通常有不同的 JWT signing key，舊 access token 會失效，使用者需要重新登入；Auth 設定、API keys、Storage 物件與其他專案設定也必須另外設定。不要把舊專案的 signing key 或 service-role key 放入備份檔或 Git。管理員 TOTP MFA 的可復原性必須在隔離測試專案中實際驗證，不可只憑使用者資料 CSV 推定已備份。
 
@@ -30,7 +30,7 @@ Supabase 目前另有 Beta 版「Restore to a New Project」，官方說明它�
 
 ### D. MFA 的復原驗證要求
 
-Supabase Auth 的 TOTP MFA 透過 Auth factor APIs 管理。Auth schema 遷移文件確認可遷移整個 Auth schema，但官方文件沒有在本專案情境中保證管理員已註冊的 TOTP 因子與秘密在跨專案還原後一定能正常使用。因此，在沒有隔離環境測試前，必須將管理員 MFA 標示為「待驗證」，不可假設只要 auth schema 匯入成功就能登入管理後台。正式啟用前，管理員應保留可用的第二個驗證器作為備援，並驗證新環境的 TOTP challenge/verify、AAL2 權限與恢復流程。TOTP 本身可免費使用，但這不代表跨專案 MFA 備份已獲保證。官方文件：https://supabase.com/docs/guides/auth/auth-mfa
+Supabase 官方平台還原指南指出，CLI 的 `data.sql` 可包含 MFA factor secrets 與有效 refresh tokens；因此 TOTP 因子資料有機會隨 Auth 資料一起備份。但這份文件的示範目標是 self-hosted 環境，不能直接視為本專案未來在 Supabase Cloud 新專案上的端到端保證。仍須在隔離環境實際驗證因子狀態、TOTP challenge/verify、session AAL2、管理員 RLS 與圖片存取權限。在演練通過前，管理員 MFA 仍標示為「待驗證」。正式啟用前，管理員應保留可用的第二個驗證器作為備援，並驗證新環境的 TOTP challenge/verify、AAL2 權限與恢復流程。TOTP 本身可免費使用，但這不代表跨專案 MFA 備份已獲保證。官方文件：https://supabase.com/docs/guides/auth/auth-mfa
 
 ### E. Auth 還原演練的驗收清單（尚未執行）
 
@@ -40,7 +40,7 @@ Supabase Auth 的 TOTP MFA 透過 Auth factor APIs 管理。Auth schema 遷移�
 2. 使用 Supabase 官方 Auth migration 指引選擇完整 auth schema 匯出/匯入方式。官方目前沒有一鍵通用腳本；在確認目標 Auth schema 版本與匯入順序之前，不執行資料匯入。
 3. 匯入後比對三類資料筆數及測試帳號 UUID；確認原本的 `public.favorites.user_id` 與 `public.user_roles.user_id` 仍指向相同 Auth UUID。
 4. 使用專用測試帳號驗證電子郵件/密碼登入。若 signing key 不同，預期舊 session/token 失效，必須重新登入；不得為了保留舊 token 而隨意複製或重用 signing key。
-5. 若測試管理員 TOTP 因子有遷移，驗證該因子是否仍列為 verified，並實際完成 challenge/verify，確認 session 升級至 `aal2)，再驗證管理員 RLS 與圖片存取權限。
+5. 若測試管理員 TOTP 因子有遷移，驗證該因子是否仍列為 verified，並實際完成 challenge/verify，確認 session 升級至 `aal2`，再驗證管理員 RLS 與圖片存取權限。
 6. 若 MFA 因子無法正常驗證，使用受控的管理員恢復程序重新註冊 TOTP；不可直接修改 `auth.mfa_factors` 內部欄位來繞過驗證。
 7. 測試新註冊使用者流程，確認 Auth 相關 trigger/設定與 email redirect 行為正常；再確認既有使用者的收藏不會遺失或串到其他帳號。
 8. 記錄成功/失敗結果、CLI/PostgreSQL 版本、Auth schema 版本與剩餘缺口。只有整套演練通過，才可把對應備份方式標記為「已驗證」。
@@ -70,11 +70,11 @@ supabase db dump --remote="REPLACE_WITH_DATABASE_CONNECTION_STRING" -f data.sql 
 ~~~
 
 三個檔案的用途：
-- roles.sql：自訂資料庫角色匯出。
-- schema.sql：資料表、函式、觸發器、RLS 等自建 schema 內容。
-- data.sql：自建資料表的資料列。
+- roles.sql：資料庫角色匯出。
+- schema.sql：自建 schema 的資料表、函式、觸發器、RLS 等定義；Supabase 管理的 auth/storage schema 定義不會由此檔案重建。
+- data.sql：資料列備份；依官方平台還原指南，包含 Auth 使用者資料（例如密碼雜湊、MFA factor secrets、有效 refresh tokens）及 Storage metadata 資料。Storage 圖片實體檔案仍須依下一節另行複製。
 
-Supabase CLI 會排除受管理的 schema；請勿把這三個檔案誤認為包含 Auth 使用者與 Storage metadata 的完整資料庫映像。匯出後檢查三個檔案都存在且不是空檔，記錄執行日期、專案識別碼與 CLI 版本。不要把密碼寫進備份紀錄。
+請勿將這三個檔案視為已經完成跨專案還原驗證。匯出後檢查三個檔案都存在且不是空檔，記錄執行日期、專案識別碼與 CLI 版本。不要把密碼寫進備份紀錄。官方參考：[平台專案還原指南](https://supabase.com/docs/guides/self-hosting/restore-from-platform)。
 
 ## 三、備份藍圖圖片
 
@@ -100,7 +100,7 @@ supabase storage cp --experimental --remote=REPLACE_WITH_PROJECT_REF -r ss:///ca
 - CLI 版本。
 - schema.sql、data.sql、roles.sql 是否成功產生。
 - Storage 圖片複製是否完成、檔案數量與總大小。
-- Auth 使用者與 MFA 資料未包含在這套 CLI 備份中。
+- Auth 資料雖可由 CLI data dump 匯出，但跨專案還原與 TOTP MFA 尚未在本專案驗證。
 - 執行者與任何錯誤訊息摘要。
 
 建議目錄結構：
@@ -124,7 +124,7 @@ star-island-backups/
 
 **不要直接把備份 SQL 套用到仍在使用中的正式資料庫。** 不要使用 supabase db reset --remote；該命令會破壞遠端資料庫。
 
-還原到新專案時，必須先依 Supabase 官方還原文件處理預設權限、角色、schema 與 data 的順序，再套用本專案 migration 所建立的必要設定，最後上傳圖片並驗證 object path、圖片 metadata、RLS 與 signed URL。Auth 使用者與 MFA 因子仍需獨立處理；在該部分有經測試的流程前，不能宣稱還原完成。
+還原到新專案時，必須先依 Supabase 官方還原文件處理預設權限、角色、schema 與 data 的順序，再套用本專案 migration 所建立的必要設定，最後上傳圖片並驗證 object path、圖片 metadata、RLS 與 signed URL。Auth 資料應先確認 data.sql 是否包含預期資料，並在隔離環境驗證匯入；即使 Auth 資料已匯入，仍須重新設定/確認 Auth provider、redirect URL、郵件設定、API keys 與簽章金鑰。若簽章金鑰不同，使用者需重新登入。Storage 實體圖片、Edge Functions 與專案設定也須另行處理。
 
 ## 官方操作文件
 
