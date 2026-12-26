@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const state = {
   category: "", tags: new Set(), search: "", offset: 0, limit: 24,
   rows: [], favorites: [], favoriteIds: new Set(), categories: [], tagsList: [],
-  loading: false, hasMore: true, activeDetail: null, favoriteCategory: "", favoriteTags: new Set()
+  loading: false, loadRequestId: 0, hasMore: true, activeDetail: null, favoriteCategory: "", favoriteTags: new Set()
 };
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -32,7 +32,7 @@ function renderCategoryFilters() {
     class="rounded-full border min-h-10 px-3 py-2 text-xs font-bold ${state.category===item.id ? "bg-[#58775D] text-white border-[#58775D]" : "bg-white text-[#58775D] border-[#D5DFD0]"}">${esc(item.name)}</button>`).join("");
   host.querySelectorAll("[data-category]").forEach(btn => btn.addEventListener("click", () => {
     state.category = btn.dataset.category; state.offset = 0; state.rows = []; state.hasMore = true;
-    renderCategoryFilters(); loadBlueprints();
+    renderCategoryFilters(); loadBlueprints(true);
   }));
 }
 function renderTagFilters() {
@@ -44,7 +44,7 @@ function renderTagFilters() {
     const id = btn.dataset.tag;
     state.tags.has(id) ? state.tags.delete(id) : state.tags.add(id);
     state.offset = 0; state.rows = []; state.hasMore = true;
-    renderTagFilters(); loadBlueprints();
+    renderTagFilters(); loadBlueprints(true);
   }));
 }
 function renderFavoriteFilters() {
@@ -130,23 +130,32 @@ async function loadBlueprints(reset = false) {
     status("blueprintStatus","雲端資料庫尚未設定。完成免費 Supabase 設定後，這裡就會載入公開藍圖。");
     return;
   }
-  if (state.loading) return;
+  // A new filter/search request supersedes any older in-flight request.
+  // Pagination remains blocked while the current request is still loading.
+  if (state.loading && !reset) return;
   if (reset) { state.offset = 0; state.rows = []; state.hasMore = true; }
+  const requestId = ++state.loadRequestId;
+  const requestOffset = state.offset;
   state.loading = true;
   status("blueprintStatus","正在載入公開藍圖……");
   try {
     const batch = await listPublicBlueprints({
       search: state.search, categoryId: state.category,
-      tagIds: [...state.tags], limit: state.limit, offset: state.offset
+      tagIds: [...state.tags], limit: state.limit, offset: requestOffset
     });
+    if (requestId !== state.loadRequestId) return;
     state.rows = reset ? batch : [...state.rows, ...batch];
-    state.offset += batch.length;
+    state.offset = requestOffset + batch.length;
     state.hasMore = batch.length === state.limit;
     renderBlueprints();
     status("blueprintStatus",`目前顯示 ${state.rows.length} 筆藍圖。`);
   } catch (error) {
-    status("blueprintStatus","藍圖載入失敗：" + error.message,true);
-  } finally { state.loading = false; }
+    if (requestId === state.loadRequestId) {
+      status("blueprintStatus","藍圖載入失敗：" + error.message,true);
+    }
+  } finally {
+    if (requestId === state.loadRequestId) state.loading = false;
+  }
 }
 async function refreshFavorites() {
   if (!isSupabaseConfigured) {
