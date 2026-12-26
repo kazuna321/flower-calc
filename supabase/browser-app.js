@@ -1,6 +1,6 @@
 import {
   isSupabaseConfigured, getSession, ensureAnonymousSession,
-  signUpWithEmail, signInWithEmail, signOut, sendPasswordReset,
+  signUpWithEmail, signInWithEmail, retryPendingFavoriteMerge, signOut, sendPasswordReset,
   updatePassword, getAdminStatus, listMfaFactors, enrollMfa, challengeMfa, verifyMfa,
   getConfigurationStatus
 } from "./browser-client.js";
@@ -68,6 +68,14 @@ if (!root) {
     }
     try {
       const session = await getSession();
+      if (session?.user && !session.user.is_anonymous) {
+        const merge = await retryPendingFavoriteMerge();
+        if (merge.status === "success") {
+          message(`已成功同步 ${merge.count} 筆原本的匿名收藏。`);
+        } else if (merge.status === "error") {
+          message(`登入已成功，但匿名收藏尚未同步：${merge.message}。系統會保留資料並在下次載入時重試。`, true);
+        }
+      }
       if (!session) {
         $("accountSessionText").textContent = "尚未登入。瀏覽公開藍圖不需要帳號；第一次收藏時會自動建立匿名帳號。";
         $("accountSessionActions").innerHTML = button("accountGuest","以匿名身分開始收藏",true);
@@ -187,9 +195,13 @@ if (!root) {
   $("accountSignIn").addEventListener("click", async () => {
     busy(["accountSignUp","accountSignIn"], true);
     try {
-      await signInWithEmail(email("loginEmail"), password("loginPassword"));
-      message("登入成功；若原本有匿名收藏，已嘗試合併至此帳號。");
+      const result = await signInWithEmail(email("loginEmail"), password("loginPassword"));
       await refreshSession();
+      if (result.favoriteMergeError) {
+        message(`登入已成功，但匿名收藏同步失敗：${result.favoriteMergeError}`, true);
+      } else if (!result.favoriteMergePending) {
+        message("登入成功。");
+      }
     } catch (e) { message(e.message, true); }
     finally { busy(["accountSignUp","accountSignIn"], false); }
   });
