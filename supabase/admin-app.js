@@ -93,23 +93,58 @@ function renderOverview() {
 }
 
 function renderBlueprintList() {
-  const rows = data.blueprints.map(b => `
-    <div class="rounded-xl border border-[#E7EEDF] bg-white p-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="min-w-0"><div class="font-bold">${esc(b.title)}</div><div class="text-xs text-[#827568] mt-1">${esc(b.category?.name)} · ${statusLabel(b.status)} · ${new Date(b.updated_at).toLocaleDateString("zh-TW")}</div></div>
-      <div class="flex gap-2"><button type="button" data-edit-blueprint="${b.id}" class="rounded-lg border border-[#91A98D] px-3 py-2 text-sm font-bold text-[#58775D]">編輯</button><button type="button" data-delete-blueprint="${b.id}" class="rounded-lg border border-[#E6C8C3] px-3 py-2 text-sm font-bold text-[#A34E48]">刪除</button></div>
-    </div>`).join("");
+  const categoryOptions = data.blueprintCategories.map(c =>
+    `<option value="${esc(c.id)}">${esc(c.name)}</option>`
+  ).join("");
   modal.querySelector("#adminContent").innerHTML = `
-    <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-black text-lg">藍圖資料</h3><p class="text-xs text-[#827568] mt-1">公開、私人與草稿都會列在這裡。</p></div>${button("＋ 新增藍圖","adminNewBlueprint")}</div>
-    <div class="space-y-2 mt-4">${rows || '<p class="text-sm text-[#827568] py-6 text-center">目前沒有藍圖資料。</p>'}</div>`;
+    <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-black text-lg">藍圖資料</h3><p class="text-xs text-[#827568] mt-1">可搜尋名稱、作者、備註與標籤，並依分類或狀態篩選。</p></div>${button("＋ 新增藍圖","adminNewBlueprint")}</div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4">
+      <input id="adminBlueprintSearch" type="search" placeholder="搜尋藍圖名稱、作者、備註或標籤…" aria-label="搜尋管理中的藍圖" class="${cls} sm:col-span-1">
+      <select id="adminBlueprintCategory" aria-label="依分類篩選" class="${cls}"><option value="">全部分類</option>${categoryOptions}</select>
+      <select id="adminBlueprintStatus" aria-label="依公開狀態篩選" class="${cls}"><option value="">全部狀態</option><option value="public">公開</option><option value="private">私人</option><option value="draft">草稿</option></select>
+    </div>
+    <div class="flex items-center justify-between gap-2 mt-3"><p id="adminBlueprintCount" class="text-xs text-[#827568]" role="status" aria-live="polite"></p><button type="button" id="adminBlueprintClear" class="text-xs font-bold text-[#58775D] underline">清除篩選</button></div>
+    <div id="adminBlueprintRows" class="space-y-2 mt-3"></div>`;
+  const search = modal.querySelector("#adminBlueprintSearch");
+  const category = modal.querySelector("#adminBlueprintCategory");
+  const status = modal.querySelector("#adminBlueprintStatus");
+  const rowsHost = modal.querySelector("#adminBlueprintRows");
+  const count = modal.querySelector("#adminBlueprintCount");
+  const renderRows = () => {
+    const term = search.value.trim().toLocaleLowerCase();
+    const filtered = data.blueprints.filter(b => {
+      if (category.value && b.category_id !== category.value) return false;
+      if (status.value && b.status !== status.value) return false;
+      if (!term) return true;
+      const searchable = [
+        b.title, b.author, b.notes, b.category?.name,
+        ...(b.tag_links || []).map(link => data.tags.find(tag => tag.id === link.tag_id)?.name || "")
+      ].join(" ").toLocaleLowerCase();
+      return searchable.includes(term);
+    });
+    count.textContent = `顯示 ${filtered.length} / ${data.blueprints.length} 張藍圖`;
+    rowsHost.innerHTML = filtered.map(b => `
+      <div class="rounded-xl border border-[#E7EEDF] bg-white p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0 flex-1"><div class="font-bold break-words">${esc(b.title)}</div><div class="text-xs text-[#827568] mt-1">${esc(b.category?.name || "未分類")} · ${statusLabel(b.status)} · ${new Date(b.updated_at).toLocaleDateString("zh-TW")}</div></div>
+        <div class="flex gap-2 shrink-0"><button type="button" data-edit-blueprint="${b.id}" class="rounded-lg border border-[#91A98D] px-3 py-2 text-sm font-bold text-[#58775D]">編輯</button><button type="button" data-delete-blueprint="${b.id}" class="rounded-lg border border-[#E6C8C3] px-3 py-2 text-sm font-bold text-[#A34E48]">刪除</button></div>
+      </div>`).join("") || '<p class="text-sm text-[#827568] py-6 text-center">沒有符合條件的藍圖。</p>';
+    rowsHost.querySelectorAll("[data-edit-blueprint]").forEach(btn => btn.addEventListener("click", () =>
+      renderBlueprintForm(data.blueprints.find(b => b.id === btn.dataset.editBlueprint))));
+    rowsHost.querySelectorAll("[data-delete-blueprint]").forEach(btn => btn.addEventListener("click", async () => {
+      const blueprint = data.blueprints.find(b => b.id === btn.dataset.deleteBlueprint);
+      if (!confirm(`確定刪除藍圖「${blueprint.title}」？這也會移除相關收藏，無法復原。`)) return;
+      try {
+        await adminDeleteBlueprint(blueprint.id);
+        await reload(); renderBlueprintList(); say("藍圖已刪除。");
+      } catch (error) { say(error.message || "刪除失敗。", true); }
+    }));
+  };
   modal.querySelector("#adminNewBlueprint").addEventListener("click", () => renderBlueprintForm());
-  modal.querySelectorAll("[data-edit-blueprint]").forEach(btn => btn.addEventListener("click", () =>
-    renderBlueprintForm(data.blueprints.find(b => b.id === btn.dataset.editBlueprint))));
-  modal.querySelectorAll("[data-delete-blueprint]").forEach(btn => btn.addEventListener("click", async () => {
-    const blueprint = data.blueprints.find(b => b.id === btn.dataset.deleteBlueprint);
-    if (!confirm(`確定刪除藍圖「${blueprint.title}」？這也會移除相關收藏，無法復原。`)) return;
-    try { await adminDeleteBlueprint(blueprint.id); await reload(); renderBlueprintList(); say("藍圖已刪除。"); }
-    catch (error) { say(error.message || "刪除失敗。", true); }
-  }));
+  [search, category, status].forEach(input => input.addEventListener(input === search ? "input" : "change", renderRows));
+  modal.querySelector("#adminBlueprintClear").addEventListener("click", () => {
+    search.value = ""; category.value = ""; status.value = ""; renderRows(); search.focus();
+  });
+  renderRows();
 }
 function renderBlueprintForm(item = null) {
   const b = item || {};
