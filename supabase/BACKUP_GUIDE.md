@@ -23,6 +23,15 @@ Supabase 官方 KB 說明可使用 PostgreSQL pg_dump / psql 遷移整個 auth s
 
 即使 Auth schema 成功移轉，新的 Supabase 專案通常有不同的 JWT signing key，舊 access token 會失效，使用者需要重新登入；Auth 設定、API keys、Storage 物件與其他專案設定也必須另外設定。不要把舊專案的 signing key 或 service-role key 放入備份檔或 Git。管理員 TOTP MFA 的可復原性必須在隔離測試專案中實際驗證，不可只憑使用者資料 CSV 推定已備份。
 
+
+### C. Supabase「Restore to a New Project」功能的方案限制
+
+Supabase 目前另有 Beta 版「Restore to a New Project」，官方說明它能複製 Auth 使用者資料與密碼雜湊，也會複製部分資料庫設定；但此功能要求來源專案啟用 physical backups，且明確限定付費方案使用者。**本專案要求完全免費，因此不得採用此功能，也不得為了使用它升級方案或啟用任何付費功能。** 此外，它仍不會複製 Storage 圖片實體檔案、Edge Functions、Auth 設定與 API keys，不能當成完整網站複製。官方說明：https://supabase.com/docs/guides/platform/clone-project
+
+### D. MFA 的復原驗證要求
+
+Supabase Auth 的 TOTP MFA 透過 Auth factor APIs 管理。Auth schema 遷移文件確認可遷移整個 Auth schema，但官方文件沒有在本專案情境中保證管理員已註冊的 TOTP 因子與秘密在跨專案還原後一定能正常使用。因此，在沒有隔離環境測試前，必須將管理員 MFA 標示為「待驗證」，不可假設只要 auth schema 匯入成功就能登入管理後台。正式啟用前，管理員應保留可用的第二個驗證器作為備援，並驗證新環境的 TOTP challenge/verify、AAL2 權限與恢復流程。TOTP 本身可免費使用，但這不代表跨專案 MFA 備份已獲保證。官方文件：https://supabase.com/docs/guides/auth/auth-mfa
+
 在這個進階流程完成測試之前，本專案的備份狀態仍應標示為「自建資料表與圖片可備份；Auth 帳號清冊可匯出；完整 Auth/MFA 還原尚未驗證」。
 
 ## 一、備份前準備
