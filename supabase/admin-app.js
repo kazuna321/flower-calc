@@ -229,8 +229,14 @@ function renderBlueprintForm(item = null) {
         coverImageId: modal.querySelector('input[name="bpCover"]:checked')?.value || null,
         deleteImageIds: [...modal.querySelectorAll('input[name="bpDeleteImage"]:checked')].map(el => el.value)
       });
-      say("藍圖已儲存。");
-      await reload(); renderBlueprintList();
+      try {
+        await reload();
+        renderBlueprintList();
+        say("藍圖已成功儲存。");
+      } catch (refreshError) {
+        // Saving already succeeded; distinguish a list-refresh problem from a save failure.
+        say("藍圖已成功儲存，但重新載入列表時發生問題。請稍後重新整理管理後台。", true);
+      }
     } catch (err) { say(err.message || "儲存失敗，請檢查資料後重試。", true); }
     finally { save.disabled = false; save.textContent = "儲存藍圖"; }
   });
