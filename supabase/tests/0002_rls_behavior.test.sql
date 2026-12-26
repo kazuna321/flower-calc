@@ -2,7 +2,7 @@
 -- These tests run inside a transaction and roll back all fixtures.
 begin;
 
-select plan(19);
+select plan(23);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password,
@@ -95,6 +95,21 @@ set local role authenticated;
 select is((select count(*)::integer from public.blueprints), 3, 'admin at aal2 can read public, private, and draft blueprints');
 select ok((select count(*)::integer from public.admin_audit_logs) > 0, 'admin at aal2 can read audit logs');
 select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 3, 'admin at aal2 can read public, private, and draft blueprint images');
+insert into public.blueprint_images (blueprint_id, object_path, is_cover)
+values ('20000000-0000-4000-8000-000000000001', 'rls-test/public-cover-replacement.webp', false);
+select lives_ok(
+  $select public.admin_set_blueprint_cover(
+    '20000000-0000-4000-8000-000000000001',
+    (select id from public.blueprint_images where object_path = 'rls-test/public-cover-replacement.webp')
+  )$,
+  'MFA admin can replace a public blueprint cover atomically'
+);
+select is((select status::text from public.blueprints where id = '20000000-0000-4000-8000-000000000001'),
+  'public', 'replacing a cover does not unpublish the blueprint');
+select is((select count(*)::integer from public.favorites where blueprint_id = '20000000-0000-4000-8000-000000000001'),
+  3, 'replacing a cover preserves existing favorites');
+select ok(not has_function_privilege('anon', 'public.admin_set_blueprint_cover(uuid,uuid)', 'EXECUTE'),
+  'anonymous role cannot execute the cover-management function');
 delete from public.tags where id = '30000000-0000-4000-8000-000000000001';
 select is((select count(*)::integer from public.blueprint_tags where tag_id = '30000000-0000-4000-8000-000000000001'), 0, 'deleting a tag removes its blueprint links only');
 update public.blueprints set status = 'private'
