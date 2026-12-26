@@ -336,10 +336,12 @@ export async function adminDeleteTag(id) {
 export async function adminDeleteBlueprint(id) {
   const api = requireClient();
   const images = await unwrap(api.from("blueprint_images").select("object_path").eq("blueprint_id", id));
-  await unwrap(api.from("blueprints").delete().eq("id", id));
+  // Remove Storage objects first and surface failures; do not silently report a
+  // complete deletion while image files are still present.
   if (images.length) {
-    await api.storage.from("catalog-images").remove(images.map(image => image.object_path));
+    await unwrap(api.storage.from("catalog-images").remove(images.map(image => image.object_path)));
   }
+  await unwrap(api.from("blueprints").delete().eq("id", id));
 }
 
 export async function adminSaveBlueprint({ id, title, author, source_url, blueprint_code, notes, category_id, status, tagIds = [], newImages = [], imageOrder = [], coverImageId = null, deleteImageIds = [] }) {
@@ -415,8 +417,9 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
   for (const imageId of removed) {
     const image = allImages.find(item => item.id === imageId);
     if (!image) continue;
+    // Keep the metadata row if Storage refuses deletion, so the admin can retry.
+    await deleteBlueprintImage(image.object_path);
     await unwrap(api.from("blueprint_images").delete().eq("id", imageId));
-    await deleteBlueprintImage(image.object_path).catch(() => {});
   }
 
   await unwrap(api.from("blueprint_tags").delete().eq("blueprint_id", blueprintId));
