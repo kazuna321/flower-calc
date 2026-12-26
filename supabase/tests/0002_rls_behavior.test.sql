@@ -98,16 +98,15 @@ select is((select count(*)::integer from storage.objects where bucket_id = 'cata
 insert into public.blueprint_images (blueprint_id, object_path, is_cover)
 values ('20000000-0000-4000-8000-000000000001', 'rls-test/public-cover-replacement.webp', false);
 select lives_ok(
-  $select public.admin_set_blueprint_cover(
-    '20000000-0000-4000-8000-000000000001',
-    (select id from public.blueprint_images where object_path = 'rls-test/public-cover-replacement.webp')
-  )$,
+  'select public.admin_set_blueprint_cover(''20000000-0000-4000-8000-000000000001'', (select id from public.blueprint_images where object_path = ''rls-test/public-cover-replacement.webp''))',
   'MFA admin can replace a public blueprint cover atomically'
 );
 select is((select status::text from public.blueprints where id = '20000000-0000-4000-8000-000000000001'),
   'public', 'replacing a cover does not unpublish the blueprint');
+reset role;
 select is((select count(*)::integer from public.favorites where blueprint_id = '20000000-0000-4000-8000-000000000001'),
   3, 'replacing a cover preserves existing favorites');
+set local role authenticated;
 select ok(not has_function_privilege('anon', 'public.admin_set_blueprint_cover(uuid,uuid)', 'EXECUTE'),
   'anonymous role cannot execute the cover-management function');
 delete from public.tags where id = '30000000-0000-4000-8000-000000000001';
