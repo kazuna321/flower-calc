@@ -134,8 +134,11 @@ function renderBlueprintList() {
       const blueprint = data.blueprints.find(b => b.id === btn.dataset.deleteBlueprint);
       if (!confirm(`確定刪除藍圖「${blueprint.title}」？這也會移除相關收藏，無法復原。`)) return;
       try {
-        await adminDeleteBlueprint(blueprint.id);
-        await reload(); renderBlueprintList(); say("藍圖已刪除。");
+        const result = await adminDeleteBlueprint(blueprint.id);
+        await reload(); renderBlueprintList();
+        say(result.cleanupPending
+          ? "藍圖已刪除，但圖片檔清理未完成。資料庫內容已一致，請稍後由管理員清理私有儲存空間中的殘留圖片。"
+          : "藍圖已刪除。");
       } catch (error) { say(error.message || "刪除失敗。", true); }
     }));
   };
