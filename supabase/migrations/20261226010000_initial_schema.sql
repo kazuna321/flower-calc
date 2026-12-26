@@ -229,7 +229,7 @@ as $$
         and bi.object_path = object_name
         and b.status = 'public'
     );
-$;
+$$;
 
 create or replace function private.log_admin_mutation()
 returns trigger
