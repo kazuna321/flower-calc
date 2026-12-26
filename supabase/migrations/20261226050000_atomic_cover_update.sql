@@ -66,7 +66,11 @@ begin
   end if;
 
   if target_image_id is null and current_status = 'public' then
-    raise exception 'A public blueprint must have a cover image' using errcode = '23514';
+    -- Removing the last cover from a public blueprint must never leave it public.
+    -- Demote it first; the status trigger also removes public favorites.
+    update public.blueprints
+    set status = 'draft'
+    where id = target_blueprint_id;
   end if;
 
   previous_skip := current_setting('app.skip_cover_unpublish', true);
