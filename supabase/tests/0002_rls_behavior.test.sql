@@ -2,7 +2,7 @@
 -- These tests run inside a transaction and roll back all fixtures.
 begin;
 
-select plan(26);
+select plan(29);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password,
@@ -77,6 +77,10 @@ select is((select count(*)::integer from public.blueprints), 1, 'normal user see
 select is((select count(*)::integer from public.favorites), 1, 'normal user sees only their own favorites');
 select is((select count(*)::integer from public.admin_audit_logs), 0, 'normal user cannot read admin audit logs');
 select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 1, 'normal user can read only public blueprint images');
+select throws_ok(
+  $ insert into storage.objects (bucket_id, name) values ('catalog-images', 'rls-test/normal-user-upload.webp') $,
+  '42501', null, 'normal user cannot upload catalog images'
+);
 reset role;
 
 -- An admin without a completed second factor must not receive admin access.
@@ -86,6 +90,10 @@ set local role authenticated;
 select is((select count(*)::integer from public.blueprints), 1, 'admin at aal1 sees only public blueprints');
 select is((select count(*)::integer from public.admin_audit_logs), 0, 'admin at aal1 cannot read audit logs');
 select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 1, 'admin at aal1 cannot read private blueprint images');
+select throws_ok(
+  $ insert into storage.objects (bucket_id, name) values ('catalog-images', 'rls-test/admin-aal1-upload.webp') $,
+  '42501', null, 'admin at aal1 cannot upload catalog images'
+);
 reset role;
 
 -- The same admin receives private data and audit access only at aal2.
@@ -95,6 +103,10 @@ set local role authenticated;
 select is((select count(*)::integer from public.blueprints), 3, 'admin at aal2 can read public, private, and draft blueprints');
 select ok((select count(*)::integer from public.admin_audit_logs) > 0, 'admin at aal2 can read audit logs');
 select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 3, 'admin at aal2 can read public, private, and draft blueprint images');
+select lives_ok(
+  $ insert into storage.objects (bucket_id, name) values ('catalog-images', 'rls-test/admin-aal2-upload.webp') $,
+  'admin at aal2 can upload catalog images'
+);
 insert into public.blueprint_images (blueprint_id, object_path, is_cover)
 values ('20000000-0000-4000-8000-000000000001', 'rls-test/public-cover-replacement.webp', false);
 select lives_ok(
