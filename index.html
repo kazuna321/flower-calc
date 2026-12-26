@@ -87,7 +87,23 @@
     #headerIcon{background:linear-gradient(135deg,#eef3e8 0%,#dfe9d7 100%);border-color:#b9c9ad;box-shadow:0 6px 16px -6px rgba(88,119,93,.24)}
     @media(min-width:1024px){.garden-card{position:relative}}
     @media(max-width:640px){.flower-welcome{padding:1rem}.flower-welcome-icon{width:2.35rem;height:2.35rem}}
-
+    /* Unified botanical palette: warm cream, sage and restrained petal accents */
+    body{background-color:#f7f5ec;background-image:radial-gradient(ellipse 75% 42% at 8% 4%,rgba(190,207,174,.24),transparent 65%),radial-gradient(ellipse 60% 38% at 92% 10%,rgba(239,207,190,.18),transparent 62%),radial-gradient(ellipse 70% 45% at 50% 100%,rgba(205,216,185,.2),transparent 65%);color:#414c3d}
+    .garden-card{background:rgba(255,255,250,.94);border:1px solid #e1e5d8;box-shadow:0 8px 24px -16px rgba(62,78,54,.22),inset 0 1px 0 rgba(255,255,255,.95)}
+    .garden-card:hover{box-shadow:0 12px 28px -16px rgba(62,78,54,.28),inset 0 1px 0 rgba(255,255,255,.98)}
+    .tab-btn.active,.top-tool-btn.active{background:linear-gradient(135deg,#6f8967,#526f50)!important;box-shadow:0 4px 12px rgba(82,111,80,.2)!important}
+    button#startBtn,button#autoGenerateBtn{background:linear-gradient(135deg,#6f8967,#526f50)!important;box-shadow:0 6px 16px -5px rgba(82,111,80,.3)!important}
+    button#startBtn:hover,button#autoGenerateBtn:hover{background:linear-gradient(135deg,#617d5c,#466447)!important}
+    input[type="number"],input[type="text"],select,textarea{color:#414c3d!important;border-color:#d5ddcd!important}
+    input:focus,select:focus,textarea:focus{outline-color:#8da783!important;--tw-ring-color:#a9bea0!important}
+    .grid-cell:hover{box-shadow:0 4px 12px rgba(82,111,80,.2)}
+    .grid-cell,.paint-cell{border-radius:7px}
+    #gridLegend span{border-color:#d5ddcd!important}
+    ::-webkit-scrollbar-track{background:#ecefe5}
+    ::-webkit-scrollbar-thumb{background:#b7c5ad}
+    ::-webkit-scrollbar-thumb:hover{background:#6f8967}
+    .goal-item.dragging{background-color:#edf2e8!important}
+    .flower-welcome{background:linear-gradient(115deg,rgba(231,238,223,.98),rgba(255,255,250,.96) 58%,rgba(248,229,216,.7))}
   </style>
 </head>
 <body class="min-h-screen">
@@ -690,7 +706,7 @@
         addFieldBtn.classList.add("hidden");
         bulkFieldTools.classList.add("hidden");
         fieldsSectionTitle.textContent = "花田尺寸與主目標";
-        if (fields.length > 1) fields = [fields[0]];
+        if (fields.length > 1) fields = [fields[0]]; fields.forEach(f => { f.lockedGrid = null; });
       } else {
         modeMultiBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition bg-white text-[#1e3a4c] shadow-sm";
         modeSingleBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition text-[#638091] hover:text-[#1e3a4c]";
@@ -825,6 +841,11 @@
           <label class="flex items-center justify-between gap-1 text-[11px] text-[#4c6b7c] bg-white px-2.5 py-1.5 rounded-xl border border-[#c8dce6]"><span>列(高)</span><input type="number" min="3" max="20" value="${field.R}" data-fr="${fIdx}" class="field-r-input w-12 text-right font-bold focus:outline-none" /></label>
           <label class="flex items-center justify-between gap-1 text-[11px] text-[#4c6b7c] bg-white px-2.5 py-1.5 rounded-xl border border-[#c8dce6]"><span>行(寬)</span><input type="number" min="3" max="20" value="${field.C}" data-fc="${fIdx}" class="field-c-input w-12 text-right font-bold focus:outline-none" /></label>`;
         box.appendChild(dims);
+        const lockRow = document.createElement("div");
+        lockRow.className = "flex items-center justify-between rounded-xl bg-[#edf2e8] border border-[#d5dfca] px-3 py-2";
+        lockRow.innerHTML = `<span class="text-[11px] font-semibold text-[#58775D]">${field.lockedGrid ? "🔒 已保留整塊配置" : "保留這塊田的完整配置"}</span><button type="button" data-lockfield="${fIdx}" class="rounded-lg px-3 py-1.5 text-[11px] font-bold ${field.lockedGrid ? "bg-[#58775D] text-white" : "bg-white border border-[#b8c9b0] text-[#58775D]"}">${field.lockedGrid ? "解除保留" : "保留配置"}</button>`;
+        box.appendChild(lockRow);
+        if (field.lockedGrid) box.querySelectorAll(".field-name-input,.field-r-input,.field-c-input,.goal-toggle,[data-clear],[data-del]").forEach(el => { el.disabled = true; el.classList.add("opacity-50"); });
         const gHead = document.createElement("div"); gHead.className = "flex items-center justify-between pt-0.5";
         gHead.innerHTML = `<span class="text-[11px] font-bold text-[#3b82a6]">主目標優先度</span><button type="button" data-clear="${fIdx}" class="text-[11px] text-[#7a96a6] hover:text-[#be123c] transition">全取消</button>`;
         box.appendChild(gHead);
@@ -845,6 +866,18 @@
         });
         box.appendChild(listEl); fieldsContainer.appendChild(box); attachDragHandlers(listEl, fIdx);
       });
+      fieldsContainer.querySelectorAll("[data-lockfield]").forEach(btn => btn.addEventListener("click", e => {
+        const i = +e.currentTarget.dataset.lockfield, field = fields[i];
+        if (field.lockedGrid) {
+          field.lockedGrid = null;
+        } else {
+          const result = lastResult && lastResult.fieldResults[i];
+          if (!result) { alert("請先完成一次最佳佈局計算，再保留這塊田的配置。"); return; }
+          field.lockedGrid = result.grid.slice();
+          field.R = result.R; field.C = result.C;
+        }
+        renderFieldsConfig(); initPainterCanvas();
+      }));
       fieldsContainer.querySelectorAll(".field-name-input").forEach(inp => inp.addEventListener("input", e => { fields[+e.target.dataset.fname].name = e.target.value || `田地 ${+e.target.dataset.fname + 1}`; renderPaintFieldTabs(); }));
       fieldsContainer.querySelectorAll(".field-r-input").forEach(inp => inp.addEventListener("change", e => { fields[+e.target.dataset.fr].R = Math.max(3, Math.min(20, parseInt(e.target.value, 10) || 7)); initPainterCanvas(); }));
       fieldsContainer.querySelectorAll(".field-c-input").forEach(inp => inp.addEventListener("change", e => { fields[+e.target.dataset.fc].C = Math.max(3, Math.min(20, parseInt(e.target.value, 10) || 7)); initPainterCanvas(); }));
@@ -936,6 +969,7 @@
         if (val === 0) { cell.className = "paint-cell rounded-lg border border-dashed border-[#b8d0dc] bg-[#f5fafc]/95 flex items-center justify-center text-xs text-[#475569] cursor-pointer select-none"; cell.textContent = "·"; }
         else { const f = sp.flowers[fKeys[val - 1]]; cell.className = "paint-cell rounded-lg border flex items-center justify-center text-[11px] font-bold cursor-pointer select-none shadow-sm"; cell.style.background = f.bg; cell.style.borderColor = f.border; cell.style.color = f.text; cell.textContent = f.short; }
         const applyPaint = () => {
+          if (fields[activePaintIdx]?.lockedGrid) return;
           gridArr[i] = paintBrush; const v = gridArr[i];
           if (v === 0) { cell.className = "paint-cell rounded-lg border border-dashed border-[#b8d0dc] bg-[#f5fafc]/95 flex items-center justify-center text-xs text-[#475569] cursor-pointer select-none"; cell.style.background = ""; cell.style.borderColor = ""; cell.style.color = ""; cell.textContent = "·"; }
           else { const f = sp.flowers[fKeys[v - 1]]; cell.className = "paint-cell rounded-lg border flex items-center justify-center text-[11px] font-bold cursor-pointer select-none shadow-sm"; cell.style.background = f.bg; cell.style.borderColor = f.border; cell.style.color = f.text; cell.textContent = f.short; }
@@ -1079,7 +1113,7 @@
       fieldResultsContainer.innerHTML = "";
       fieldResults.forEach(fr => {
         const card = document.createElement("section"); card.className = "garden-card rounded-3xl p-5 space-y-4";
-        card.innerHTML = `<div><h3 class="text-base font-bold text-[#1e3a4c]">${fr.name}（${fr.R} × ${fr.C}）</h3><p class="text-xs text-[#638091]">本區使用 ${fr.fieldUsed.reduce((a, b) => a + b, 0)} 朵花</p></div>`;
+        card.innerHTML = `<div class="flex items-start justify-between gap-3"><div><h3 class="text-base font-bold text-[#1e3a4c]">${fr.name}（${fr.R} × ${fr.C}）</h3><p class="text-xs text-[#638091]">本區使用 ${fr.fieldUsed.reduce((a, b) => a + b, 0)} 朵花</p></div><span class="text-[10px] font-bold rounded-full px-2.5 py-1 ${fr.locked ? "bg-[#58775D] text-white" : "bg-[#edf2e8] text-[#58775D]"}">${fr.locked ? "🔒 已保留" : "可重新計算"}</span></div>`;
         const sGrid = document.createElement("div"); sGrid.className = "grid grid-cols-2 sm:grid-cols-4 gap-2"; let rank = 0;
         fr.allRules.forEach((rule, i) => {
           const s = fr.verifiedAll[i], fa = sp.flowers[rule.a], fb = sp.flowers[rule.b], badge = rule.enabled ? `主目標 #${++rank}` : "參考";
