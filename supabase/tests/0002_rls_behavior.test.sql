@@ -2,7 +2,7 @@
 -- These tests run inside a transaction and roll back all fixtures.
 begin;
 
-select plan(18);
+select plan(19);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password,
@@ -31,12 +31,14 @@ values
 insert into public.blueprint_images (blueprint_id, object_path, is_cover)
 values
   ('20000000-0000-4000-8000-000000000001', 'rls-test/public-cover.webp', true),
-  ('20000000-0000-4000-8000-000000000002', 'rls-test/private-cover.webp', true);
+  ('20000000-0000-4000-8000-000000000002', 'rls-test/private-cover.webp', true),
+  ('20000000-0000-4000-8000-000000000003', 'rls-test/draft-image.webp', false);
 
 insert into storage.objects (bucket_id, name)
 values
   ('catalog-images', 'rls-test/public-cover.webp'),
-  ('catalog-images', 'rls-test/private-cover.webp');
+  ('catalog-images', 'rls-test/private-cover.webp'),
+  ('catalog-images', 'rls-test/draft-image.webp');
 
 update public.blueprints
 set status = 'public'
@@ -54,6 +56,7 @@ values ('20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-0000000
 set local role anon;
 select is((select count(*)::integer from public.blueprints), 1, 'anon sees only public blueprints');
 select is((select count(*)::integer from public.categories where slug = 'rls-test-category'), 1, 'anon can read categories');
+select is((select count(*)::integer from public.blueprint_images), 1, 'anon can read image metadata only for public blueprints');
 select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 1, 'anon can read only public blueprint images');
 reset role;
 
