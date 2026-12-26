@@ -14,6 +14,10 @@ on:
       - "supabase/**"
       - ".github/workflows/supabase-database-tests.yml"
 
+concurrency:
+  group: supabase-database-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
