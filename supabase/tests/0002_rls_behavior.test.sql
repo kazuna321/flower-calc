@@ -2,7 +2,7 @@
 -- These tests run inside a transaction and roll back all fixtures.
 begin;
 
-select plan(23);
+select plan(25);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password,
@@ -114,6 +114,24 @@ select is((select count(*)::integer from public.blueprint_tags where tag_id = '3
 update public.blueprints set status = 'private'
 where id = '20000000-0000-4000-8000-000000000001';
 select is((select count(*)::integer from public.favorites where blueprint_id = '20000000-0000-4000-8000-000000000001'), 0, 'hiding a public blueprint removes its favorites');
+reset role;
+update public.blueprints set status = 'public'
+where id = '20000000-0000-4000-8000-000000000001';
+insert into public.favorites (user_id, blueprint_id)
+values
+  ('00000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001');
+set local role authenticated;
+select lives_ok(
+  'select public.admin_set_blueprint_cover(''20000000-0000-4000-8000-000000000001'', null)',
+  'MFA admin can remove the last cover from a public blueprint safely'
+);
+reset role;
+select is((select status::text from public.blueprints where id = '20000000-0000-4000-8000-000000000001'),
+  'draft', 'removing the last cover automatically demotes a public blueprint to draft');
+select is((select count(*)::integer from public.favorites where blueprint_id = '20000000-0000-4000-8000-000000000001'),
+  0, 'demoting a blueprint without a cover removes its public favorites');
+set local role authenticated;
 reset role;
 
 select ok(not has_table_privilege('authenticated', 'public.user_roles', 'SELECT'), 'authenticated clients cannot read user_roles directly');
