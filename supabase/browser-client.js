@@ -367,8 +367,8 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
   for (let index = 0; index < newImages.length; index++) {
     const image = newImages[index];
     const path = `blueprints/${blueprintId}/${crypto.randomUUID()}.webp`;
-    await uploadBlueprintImage(path, image.blob, "image/webp");
     try {
+      await uploadBlueprintImage(path, image.blob, "image/webp");
       const row = await unwrap(api.from("blueprint_images").insert({
         blueprint_id: blueprintId, object_path: path,
         alt_text: image.altText || null,
@@ -377,6 +377,8 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
       }).select("id,object_path,is_cover,sort_order").single());
       uploadedRows.push(row);
     } catch (error) {
+      // A failed upload response can still leave an object behind if the request
+      // reached Storage; attempt cleanup for both upload and metadata failures.
       await deleteBlueprintImage(path).catch(() => {});
       throw error;
     }
