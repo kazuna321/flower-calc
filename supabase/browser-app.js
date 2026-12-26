@@ -1,7 +1,7 @@
 import {
   isSupabaseConfigured, getSession, ensureAnonymousSession,
   signUpWithEmail, signInWithEmail, retryPendingFavoriteMerge, signOut, sendPasswordReset,
-  updatePassword, deleteMyAccount, getAdminStatus, listMfaFactors, enrollMfa, challengeMfa, verifyMfa,
+  updatePassword, deleteMyAccount, getAdminStatus, listMfaFactors, unenrollMfa, enrollMfa, challengeMfa, verifyMfa,
   getConfigurationStatus
 } from "./browser-client.js";
 
@@ -156,6 +156,28 @@ if (!root) {
             } catch (e) { message(e.message, true); }
           });
           mfa.appendChild(start);
+        } else if ((factors.totp || []).some(item => item.status === "unverified")) {
+          const pendingFactor = factors.totp.find(item => item.status === "unverified");
+          const pendingNotice = document.createElement("p");
+          pendingNotice.className = "mt-2 text-xs leading-5 text-[#827568]";
+          pendingNotice.textContent = "偵測到尚未完成的雙重驗證設定。如果先前中斷了設定流程，可以移除未完成項目，再重新掃描 QR Code。";
+          mfa.appendChild(pendingNotice);
+          const reset = document.createElement("button");
+          reset.type = "button"; reset.className = "mt-2 rounded-xl px-4 py-2 bg-white border border-[#D5DFD0] text-[#58775D] font-bold";
+          reset.textContent = "重設未完成的設定";
+          reset.addEventListener("click", async () => {
+            if (!confirm("確定移除尚未驗證的設定，並重新開始雙重驗證？")) return;
+            reset.disabled = true; reset.textContent = "處理中…";
+            try {
+              await unenrollMfa(pendingFactor.id);
+              message("未完成的設定已移除，現在可以重新設定。");
+              await refreshSession();
+            } catch (e) {
+              message(e.message, true);
+              reset.disabled = false; reset.textContent = "重設未完成的設定";
+            }
+          });
+          mfa.appendChild(reset);
         } else {
           const enroll = document.createElement("button");
           enroll.type = "button"; enroll.className = "mt-2 rounded-xl px-4 py-2 bg-[#58775D] text-white font-bold";
