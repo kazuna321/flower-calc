@@ -4,10 +4,7 @@
 create extension if not exists pgcrypto;
 
 create type public.blueprint_status as enum ('draft', 'public', 'private');
-create type public.category_scope as enum ('blueprint', 'furniture');
-create type public.furniture_currency as enum ('coins', 'footprints', 'other');
-
-create sequence public.furniture_code_seq start 1;
+create type public.category_scope as enum ('blueprint');
 
 create schema if not exists private;
 revoke all on schema private from public;
@@ -26,15 +23,7 @@ create table public.categories (
   unique (scope, name)
 );
 
-insert into public.categories (scope, name, slug, sort_order) values
-  ('furniture', '座椅', 'seating', 1),
-  ('furniture', '桌子', 'tables', 2),
-  ('furniture', '收納', 'storage', 3),
-  ('furniture', '裝飾', 'decoration', 4),
-  ('furniture', '照明', 'lighting', 5),
-  ('furniture', '植物', 'plants', 6),
-  ('furniture', '建築材料', 'building-materials', 7),
-  ('furniture', '其他', 'other', 8);
+
 
 create table public.tags (
   id uuid primary key default gen_random_uuid(),
@@ -85,51 +74,6 @@ create table public.blueprint_tags (
   primary key (blueprint_id, tag_id)
 );
 
-create table public.furniture (
-  id uuid primary key default gen_random_uuid(),
-  code text not null unique,
-  name text not null check (char_length(btrim(name)) > 0),
-  category_id uuid not null references public.categories(id) on delete restrict,
-  subcategory text,
-  set_name text,
-  acquisition_method text,
-  unit_price numeric(12,2) check (unit_price is null or unit_price >= 0),
-  currency public.furniture_currency not null default 'other',
-  image_path text unique,
-  is_active boolean not null default true,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-create unique index furniture_name_lower_uidx on public.furniture (lower(name));
-
--- Generate furniture codes inside a privileged trigger; clients cannot consume the sequence directly.
-create or replace function private.assign_furniture_code()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  new.code := 'FUR-' || lpad(nextval('public.furniture_code_seq'::regclass)::text, 4, '0');
-  return new;
-end;
-$$;
-
-create trigger furniture_assign_code
-before insert on public.furniture
-for each row execute function private.assign_furniture_code();
-
-revoke all on function private.assign_furniture_code() from public, anon, authenticated;
-
-create table public.blueprint_furniture (
-  blueprint_id uuid not null references public.blueprints(id) on delete cascade,
-  furniture_id uuid not null references public.furniture(id) on delete restrict,
-  quantity integer not null check (quantity > 0),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  primary key (blueprint_id, furniture_id)
-);
-
 create table public.favorites (
   user_id uuid not null references auth.users(id) on delete cascade,
   blueprint_id uuid not null references public.blueprints(id) on delete cascade,
@@ -154,14 +98,10 @@ create index blueprints_category_status_created_idx
 create index blueprint_images_blueprint_sort_idx
   on public.blueprint_images (blueprint_id, sort_order);
 create index blueprint_tags_tag_idx on public.blueprint_tags (tag_id, blueprint_id);
-create index blueprint_furniture_furniture_idx
-  on public.blueprint_furniture (furniture_id, blueprint_id);
 create index favorites_user_created_idx
   on public.favorites (user_id, created_at desc);
 create index admin_audit_logs_created_idx
   on public.admin_audit_logs (created_at desc);
-create index furniture_category_active_idx
-  on public.furniture (category_id, is_active);
 
 create or replace function private.set_updated_at()
 returns trigger
@@ -179,10 +119,6 @@ for each row execute function private.set_updated_at();
 create trigger tags_set_updated_at before update on public.tags
 for each row execute function private.set_updated_at();
 create trigger blueprints_set_updated_at before update on public.blueprints
-for each row execute function private.set_updated_at();
-create trigger furniture_set_updated_at before update on public.furniture
-for each row execute function private.set_updated_at();
-create trigger blueprint_furniture_set_updated_at before update on public.blueprint_furniture
 for each row execute function private.set_updated_at();
 
 -- Enforce that each record points to a category from the matching category group.
@@ -209,11 +145,8 @@ $$;
 create trigger blueprints_check_category_scope
 before insert or update of category_id on public.blueprints
 for each row execute function private.enforce_category_scope('blueprint');
-create trigger furniture_check_category_scope
-before insert or update of category_id on public.furniture
-for each row execute function private.enforce_category_scope('furniture');
 
--- Category groups and generated furniture codes are immutable after creation.
+-- Category scope is immutable after creation.
 create or replace function private.prevent_category_scope_change()
 returns trigger
 language plpgsql
@@ -231,24 +164,6 @@ $$;
 create trigger categories_prevent_scope_change
 before update of scope on public.categories
 for each row execute function private.prevent_category_scope_change();
-
-create or replace function private.prevent_furniture_code_change()
-returns trigger
-language plpgsql
-set search_path = ''
-as $$
-begin
-  if new.code is distinct from old.code then
-    raise exception 'Furniture codes are generated and cannot be changed'
-      using errcode = '23514';
-  end if;
-  return new;
-end;
-$$;
-
-create trigger furniture_prevent_code_change
-before update of code on public.furniture
-for each row execute function private.prevent_furniture_code_change();
 
 -- A blueprint cannot become public until its cover image is registered.
 create or replace function private.require_blueprint_cover_before_publish()
@@ -313,16 +228,8 @@ as $$
       where bi.bucket_id = 'catalog-images'
         and bi.object_path = object_name
         and b.status = 'public'
-    )
-    or exists (
-      select 1
-      from public.furniture f
-      join public.blueprint_furniture bf on bf.furniture_id = f.id
-      join public.blueprints b on b.id = bf.blueprint_id
-      where f.image_path = object_name
-        and b.status = 'public'
     );
-$$;
+$;
 
 create or replace function private.log_admin_mutation()
 returns trigger
@@ -337,14 +244,12 @@ begin
     target_id := coalesce(
       (to_jsonb(old) ->> 'id')::uuid,
       (to_jsonb(old) ->> 'blueprint_id')::uuid,
-      (to_jsonb(old) ->> 'furniture_id')::uuid,
       (to_jsonb(old) ->> 'tag_id')::uuid
     );
   else
     target_id := coalesce(
       (to_jsonb(new) ->> 'id')::uuid,
       (to_jsonb(new) ->> 'blueprint_id')::uuid,
-      (to_jsonb(new) ->> 'furniture_id')::uuid,
       (to_jsonb(new) ->> 'tag_id')::uuid
     );
   end if;
@@ -369,13 +274,9 @@ create trigger categories_admin_audit after insert or update or delete on public
 for each row execute function private.log_admin_mutation();
 create trigger tags_admin_audit after insert or update or delete on public.tags
 for each row execute function private.log_admin_mutation();
-create trigger furniture_admin_audit after insert or update or delete on public.furniture
-for each row execute function private.log_admin_mutation();
 create trigger blueprint_images_admin_audit after insert or update or delete on public.blueprint_images
 for each row execute function private.log_admin_mutation();
 create trigger blueprint_tags_admin_audit after insert or update or delete on public.blueprint_tags
-for each row execute function private.log_admin_mutation();
-create trigger blueprint_furniture_admin_audit after insert or update or delete on public.blueprint_furniture
 for each row execute function private.log_admin_mutation();
 
 -- Public blueprints must not remain in anyone's favorites after being hidden.
@@ -434,22 +335,6 @@ create trigger blueprint_images_unpublish_if_cover_removed
 before delete or update of is_cover, blueprint_id on public.blueprint_images
 for each row execute function private.unpublish_when_cover_removed();
 
-create or replace function private.is_furniture_used_by_public_blueprint(target_furniture_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from public.blueprint_furniture bf
-    join public.blueprints b on b.id = bf.blueprint_id
-    where bf.furniture_id = target_furniture_id
-      and b.status = 'public'
-  );
-$$;
-
 -- RLS: every application table is protected. Grants and policies are both required.
 alter table public.categories enable row level security;
 alter table public.tags enable row level security;
@@ -457,32 +342,25 @@ alter table public.user_roles enable row level security;
 alter table public.blueprints enable row level security;
 alter table public.blueprint_images enable row level security;
 alter table public.blueprint_tags enable row level security;
-alter table public.furniture enable row level security;
-alter table public.blueprint_furniture enable row level security;
 alter table public.favorites enable row level security;
 alter table public.admin_audit_logs enable row level security;
 
 -- Remove any project-level default table grants, then grant only what each role needs.
 revoke all on public.categories, public.tags, public.user_roles, public.blueprints,
-  public.blueprint_images, public.blueprint_tags, public.furniture,
-  public.blueprint_furniture, public.favorites, public.admin_audit_logs
+  public.blueprint_images, public.blueprint_tags, public.favorites, public.admin_audit_logs
   from anon, authenticated;
-revoke all on sequence public.furniture_code_seq from anon, authenticated;
 
 grant select on public.categories, public.tags, public.blueprints,
-  public.blueprint_images, public.blueprint_tags, public.furniture,
-  public.blueprint_furniture to anon, authenticated;
+  public.blueprint_images, public.blueprint_tags to anon, authenticated;
 
 grant insert, update, delete on public.categories, public.tags,
-  public.blueprints, public.blueprint_images, public.blueprint_tags,
-  public.furniture, public.blueprint_furniture to authenticated;
+  public.blueprints, public.blueprint_images, public.blueprint_tags to authenticated;
 
 grant select, insert, delete on public.favorites to authenticated;
 grant select on public.admin_audit_logs to authenticated;
 
 grant execute on function private.is_admin() to anon, authenticated;
 grant execute on function private.can_read_catalog_image(text) to anon, authenticated;
-grant execute on function private.is_furniture_used_by_public_blueprint(uuid) to anon, authenticated;
 revoke all on function private.log_admin_mutation() from public, anon, authenticated;
 revoke all on function private.remove_favorites_when_blueprint_hidden() from public, anon, authenticated;
 
@@ -541,31 +419,6 @@ using (
 );
 create policy "MFA admins manage blueprint tags"
 on public.blueprint_tags for all to authenticated
-using ((select private.is_admin()))
-with check ((select private.is_admin()));
-
-create policy "Publicly referenced furniture and MFA admins can read"
-on public.furniture for select to anon, authenticated
-using (
-  (select private.is_admin())
-  or (select private.is_furniture_used_by_public_blueprint(id))
-);
-create policy "MFA admins manage furniture"
-on public.furniture for all to authenticated
-using ((select private.is_admin()))
-with check ((select private.is_admin()));
-
-create policy "Public blueprint furniture and MFA admins can read"
-on public.blueprint_furniture for select to anon, authenticated
-using (
-  (select private.is_admin())
-  or exists (
-    select 1 from public.blueprints b
-    where b.id = blueprint_id and b.status = 'public'
-  )
-);
-create policy "MFA admins manage blueprint furniture"
-on public.blueprint_furniture for all to authenticated
 using ((select private.is_admin()))
 with check ((select private.is_admin()));
 
