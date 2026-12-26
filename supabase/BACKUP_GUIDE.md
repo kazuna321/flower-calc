@@ -2,16 +2,28 @@
 
 本指南只提供 **免費、由管理員手動執行** 的備份方式。專案尚未連接正式 Supabase 雲端資料庫，因此目前不能實際執行遠端備份，也沒有自動排程。所有備份都應保存於管理員控制的本機磁碟或既有、確定免費且私有的儲存位置；不得提交到公開 GitHub repository。
 
-## 重要限制：這不是完整帳號災難復原方案
+## Auth 使用者資料：可匯出，但必須分清楚用途
 
-Supabase CLI 的 db dump 會排除 Supabase 管理的 auth、storage 等 schema。因此：
-- schema dump + data dump 可保存本專案自建資料表的結構與資料。
-- Storage 圖片實體檔案必須另外複製。
-- 這些 dump **不包含 Auth 使用者帳號、登入憑證、MFA 因子或登入 session**。
-- Storage 的 bucket/object metadata 也屬於管理 schema；bucket 設定由本專案 migration 建立，物件檔案則另行備份。
-- 在尚未驗證 Auth 使用者資料的安全匯出與還原流程前，不可宣稱這套流程能完整還原所有使用者帳號與收藏關係。
+Supabase 官方文件確認，管理員可在 Dashboard 的 SQL Editor 查詢 auth.users 與 auth.identities，並將查詢結果匯出 CSV；也確認可透過 PostgreSQL pg_dump / psql 遷移整個 auth schema（包含使用者與密碼雜湊）。但 Supabase CLI 的 supabase db dump 會刻意排除 auth、storage 等平台管理 schema，因此不能只依賴前面的三個 CLI dump 檔案。參考官方 [使用者資料管理](https://supabase.com/docs/guides/auth/managing-user-data) 與 [Auth 專案遷移說明](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects)。
 
-備份前必須記錄以上缺漏；若需要可完整恢復帳號的災難復原，先停止並另行規劃，不要直接把本指南視為完整還原保證。
+### A. 管理用帳號清冊（不是完整還原備份）
+
+在 Dashboard 的 SQL Editor 分別執行以下查詢，將結果匯出為 CSV，保存於私有備份資料夾：
+
+~~~sql
+select * from auth.users;
+select * from auth.identities;
+~~~
+
+這些 CSV 可能包含電子郵件、電話、使用者 metadata、登入識別資料，以及 auth.users 中的密碼雜湊欄位。它們是高度敏感資料，必須加密保存、限制存取，絕不可放到 GitHub、網站或聊天訊息中。CSV 清冊可協助盤點帳號，**不能單獨當作可直接匯入還原的完整備份**；它也不涵蓋整個 Auth schema、所有登入狀態或專案 Auth 設定。
+
+### B. 完整 Auth schema 邏輯備份（進階；尚未驗證前不要自行還原）
+
+Supabase 官方 KB 說明可使用 PostgreSQL pg_dump / psql 遷移整個 auth schema，包含使用者及密碼雜湊；這與 supabase db dump 不同。這個步驟涉及 Supabase 管理的 schema，且沒有官方提供的一鍵通用腳本。若未來需要完整帳號復原，必須先在另一個全新、免費的測試專案驗證匯出與還原流程，確認資料表相容、登入、密碼、身份連結及管理員 TOTP MFA 都正常，再考慮作為正式備份程序。測試期間不得覆蓋正式專案，也不得改動正式資料。
+
+即使 Auth schema 成功移轉，新的 Supabase 專案通常有不同的 JWT signing key，舊 access token 會失效，使用者需要重新登入；Auth 設定、API keys、Storage 物件與其他專案設定也必須另外設定。不要把舊專案的 signing key 或 service-role key 放入備份檔或 Git。管理員 TOTP MFA 的可復原性必須在隔離測試專案中實際驗證，不可只憑使用者資料 CSV 推定已備份。
+
+在這個進階流程完成測試之前，本專案的備份狀態仍應標示為「自建資料表與圖片可備份；Auth 帳號清冊可匯出；完整 Auth/MFA 還原尚未驗證」。
 
 ## 一、備份前準備
 
@@ -30,7 +42,7 @@ Supabase CLI 的 db dump 會排除 Supabase 管理的 auth、storage 等 schema�
 ~~~bash
 supabase db dump --remote="REPLACE_WITH_DATABASE_CONNECTION_STRING" -f roles.sql --role-only
 supabase db dump --remote="REPLACE_WITH_DATABASE_CONNECTION_STRING" -f schema.sql
-supabase db dump --remote="REPLACE_WITH_DATABASE_CONNECTION_STRING" -f data.sql --use-copy --data-only
+supabase db dump --remote="REPLACE_WITH_DATABASE_CONNECTION_STRING" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
 ~~~
 
 三個檔案的用途：
