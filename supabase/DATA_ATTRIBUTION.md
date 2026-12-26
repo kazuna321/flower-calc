@@ -47,3 +47,10 @@ Mumu also identifies CozyGameData as an upstream source for live-version game da
 This makes CozyGameData unsuitable as a source from which this project may bulk-copy or redistribute furniture records, game text, or game-derived fields without separate permission from the relevant rights holders. The public availability of the files and the repository's non-commercial reference disclaimer do not grant that permission. Do not import the data or its images into this project unless written permission or a suitable license is confirmed.
 
 The project may continue to use independently authored schema, category labels, and manually entered facts only where their use is independently lawful and does not reproduce protected game text or a substantial part of an unlicensed dataset. When in doubt, leave the field blank or mark it unknown rather than copying it.
+
+
+## BWIKI furniture-page source check (2026-12-26)
+
+The current BWIKI furniture archive page (https://wiki.biligame.com/xbgd/图鉴/家具) states that its item entries and recipes come from pid.im, while rarity, selling price, size, material, and color come from Petit Planet DB. The separate furniture browsing page also contains category and filtering data. This means the currently published BWIKI furniture list is not, by itself, a clean independently sourced alternative to the unlicensed game-data repositories: its own page credits pid.im for the item records. Although Mumu states that BWIKI text content is CC BY-SA 4.0, that does not grant rights to upstream pid.im or game-derived data embedded or attributed there.
+
+Do not bulk-copy the present BWIKI furniture archive into this project on the assumption that the whole dataset is CC BY-SA 4.0. If any BWIKI-authored prose is ever reused, preserve the specific page attribution and CC BY-SA 4.0 share-alike terms, and keep that reuse separate from upstream item datasets and game-derived fields.
