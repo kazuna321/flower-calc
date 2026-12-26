@@ -76,7 +76,6 @@ function cardMarkup(row, favoritePage = false) {
       ${cover?.url ? `<img src="${esc(cover.url)}" alt="${esc(cover.alt_text || row.title)}" loading="lazy" class="w-full aspect-[4/3] object-cover bg-[#E7EEDF]">` : '<div class="w-full aspect-[4/3] bg-[#E7EEDF] flex items-center justify-center text-4xl">🌿</div>'}
       <div class="p-3 pb-1"><div class="text-[11px] text-[#827568]">${esc(row.category?.name || "未分類")}</div>
         <h3 class="font-black text-[#414C3D] mt-1">${esc(row.title)}</h3>
-        <p class="text-xs text-[#827568] mt-1">${row.author ? "作者：" + esc(row.author) : "作者未提供"}</p>
         <div class="flex flex-wrap gap-1 mt-2">${tags.slice(0,4).map(tag=>`<span class="rounded-full bg-[#F1F4EB] px-2 py-1 text-[10px] text-[#58775D]">${esc(tag)}</span>`).join("")}</div>
       </div>
     </button>
