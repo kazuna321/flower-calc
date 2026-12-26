@@ -2,7 +2,7 @@
 -- These tests run inside a transaction and roll back all fixtures.
 begin;
 
-select plan(16);
+select plan(18);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password,
@@ -18,6 +18,9 @@ values ('00000000-0000-4000-8000-000000000003', 'admin');
 
 insert into public.categories (id, scope, name, slug)
 values ('10000000-0000-4000-8000-000000000001', 'blueprint', 'RLS 測試分類', 'rls-test-category');
+
+insert into public.tags (id, name)
+values ('30000000-0000-4000-8000-000000000001', 'RLS 測試標籤');
 
 insert into public.blueprints (id, title, category_id, status)
 values
@@ -43,6 +46,9 @@ insert into public.favorites (user_id, blueprint_id)
 values
   ('00000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001'),
   ('00000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001');
+
+insert into public.blueprint_tags (blueprint_id, tag_id)
+values ('20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001');
 
 -- Anonymous visitors can read public catalogue data and public images, but not private or draft data.
 set local role anon;
@@ -86,6 +92,11 @@ set local role authenticated;
 select is((select count(*)::integer from public.blueprints), 3, 'admin at aal2 can read public, private, and draft blueprints');
 select ok((select count(*)::integer from public.admin_audit_logs) > 0, 'admin at aal2 can read audit logs');
 select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 2, 'admin at aal2 can read public and private blueprint images');
+delete from public.tags where id = '30000000-0000-4000-8000-000000000001';
+select is((select count(*)::integer from public.blueprint_tags where tag_id = '30000000-0000-4000-8000-000000000001'), 0, 'deleting a tag removes its blueprint links only');
+update public.blueprints set status = 'private'
+where id = '20000000-0000-4000-8000-000000000001';
+select is((select count(*)::integer from public.favorites where blueprint_id = '20000000-0000-4000-8000-000000000001'), 0, 'hiding a public blueprint removes its favorites');
 reset role;
 
 select ok(not has_table_privilege('authenticated', 'public.user_roles', 'SELECT'), 'authenticated clients cannot read user_roles directly');
