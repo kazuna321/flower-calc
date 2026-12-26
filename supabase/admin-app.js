@@ -313,7 +313,7 @@ async function compressImage(file) {
   canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close?.();
   const blob = await new Promise((resolve, reject) => canvas.toBlob(
-    result => result ? resolve(result) : reject(new Error("圖片壓縮失敗。")), "image/webp", 0.82
+    result => result ? resolve(result) : reject(new Error("圖片壓縮失敗。")), "image/webp", 0.72
   ));
   if (blob.size > 9 * 1024 * 1024) throw new Error("圖片壓縮後仍超過 9 MB，請改用較小的圖片。");
   return blob;
