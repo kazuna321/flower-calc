@@ -221,6 +221,13 @@ function renderBlueprintForm(item = null) {
     let databaseSaveStarted = false;
     try {
       const files = [...modal.querySelector("#bpImages").files];
+      const deletedImageIds = new Set(
+        [...modal.querySelectorAll('input[name="bpDeleteImage"]:checked')].map(input => input.value)
+      );
+      const remainingImages = imageRows.filter(image => !deletedImageIds.has(image.id));
+      if (modal.querySelector("#bpStatus").value === "public" && remainingImages.length + files.length === 0) {
+        throw new Error("公開藍圖至少需要保留一張圖片，請新增圖片或取消移除。");
+      }
       const newImages = [];
       for (const file of files) newImages.push({ blob: await compressImage(file), altText: file.name.replace(/\.[^.]+$/, "") });
       const tagIds = [...modal.querySelectorAll('input[name="bpTag"]:checked')].map(x => x.value);
