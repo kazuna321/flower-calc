@@ -207,15 +207,24 @@ function renderBlueprintForm(item = null) {
     modal.querySelector("#bpImageHint").textContent = e.target.files.length ? `已選擇 ${e.target.files.length} 張圖片。` : "";
     renderImageManager();
   });
-  modal.querySelector("#adminBlueprintForm").addEventListener("submit", async e => {
+  const blueprintForm = modal.querySelector("#adminBlueprintForm");
+  let isSaving = false;
+  blueprintForm.addEventListener("submit", async e => {
     e.preventDefault();
+    if (isSaving) return;
+    isSaving = true;
     const save = modal.querySelector("#adminSaveBlueprint");
-    save.disabled = true; save.textContent = "儲存中…";
+    const controls = [...blueprintForm.elements];
+    const previousDisabled = controls.map(control => control.disabled);
+    controls.forEach(control => { control.disabled = true; });
+    save.textContent = "儲存中…";
+    let databaseSaveStarted = false;
     try {
       const files = [...modal.querySelector("#bpImages").files];
       const newImages = [];
       for (const file of files) newImages.push({ blob: await compressImage(file), altText: file.name.replace(/\.[^.]+$/, "") });
       const tagIds = [...modal.querySelectorAll('input[name="bpTag"]:checked')].map(x => x.value);
+      databaseSaveStarted = true;
       await adminSaveBlueprint({
         id: b.id, title: modal.querySelector("#bpTitle").value,
         author: modal.querySelector("#bpAuthor").value,
@@ -237,8 +246,16 @@ function renderBlueprintForm(item = null) {
         // Saving already succeeded; distinguish a list-refresh problem from a save failure.
         say("藍圖已成功儲存，但重新載入列表時發生問題。請稍後重新整理管理後台。", true);
       }
-    } catch (err) { say(err.message || "儲存失敗，請檢查資料後重試。", true); }
-    finally { save.disabled = false; save.textContent = "儲存藍圖"; }
+    } catch (err) {
+      const message = err.message || "儲存失敗，請檢查資料後重試。";
+      say(databaseSaveStarted
+        ? `${message} 請先重新整理管理後台，確認藍圖目前狀態後再重試。`
+        : message, true);
+    } finally {
+      isSaving = false;
+      controls.forEach((control, index) => { control.disabled = previousDisabled[index]; });
+      save.textContent = "儲存藍圖";
+    }
   });
 }
 async function compressImage(file) {
