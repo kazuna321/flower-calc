@@ -94,7 +94,9 @@ if (!root) {
       const actions = [];
       if (!user.is_anonymous) actions.push(button("accountChangePassword","變更密碼",true));
       actions.push(button("accountLogout","登出",true));
-      actions.push('<button id="accountDelete" type="button" class="rounded-xl border border-[#D8A19A] bg-white px-4 py-2.5 text-sm font-bold text-[#A34E48]">刪除帳號</button>');
+      if (!admin.isAdmin && !admin.needsMfa) {
+        actions.push('<button id="accountDelete" type="button" class="rounded-xl border border-[#D8A19A] bg-white px-4 py-2.5 text-sm font-bold text-[#A34E48]">刪除帳號</button>');
+      }
       $("accountSessionActions").innerHTML = actions.join("");
       $("accountLogout")?.addEventListener("click", async () => {
         try { await signOut(); message("已登出。"); await refreshSession(); }
@@ -127,6 +129,12 @@ if (!root) {
         try { await updatePassword(next); message("密碼已更新。"); }
         catch (e) { message(e.message, true); }
       });
+      if (admin.isAdmin || admin.needsMfa) {
+        const adminDeleteNotice = document.createElement("p");
+        adminDeleteNotice.className = "mt-3 text-xs leading-5 text-[#827568]";
+        adminDeleteNotice.textContent = "管理員帳號目前不能透過一般帳號設定自助刪除，以免網站失去管理權限。";
+        $("accountSessionExtras").appendChild(adminDeleteNotice);
+      }
       if (admin.needsMfa) {
         const mfa = document.createElement("div");
         mfa.className = "mt-3 p-3 rounded-xl bg-[#FFF9E8] text-sm";

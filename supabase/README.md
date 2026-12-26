@@ -84,7 +84,7 @@ The function expects the standard Supabase Edge Function runtime secrets (`SUPAB
 - Continue adding edge-case tests as browser integration is implemented.
 - Keep the production project on Supabase Free only; use manual CLI database exports and separate image-file copies for backups unless a genuinely free and secure automated destination is verified.
 - Confirm Supabase project settings, email/password and anonymous sign-in settings, MFA enrollment, redirect URLs, and rate limits.
-- Deploy the `delete-account` Edge Function only after a free Supabase project is deliberately connected; its runtime uses Supabase-provided server-side environment secrets and no secret is committed to Git.
+- After a free Supabase project is deliberately connected, deploy the `delete-account` Edge Function with `supabase functions deploy delete-account`. The gateway JWT check is explicitly enabled; the function also validates the token itself. Its runtime uses Supabase-provided server-side environment secrets and no secret is committed to Git.
 - Complete browser-side signed-URL refresh, image cleanup/retry, and UI error-state handling.
 - Implement the safe existing-account favorite merge described above.
 - Confirm the free-plan limits and a genuinely zero-cost backup destination before deciding how backups will be handled. Do not enable paid backups or upgrades.

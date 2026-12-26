@@ -12,3 +12,7 @@ additional_redirect_urls = ["http://localhost:3000"]
 [auth.email]
 # Matches the chosen product behavior: no mandatory email confirmation.
 enable_confirmations = false
+
+[functions.delete-account]
+# The Supabase gateway must validate a signed-in user's JWT before the function runs.
+verify_jwt = true
