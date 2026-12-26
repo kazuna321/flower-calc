@@ -18,6 +18,30 @@ function statusLabel(status) {
 function button(label, id, secondary = false) {
   return `<button type="button" id="${id}" class="rounded-xl px-3 py-2 text-sm font-bold ${secondary ? "border border-[#91A98D] bg-white text-[#58775D]" : "bg-[#58775D] text-white"}">${label}</button>`;
 }
+async function runAdminMutation(buttonElement, action, successMessage, renderAfter) {
+  if (!buttonElement || buttonElement.disabled) return;
+  const originalText = buttonElement.textContent;
+  buttonElement.disabled = true;
+  buttonElement.textContent = "處理中…";
+  try {
+    await action();
+  } catch (error) {
+    say(error.message || "操作失敗，請稍後重試。", true);
+    buttonElement.disabled = false;
+    buttonElement.textContent = originalText;
+    return;
+  }
+  try {
+    await reload();
+    renderAfter();
+    say(successMessage);
+  } catch (error) {
+    say(`${successMessage}但重新載入資料失敗，請重新整理管理後台確認最新狀態。`, true);
+    buttonElement.disabled = false;
+    buttonElement.textContent = originalText;
+  }
+}
+
 function field(label, id, value = "", type = "text", required = false) {
   return `<label class="block text-sm font-semibold text-[#414C3D]">${label}<input id="${id}" type="${type}" value="${esc(value)}" ${required ? "required" : ""} class="mt-1.5 ${cls}"></label>`;
 }
@@ -316,11 +340,14 @@ function renderCategories() {
       e.target.value.trim().toLowerCase().replace(/\s+/g,"-").replace(/[^a-z0-9-]/g,"");
   });
   modal.querySelector("#catSlug").addEventListener("input", e => e.target.dataset.touched = "1");
-  modal.querySelector("#adminAddCategory").addEventListener("click", async () => {
-    try {
-      await adminSaveCategory({ scope:"blueprint", name:modal.querySelector("#catName").value, slug:modal.querySelector("#catSlug").value, sort_order:Number(modal.querySelector("#catOrder").value || 0) });
-      await reload(); renderCategories(); say("分類已新增。");
-    } catch(e) { say(e.message,true); }
+  modal.querySelector("#adminAddCategory").addEventListener("click", async event => {
+    const buttonElement = event.currentTarget;
+    await runAdminMutation(buttonElement, () => adminSaveCategory({
+      scope:"blueprint",
+      name:modal.querySelector("#catName").value,
+      slug:modal.querySelector("#catSlug").value,
+      sort_order:Number(modal.querySelector("#catOrder").value || 0)
+    }), "分類已新增。", renderCategories);
   });
   modal.querySelectorAll("[data-edit-category]").forEach(btn => btn.addEventListener("click", async () => {
     const category = all.find(x => x.id === btn.dataset.editCategory);
@@ -339,10 +366,10 @@ function renderCategories() {
   modal.querySelectorAll("[data-delete-category]").forEach(btn => btn.addEventListener("click", async () => {
     const category = all.find(x => x.id === btn.dataset.deleteCategory);
     if (!confirm(`確定刪除分類「${category.name}」？`)) return;
-    try {
-      await adminDeleteCategory(category.id, modal.querySelector(`[data-replacement-for="${category.id}"]`).value || null);
-      await reload(); renderCategories(); say("分類已刪除。");
-    } catch(e) { say(e.message,true); }
+    await runAdminMutation(btn, () => adminDeleteCategory(
+      category.id,
+      modal.querySelector(`[data-replacement-for="${category.id}"]`).value || null
+    ), "分類已刪除。", renderCategories);
   }));
 }
 function renderTags() {
@@ -350,16 +377,17 @@ function renderTags() {
     <h3 class="font-black text-lg">標籤管理</h3>
     <form id="adminTagForm" class="flex flex-wrap gap-2 mt-4"><input id="newTagName" placeholder="輸入標籤名稱" class="flex-1 min-w-[180px] ${cls}">${button("新增標籤","adminAddTag")}</form>
     <div class="flex flex-wrap gap-2 mt-4">${data.tags.map(t => `<span class="inline-flex items-center gap-2 rounded-full bg-white border border-[#D5DFD0] px-3 py-2 text-sm">${esc(t.name)} <span class="text-xs text-[#827568]">${t.tag_links?.[0]?.count ?? 0} 張藍圖</span><button type="button" data-delete-tag="${t.id}" class="text-[#A34E48] font-black" aria-label="刪除${esc(t.name)}">×</button></span>`).join("") || '<p class="text-sm text-[#827568]">目前沒有標籤。</p>'}</div>`;
-  modal.querySelector("#adminAddTag").addEventListener("click", async () => {
-    try { await adminSaveTag({ name:modal.querySelector("#newTagName").value }); await reload(); renderTags(); say("標籤已新增。"); }
-    catch(e) { say(e.message,true); }
+  modal.querySelector("#adminAddTag").addEventListener("click", async event => {
+    const buttonElement = event.currentTarget;
+    await runAdminMutation(buttonElement,
+      () => adminSaveTag({ name:modal.querySelector("#newTagName").value }),
+      "標籤已新增。", renderTags);
   });
   modal.querySelectorAll("[data-delete-tag]").forEach(btn => btn.addEventListener("click", async () => {
     const tag = data.tags.find(t => t.id === btn.dataset.deleteTag);
     const usageCount = tag.tag_links?.[0]?.count ?? 0;
     if (!confirm(`確定刪除標籤「${tag.name}」？目前有 ${usageCount} 張藍圖使用此標籤，刪除後會移除這些標籤關聯，但不會刪除藍圖。`)) return;
-    try { await adminDeleteTag(tag.id); await reload(); renderTags(); say("標籤已刪除。"); }
-    catch(e) { say(e.message,true); }
+    await runAdminMutation(btn, () => adminDeleteTag(tag.id), "標籤已刪除。", renderTags);
   }));
 }
 
