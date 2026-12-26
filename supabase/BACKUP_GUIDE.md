@@ -21,7 +21,7 @@ select * from auth.identities;
 
 Supabase 官方 KB 說明可透過 PostgreSQL 備份/還原流程遷移 Auth 資料；官方平台還原指南的 CLI 範例亦顯示，`data.sql` 會包含 Auth 資料（包括密碼雜湊、MFA factor secrets 與有效 refresh tokens），而 Auth schema 的定義由目標 Supabase 環境提供。這不代表任意版本間都能直接匯入，也不代表官方保證所有 Supabase Cloud 專案間的完整還原步驟相同。未來若要把它列為本專案可用的備份程序，必須先在另一個隔離、免費且獲授權的測試環境驗證資料匯出、匯入順序、schema 版本、登入、密碼、身份連結及管理員 TOTP MFA。不得在正式資料庫上試做。
 
-即使 Auth schema 成功移轉，新的 Supabase 專案通常有不同的 JWT signing key，舊 access token 會失效，使用者需要重新登入；Auth 設定、API keys、Storage 物件與其他專案設定也必須另外設定。不要把舊專案的 signing key 或 service-role key 放入備份檔或 Git。管理員 TOTP MFA 的可復原性必須在隔離測試專案中實際驗證，不可只憑使用者資料 CSV 推定已備份。
+即使 Auth 資料成功移轉，新 Supabase 專案通常會使用不同的 signing key；在標準遷移方式下，舊 token 會失效，使用者需要重新登入。Supabase KB 另說明，只有在刻意且安全地沿用相容的舊 shared signing key（例如 legacy JWT secret 或可支援的 shared secret）時，舊 token 才可能繼續有效；新的非對稱 signing key 私鑰無法匯出重用。本專案不把複製舊 signing key 當成預設備份步驟，也不得將 signing key 或 service-role key 放入備份檔或 Git。Auth provider、redirect URL、郵件設定、API keys、Storage 物件與其他專案設定仍須另外設定。管理員 TOTP MFA 的可復原性必須在隔離測試專案中實際驗證，不可只憑使用者資料 CSV 推定已備份。
 
 
 ### C. Supabase「Restore to a New Project」功能的方案限制
