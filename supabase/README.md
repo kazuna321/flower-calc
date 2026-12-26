@@ -40,6 +40,10 @@ Use Supabase CLI migrations so test and production environments can be kept in s
 
 Do not make schema edits directly in the remote Table Editor or SQL Editor after adopting migrations. Add a new migration file for each subsequent schema change.
 
+## Backup procedure
+
+See [BACKUP_GUIDE.md](./BACKUP_GUIDE.md) for the free, manual database and Storage image backup steps. Important: the CLI exports exclude Supabase-managed Auth and Storage metadata, so this procedure is not yet a complete account-level disaster-recovery solution. Do not treat it as a full restore guarantee.
+
 ## First admin account
 
 1. Create the administrator's account through Supabase Auth.
