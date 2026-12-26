@@ -86,7 +86,7 @@ The function expects the standard Supabase Edge Function runtime secrets (`SUPAB
 - Confirm Supabase project settings, email/password and anonymous sign-in settings, MFA enrollment, redirect URLs, and rate limits.
 - After a free Supabase project is deliberately connected, deploy the `delete-account` Edge Function with `supabase functions deploy delete-account`. The gateway JWT check is explicitly enabled; the function also validates the token itself. Its runtime uses Supabase-provided server-side environment secrets and no secret is committed to Git.
 - Complete browser-side signed-URL refresh, image cleanup/retry, and UI error-state handling.
-- Implement the safe existing-account favorite merge described above.
+- After a cloud project is configured, run browser-level integration checks for the existing-account favorite merge and the new account-deletion flow.
 - Confirm the free-plan limits and a genuinely zero-cost backup destination before deciding how backups will be handled. Do not enable paid backups or upgrades.
 
 Furniture catalogue provenance and image/license exclusions remain documented in [DATA_ATTRIBUTION.md](./DATA_ATTRIBUTION.md). The planned initial catalogue has not been imported. Furniture and cost features are paused while data-source permissions are considered.
