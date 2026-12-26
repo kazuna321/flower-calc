@@ -29,7 +29,7 @@ function renderCategoryFilters() {
   if (!host) return;
   const items = [{id:"",name:"全部分類"}, ...state.categories];
   host.innerHTML = items.map(item => `<button type="button" data-category="${esc(item.id)}"
-    class="rounded-full border px-3 py-1.5 text-xs font-bold ${state.category===item.id ? "bg-[#58775D] text-white border-[#58775D]" : "bg-white text-[#58775D] border-[#D5DFD0]"}">${esc(item.name)}</button>`).join("");
+    class="rounded-full border min-h-10 px-3 py-2 text-xs font-bold ${state.category===item.id ? "bg-[#58775D] text-white border-[#58775D]" : "bg-white text-[#58775D] border-[#D5DFD0]"}">${esc(item.name)}</button>`).join("");
   host.querySelectorAll("[data-category]").forEach(btn => btn.addEventListener("click", () => {
     state.category = btn.dataset.category; state.offset = 0; state.rows = []; state.hasMore = true;
     renderCategoryFilters(); loadBlueprints();
@@ -39,7 +39,7 @@ function renderTagFilters() {
   const host = $("blueprintTags");
   if (!host) return;
   host.innerHTML = state.tagsList.length ? state.tagsList.map(tag => `<button type="button" data-tag="${esc(tag.id)}"
-    class="rounded-full border px-3 py-1.5 text-xs ${state.tags.has(tag.id) ? "bg-[#E7EEDF] border-[#91A98D] text-[#414C3D] font-bold" : "bg-white border-[#D5DFD0] text-[#827568]"}">${esc(tag.name)}</button>`).join("") : '<span class="text-xs text-[#827568]">目前沒有可用標籤。</span>';
+    class="rounded-full border min-h-10 px-3 py-2 text-xs ${state.tags.has(tag.id) ? "bg-[#E7EEDF] border-[#91A98D] text-[#414C3D] font-bold" : "bg-white border-[#D5DFD0] text-[#827568]"}">${esc(tag.name)}</button>`).join("") : '<span class="text-xs text-[#827568]">目前沒有可用標籤。</span>';
   host.querySelectorAll("[data-tag]").forEach(btn => btn.addEventListener("click", () => {
     const id = btn.dataset.tag;
     state.tags.has(id) ? state.tags.delete(id) : state.tags.add(id);
@@ -51,7 +51,7 @@ function renderFavoriteFilters() {
   const categories=$("favoriteCategories"), tags=$("favoriteTags");
   if(categories) {
     categories.innerHTML=[{id:"",name:"全部分類"},...state.categories].map(item=>
-      `<button type="button" data-fav-category="${esc(item.id)}" class="rounded-full border px-3 py-1.5 text-xs font-bold ${state.favoriteCategory===item.id?"bg-[#58775D] text-white border-[#58775D]":"bg-white text-[#58775D] border-[#D5DFD0]"}">${esc(item.name)}</button>`
+      `<button type="button" data-fav-category="${esc(item.id)}" class="rounded-full border min-h-10 px-3 py-2 text-xs font-bold ${state.favoriteCategory===item.id?"bg-[#58775D] text-white border-[#58775D]":"bg-white text-[#58775D] border-[#D5DFD0]"}">${esc(item.name)}</button>`
     ).join("");
     categories.querySelectorAll("[data-fav-category]").forEach(btn=>btn.addEventListener("click",()=>{
       state.favoriteCategory=btn.dataset.favCategory; renderFavoriteFilters(); renderFavorites();
@@ -59,7 +59,7 @@ function renderFavoriteFilters() {
   }
   if(tags) {
     tags.innerHTML=state.tagsList.length?state.tagsList.map(tag=>
-      `<button type="button" data-fav-tag="${esc(tag.id)}" class="rounded-full border px-3 py-1.5 text-xs ${state.favoriteTags.has(tag.id)?"bg-[#E7EEDF] border-[#91A98D] text-[#414C3D] font-bold":"bg-white border-[#D5DFD0] text-[#827568]"}">${esc(tag.name)}</button>`
+      `<button type="button" data-fav-tag="${esc(tag.id)}" class="rounded-full border min-h-10 px-3 py-2 text-xs ${state.favoriteTags.has(tag.id)?"bg-[#E7EEDF] border-[#91A98D] text-[#414C3D] font-bold":"bg-white border-[#D5DFD0] text-[#827568]"}">${esc(tag.name)}</button>`
     ).join(""):'<span class="text-xs text-[#827568]">目前沒有可用標籤。</span>';
     tags.querySelectorAll("[data-fav-tag]").forEach(btn=>btn.addEventListener("click",()=>{
       const id=btn.dataset.favTag; state.favoriteTags.has(id)?state.favoriteTags.delete(id):state.favoriteTags.add(id);
@@ -337,7 +337,10 @@ if ($("blueprintGrid") || $("favoriteGrid")) {
     button.addEventListener("click",()=>{
       const page=button.dataset.page||button.dataset.goPage;
       if(page==="favorites") refreshFavorites();
-      if(page==="blueprints" && !state.rows.length) loadBlueprints(true);
+      if(page==="blueprints") {
+        getFavoriteBlueprintIds().then(ids=>{state.favoriteIds=ids;renderBlueprints();}).catch(error=>status("blueprintStatus","收藏狀態同步失敗："+error.message,true));
+        if(!state.rows.length) loadBlueprints(true);
+      }
     });
   });
   if (location.hash.startsWith("#blueprint=")) {
