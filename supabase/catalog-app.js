@@ -127,13 +127,7 @@ async function loadBlueprints(reset = false) {
       search: state.search, categoryId: state.category,
       tagIds: [...state.tags], limit: state.limit, offset: state.offset
     });
-    const term = state.search.trim().toLocaleLowerCase();
-    const filtered = term ? batch.filter(row => {
-      const text = [row.title,row.author,row.notes,...(row.tag_links||[]).map(x=>x.tag?.name),
-      ].join(" ").toLocaleLowerCase();
-      return text.includes(term);
-    }) : batch;
-    state.rows = reset ? filtered : [...state.rows, ...filtered];
+    state.rows = reset ? batch : [...state.rows, ...batch];
     state.offset += batch.length;
     state.hasMore = batch.length === state.limit;
     renderBlueprints();
@@ -195,6 +189,7 @@ function renderDetail(row) {
   const images = (row.images||[]).filter(img=>img.url);
   const tags = (row.tag_links||[]).map(link=>link.tag?.name).filter(Boolean);
   const favorite = state.favoriteIds.has(row.id);
+  $("blueprintDetailTitle").textContent = row.title;
   host.innerHTML = `
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${images.map(img=>`<img src="${esc(img.url)}" alt="${esc(img.alt_text||row.title)}" class="w-full aspect-[4/3] object-cover rounded-xl bg-[#E7EEDF]">`).join("") || '<div class="aspect-[4/3] rounded-xl bg-[#E7EEDF] flex items-center justify-center text-5xl">🌿</div>'}</div>
     <div class="flex flex-wrap gap-2 mt-4 items-center"><span class="text-xs rounded-full bg-[#E7EEDF] px-3 py-1 text-[#58775D]">${esc(row.category?.name||"未分類")}</span>${tags.map(tag=>`<span class="text-xs rounded-full bg-white border border-[#D5DFD0] px-3 py-1 text-[#827568]">${esc(tag)}</span>`).join("")}</div>
@@ -254,8 +249,14 @@ if ($("blueprintGrid") || $("favoriteGrid")) {
     getFavoriteBlueprintIds().then(ids=>{state.favoriteIds=ids;renderBlueprints();}).catch(()=>{});
   }
   $("blueprintSearch")?.addEventListener("input",()=>{
+    state.search=$("blueprintSearch").value;
     clearTimeout(window.__blueprintSearchTimer);
-    window.__blueprintSearchTimer=setTimeout(()=>{state.search=$("blueprintSearch").value;loadBlueprints(true);},250);
+    window.__blueprintSearchTimer=setTimeout(()=>loadBlueprints(true),250);
+  });
+  $("blueprintClearFilters")?.addEventListener("click",()=>{
+    state.category=""; state.tags.clear(); state.search=""; state.offset=0; state.rows=[]; state.hasMore=true;
+    if($("blueprintSearch")) $("blueprintSearch").value="";
+    renderCategoryFilters(); renderTagFilters(); loadBlueprints(true);
   });
   $("blueprintRefresh")?.addEventListener("click",()=>loadBlueprints(true));
   $("blueprintMore")?.addEventListener("click",()=>loadBlueprints(false));
