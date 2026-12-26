@@ -5,7 +5,13 @@ The planned initial furniture catalogue is based on the furniture list published
 - Catalogue: https://mumu-petitplanet.com/furniture/
 - Sources and licenses: https://mumu-petitplanet.com/about/
 
-The catalogue page currently reports 1,106 furniture records: 953 counted in the in-game archive, 68 event-only records, 18 Starsea Call-only records, and 67 records not counted in the archive. The site explains that its base item list was first compiled from BWIKI's furniture archive (text licensed CC BY-SA 4.0), while names, categories, sets, acquisition methods, and other metadata are also based on player-compiled live-game data such as planet_wiki. The site notes that its data may contain errors or become outdated.
+The catalogue page currently reports 1,106 furniture records: 953 counted in the in-game archive, 68 event-only records, 18 Starsea Call-only records, and 67 records not counted in the archive. The site explains that its base item list was first compiled from BWIKI's furniture archive (text licensed CC BY-SA 4.0), while furniture names, acquisition methods, sets, categories, and other metadata are also based on player-compiled live-game data such as planet_wiki, CozyGameData, and the game's own text tables. The site notes that its data may contain errors or become outdated.
+
+## License and provenance boundaries
+
+Mumu's license page makes a limited statement: BWIKI text content is CC BY-SA 4.0, and the text data Mumu compiled from BWIKI is released under that same license with attribution and share-alike requirements. The same page separately says that furniture and other game data are based on live-version game files and player-compiled sources. It also states that game images, names, settings, and tutorial text belong to the original rights holder.
+
+Therefore, the CC BY-SA 4.0 statement must not be interpreted as a blanket license for all 1,106 furniture records, all live-game-derived metadata, or game artwork. A public upstream repository without a license does not grant automatic redistribution permission.
 
 For this project:
 
@@ -18,6 +24,12 @@ For this project:
 
 This note records provenance; it is not a claim that the source catalogue has already been imported or that its data is error-free.
 
+
+## Buying-price observations
+
+The Mumu furniture catalogue visibly includes a “Buying price” column and shows explicit shop costs for some items, for example Professional Projector (390 Dough), Ebony Standing TV (590 Dough), and some Loomix Mart items priced in Footprints. Other entries have no displayed buying price because they are rewards, crafting results, or otherwise do not show a shop cost. This confirms that the website can be used to manually verify some buying-price values; it does not establish permission to bulk-copy all catalogue fields or imply that every item has a buying price.
+
+The catalogue's license page specifically says its furniture **selling prices** follow the live game's settings table. It does not separately explain the provenance or redistribution license for the rendered buying-price field. Do not infer a missing buying price from the selling price or assume the two fields have the same source or license.
 
 ## Additional upstream-source review (2026-12-26)
 
