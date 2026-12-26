@@ -411,12 +411,21 @@ export async function adminDeleteTag(id) {
 export async function adminDeleteBlueprint(id) {
   const api = requireClient();
   const images = await unwrap(api.from("blueprint_images").select("object_path").eq("blueprint_id", id));
-  // Remove Storage objects first and surface failures; do not silently report a
-  // complete deletion while image files are still present.
-  if (images.length) {
+  // Delete the database record first. If Storage cleanup later fails, the
+  // catalogue remains consistent and only inaccessible private files may remain.
+  const deleted = await unwrap(api.from("blueprints").delete().eq("id", id).select("id").maybeSingle());
+  if (!deleted) throw new Error("找不到這筆藍圖，可能已經被刪除或更新。");
+  if (!images.length) return { deleted: true, cleanupPending: false };
+  try {
     await unwrap(api.storage.from("catalog-images").remove(images.map(image => image.object_path)));
+    return { deleted: true, cleanupPending: false };
+  } catch (error) {
+    return {
+      deleted: true,
+      cleanupPending: true,
+      cleanupError: error.message || "圖片檔清理失敗。",
+    };
   }
-  await unwrap(api.from("blueprints").delete().eq("id", id));
 }
 
 export async function adminSaveBlueprint({ id, title, author, source_url, blueprint_code, notes, category_id, status, tagIds = [], newImages = [], imageOrder = [], coverImageId = null, deleteImageIds = [] }) {
