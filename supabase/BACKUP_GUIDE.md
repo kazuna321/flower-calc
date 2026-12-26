@@ -32,6 +32,21 @@ Supabase 目前另有 Beta 版「Restore to a New Project」，官方說明它�
 
 Supabase Auth 的 TOTP MFA 透過 Auth factor APIs 管理。Auth schema 遷移文件確認可遷移整個 Auth schema，但官方文件沒有在本專案情境中保證管理員已註冊的 TOTP 因子與秘密在跨專案還原後一定能正常使用。因此，在沒有隔離環境測試前，必須將管理員 MFA 標示為「待驗證」，不可假設只要 auth schema 匯入成功就能登入管理後台。正式啟用前，管理員應保留可用的第二個驗證器作為備援，並驗證新環境的 TOTP challenge/verify、AAL2 權限與恢復流程。TOTP 本身可免費使用，但這不代表跨專案 MFA 備份已獲保證。官方文件：https://supabase.com/docs/guides/auth/auth-mfa
 
+### E. Auth 還原演練的驗收清單（尚未執行）
+
+在獲得正式專案與測試專案的明確授權後，才可進行以下演練。不得使用真實使用者資料建立測試副本；應使用專門建立的測試帳號、測試身份及測試收藏。演練必須在隔離的新專案或完全本機的獨立 Supabase 環境進行，不能對正式資料庫執行匯入。
+
+1. 記錄來源端 `auth.users`、`auth.identities`、`auth.mfa_factors` 的筆數，以及測試帳號 UUID；不要把密碼雜湊、TOTP secret、refresh token 或完整資料列貼進紀錄。
+2. 使用 Supabase 官方 Auth migration 指引選擇完整 auth schema 匯出/匯入方式。官方目前沒有一鍵通用腳本；在確認目標 Auth schema 版本與匯入順序之前，不執行資料匯入。
+3. 匯入後比對三類資料筆數及測試帳號 UUID；確認原本的 `public.favorites.user_id` 與 `public.user_roles.user_id` 仍指向相同 Auth UUID。
+4. 使用專用測試帳號驗證電子郵件/密碼登入。若 signing key 不同，預期舊 session/token 失效，必須重新登入；不得為了保留舊 token 而隨意複製或重用 signing key。
+5. 若測試管理員 TOTP 因子有遷移，驗證該因子是否仍列為 verified，並實際完成 challenge/verify，確認 session 升級至 `aal2)，再驗證管理員 RLS 與圖片存取權限。
+6. 若 MFA 因子無法正常驗證，使用受控的管理員恢復程序重新註冊 TOTP；不可直接修改 `auth.mfa_factors` 內部欄位來繞過驗證。
+7. 測試新註冊使用者流程，確認 Auth 相關 trigger/設定與 email redirect 行為正常；再確認既有使用者的收藏不會遺失或串到其他帳號。
+8. 記錄成功/失敗結果、CLI/PostgreSQL 版本、Auth schema 版本與剩餘缺口。只有整套演練通過，才可把對應備份方式標記為「已驗證」。
+
+目前 GitHub Actions 的本機測試已增加四項結構檢查：確認 `auth.users`、`auth.identities`、`auth.mfa_factors` 存在，以及收藏表仍有指向 Auth 使用者的外鍵。這只能證明本機 Supabase 測試環境具備必要結構，**不代表已完成 Auth 匯出/匯入或 MFA 復原演練**。
+
 在這個進階流程完成測試之前，本專案的備份狀態仍應標示為「自建資料表與圖片可備份；Auth 帳號清冊可匯出；完整 Auth/MFA 還原尚未驗證」。
 
 ## 一、備份前準備
