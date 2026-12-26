@@ -43,6 +43,7 @@ set search_path = ''
 as $$
 declare
   current_status text;
+  previous_skip text;
 begin
   if not (select private.is_admin()) then
     raise exception 'MFA administrator access required' using errcode = '42501';
@@ -68,6 +69,7 @@ begin
     raise exception 'A public blueprint must have a cover image' using errcode = '23514';
   end if;
 
+  previous_skip := current_setting('app.skip_cover_unpublish', true);
   perform set_config('app.skip_cover_unpublish', 'on', true);
 
   update public.blueprint_images
@@ -79,6 +81,8 @@ begin
     set is_cover = true
     where id = target_image_id and blueprint_id = target_blueprint_id;
   end if;
+
+  perform set_config('app.skip_cover_unpublish', coalesce(previous_skip, ''), true);
 end;
 $$;
 
