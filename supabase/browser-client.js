@@ -339,28 +339,51 @@ export async function deleteBlueprintImage(path) {
 
 const PENDING_IMAGE_CLEANUP_KEY = "star-island-pending-image-cleanup";
 
+function isManagedBlueprintImagePath(path) {
+  return typeof path === "string"
+    && /^blueprints\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/i.test(path);
+}
+
+function readImageCleanupQueue() {
+  const parsed = JSON.parse(window.localStorage.getItem(PENDING_IMAGE_CLEANUP_KEY) || "[]");
+  return Array.isArray(parsed) ? parsed.filter(isManagedBlueprintImagePath) : [];
+}
+
 function queueImageCleanup(paths) {
   try {
-    const existing = JSON.parse(window.localStorage.getItem(PENDING_IMAGE_CLEANUP_KEY) || "[]");
-    const safe = Array.isArray(existing) ? existing.filter(path => typeof path === "string") : [];
-    window.localStorage.setItem(PENDING_IMAGE_CLEANUP_KEY, JSON.stringify([...new Set([...safe, ...paths])]));
+    const existing = readImageCleanupQueue();
+    const additions = paths.filter(isManagedBlueprintImagePath);
+    window.localStorage.setItem(PENDING_IMAGE_CLEANUP_KEY, JSON.stringify([...new Set([...existing, ...additions])]));
   } catch {
     // Cleanup remains private and can be retried manually if browser storage is unavailable.
+  }
+}
+
+function unqueueImageCleanup(paths) {
+  try {
+    const remove = new Set(paths);
+    const remaining = readImageCleanupQueue().filter(path => !remove.has(path));
+    if (remaining.length) window.localStorage.setItem(PENDING_IMAGE_CLEANUP_KEY, JSON.stringify(remaining));
+    else window.localStorage.removeItem(PENDING_IMAGE_CLEANUP_KEY);
+  } catch {
+    // A stale queue entry is harmless; retries verify database references first.
   }
 }
 
 async function retryPendingImageCleanup() {
   const api = requireClient();
   let paths;
-  try {
-    paths = JSON.parse(window.localStorage.getItem(PENDING_IMAGE_CLEANUP_KEY) || "[]");
-  } catch { return; }
-  if (!Array.isArray(paths) || !paths.length) return;
+  try { paths = readImageCleanupQueue(); }
+  catch { return; }
+  if (!paths.length) return;
   const remaining = [];
-  for (const path of [...new Set(paths.filter(item => typeof item === "string"))]) {
+  for (const path of [...new Set(paths)]) {
     try {
       const references = await unwrap(api.from("blueprint_images").select("id").eq("object_path", path).limit(1));
-      if (references.length) continue;
+      if (references.length) {
+        remaining.push(path);
+        continue;
+      }
       await unwrap(api.storage.from("catalog-images").remove([path]));
     } catch {
       remaining.push(path);
@@ -449,16 +472,18 @@ export async function adminDeleteTag(id) {
 export async function adminDeleteBlueprint(id) {
   const api = requireClient();
   const images = await unwrap(api.from("blueprint_images").select("object_path").eq("blueprint_id", id));
-  // Delete the database record first. If Storage cleanup later fails, the
-  // catalogue remains consistent and only inaccessible private files may remain.
+  const paths = images.map(image => image.object_path).filter(isManagedBlueprintImagePath);
+  // Queue before the database request so even an ambiguous network response is recoverable.
+  queueImageCleanup(paths);
+  // Delete the database record first. Retries verify that no metadata still references each file.
   const deleted = await unwrap(api.from("blueprints").delete().eq("id", id).select("id").maybeSingle());
   if (!deleted) throw new Error("找不到這筆藍圖，可能已經被刪除或更新。");
-  if (!images.length) return { deleted: true, cleanupPending: false };
+  if (!paths.length) return { deleted: true, cleanupPending: false };
   try {
-    await unwrap(api.storage.from("catalog-images").remove(images.map(image => image.object_path)));
+    await unwrap(api.storage.from("catalog-images").remove(paths));
+    unqueueImageCleanup(paths);
     return { deleted: true, cleanupPending: false };
   } catch (error) {
-    queueImageCleanup(images.map(image => image.object_path));
     return {
       deleted: true,
       cleanupPending: true,
@@ -539,10 +564,15 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
   for (const imageId of removed) {
     const image = allImages.find(item => item.id === imageId);
     if (!image) continue;
-    // Remove the metadata reference first; failed Storage cleanup is queued.
+    // Queue first to recover even if the metadata-delete response is ambiguous.
+    queueImageCleanup([image.object_path]);
     await unwrap(api.from("blueprint_images").delete().eq("id", imageId));
-    try { await deleteBlueprintImage(image.object_path); }
-    catch { queueImageCleanup([image.object_path]); }
+    try {
+      await deleteBlueprintImage(image.object_path);
+      unqueueImageCleanup([image.object_path]);
+    } catch {
+      // The next admin catalogue load retries after verifying no metadata reference remains.
+    }
   }
 
   await unwrap(api.from("blueprint_tags").delete().eq("blueprint_id", blueprintId));
