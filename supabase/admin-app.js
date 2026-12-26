@@ -132,14 +132,26 @@ function renderBlueprintList() {
       renderBlueprintForm(data.blueprints.find(b => b.id === btn.dataset.editBlueprint))));
     rowsHost.querySelectorAll("[data-delete-blueprint]").forEach(btn => btn.addEventListener("click", async () => {
       const blueprint = data.blueprints.find(b => b.id === btn.dataset.deleteBlueprint);
+      if (!blueprint || btn.disabled) return;
       if (!confirm(`確定刪除藍圖「${blueprint.title}」？這也會移除相關收藏，無法復原。`)) return;
+      btn.disabled = true;
+      btn.textContent = "刪除中…";
       try {
         const result = await adminDeleteBlueprint(blueprint.id);
-        await reload(); renderBlueprintList();
-        say(result.cleanupPending
-          ? "藍圖已刪除，但圖片檔清理未完成。資料庫內容已一致，請稍後由管理員清理私有儲存空間中的殘留圖片。"
-          : "藍圖已刪除。");
-      } catch (error) { say(error.message || "刪除失敗。", true); }
+        try {
+          await reload();
+          renderBlueprintList();
+          say(result.cleanupPending
+            ? "藍圖已刪除，但圖片檔清理未完成。資料庫內容已一致，請稍後由管理員清理私有儲存空間中的殘留圖片。"
+            : "藍圖已刪除。");
+        } catch (refreshError) {
+          say("藍圖已成功刪除，但重新載入列表失敗。請重新整理管理後台確認最新資料。", true);
+        }
+      } catch (error) {
+        say(error.message || "刪除失敗。若畫面沒有更新，請重新整理後確認藍圖是否仍存在。", true);
+        btn.disabled = false;
+        btn.textContent = "刪除";
+      }
     }));
   };
   modal.querySelector("#adminNewBlueprint").addEventListener("click", () => renderBlueprintForm());
