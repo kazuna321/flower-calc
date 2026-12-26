@@ -6,6 +6,7 @@ on:
       - feature/star-island-database
     paths:
       - "supabase/**"
+      - "supabase-config.js"
       - ".github/workflows/supabase-database-tests.yml"
   pull_request:
     branches:
@@ -37,7 +38,7 @@ jobs:
 
       - name: Check browser JavaScript syntax
         run: |
-          for file in supabase/browser-client.js supabase/browser-app.js supabase/catalog-app.js supabase/admin-app.js; do
+          for file in supabase/browser-client.js supabase/browser-app.js supabase/catalog-app.js supabase/admin-app.js supabase-config.js; do
             node --input-type=module --check < "$file"
           done
 
