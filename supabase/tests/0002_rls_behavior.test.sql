@@ -78,7 +78,7 @@ select is((select count(*)::integer from public.favorites), 1, 'normal user sees
 select is((select count(*)::integer from public.admin_audit_logs), 0, 'normal user cannot read admin audit logs');
 select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 1, 'normal user can read only public blueprint images');
 select throws_ok(
-  $ insert into storage.objects (bucket_id, name) values ('catalog-images', 'rls-test/normal-user-upload.webp') $,
+  $$ insert into storage.objects (bucket_id, name) values ('catalog-images', 'rls-test/normal-user-upload.webp') $$,
   '42501', null, 'normal user cannot upload catalog images'
 );
 reset role;
@@ -91,7 +91,7 @@ select is((select count(*)::integer from public.blueprints), 1, 'admin at aal1 s
 select is((select count(*)::integer from public.admin_audit_logs), 0, 'admin at aal1 cannot read audit logs');
 select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 1, 'admin at aal1 cannot read private blueprint images');
 select throws_ok(
-  $ insert into storage.objects (bucket_id, name) values ('catalog-images', 'rls-test/admin-aal1-upload.webp') $,
+  $$ insert into storage.objects (bucket_id, name) values ('catalog-images', 'rls-test/admin-aal1-upload.webp') $$,
   '42501', null, 'admin at aal1 cannot upload catalog images'
 );
 reset role;
@@ -104,7 +104,7 @@ select is((select count(*)::integer from public.blueprints), 3, 'admin at aal2 c
 select ok((select count(*)::integer from public.admin_audit_logs) > 0, 'admin at aal2 can read audit logs');
 select is((select count(*)::integer from storage.objects where bucket_id = 'catalog-images'), 3, 'admin at aal2 can read public, private, and draft blueprint images');
 select lives_ok(
-  $ insert into storage.objects (bucket_id, name) values ('catalog-images', 'rls-test/admin-aal2-upload.webp') $,
+  $$ insert into storage.objects (bucket_id, name) values ('catalog-images', 'rls-test/admin-aal2-upload.webp') $$,
   'admin at aal2 can upload catalog images'
 );
 insert into public.blueprint_images (blueprint_id, object_path, is_cover)
