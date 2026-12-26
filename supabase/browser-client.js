@@ -165,7 +165,7 @@ export async function listPublicBlueprints({ search = "", categoryId = "", tagId
     id,title,author,source_url,blueprint_code,notes,status,created_at,updated_at,
     category:categories(id,name),
     images:blueprint_images(id,object_path,alt_text,sort_order,is_cover),
-    tag_links:blueprint_tags(tag:tags(id,name)),
+    tag_links:blueprint_tags(tag:tags(id,name))
   `, { count: "exact" }).eq("status", "public")
     .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);
@@ -214,7 +214,7 @@ export async function getPublicBlueprintDetail(blueprintId) {
     id,title,author,source_url,blueprint_code,notes,status,created_at,updated_at,
     category:categories(id,name),
     images:blueprint_images(id,object_path,alt_text,sort_order,is_cover),
-    tag_links:blueprint_tags(tag:tags(id,name)),
+    tag_links:blueprint_tags(tag:tags(id,name))
   `).eq("id", blueprintId).eq("status", "public").limit(1));
   if (!rows.length) return null;
   const row = rows[0];
@@ -269,7 +269,7 @@ export async function adminListBlueprints() {
     id,title,author,source_url,blueprint_code,notes,category_id,status,created_at,updated_at,
     category:categories(id,name),
     images:blueprint_images(id,object_path,alt_text,sort_order,is_cover),
-    tag_links:blueprint_tags(tag_id),
+    tag_links:blueprint_tags(tag_id)
   `).order("updated_at", { ascending: false }));
   return await Promise.all(rows.map(async row => {
     const images = await Promise.all((row.images || []).map(async item => {
