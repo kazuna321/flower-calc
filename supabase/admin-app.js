@@ -169,7 +169,10 @@ function renderBlueprintForm(item = null) {
     </form>`;
   modal.querySelector("#bpCategory").required = true;
   const imageManager = modal.querySelector("#bpImageManager");
+  let newImagePreviewUrls = [];
   const renderImageManager = () => {
+    newImagePreviewUrls.forEach(url => URL.revokeObjectURL(url));
+    newImagePreviewUrls = [];
     const selectedFiles = [...modal.querySelector("#bpImages").files];
     const checkedCover = modal.querySelector('input[name="bpCover"]:checked')?.value;
     const existingMarkup = imageRows.map((image, index) => `
@@ -178,11 +181,16 @@ function renderBlueprintForm(item = null) {
         <div class="min-w-0 flex-1"><p class="text-xs font-bold">${image.is_cover ? "目前封面" : "圖片 " + (index + 1)}</p><label class="text-xs mr-3"><input type="radio" name="bpCover" value="${image.id}" ${(checkedCover || (b.images || []).find(x => x.is_cover)?.id) === image.id ? "checked" : ""}> 設為封面</label><label class="text-xs"><input type="checkbox" name="bpDeleteImage" value="${image.id}"> 移除</label></div>
         <div class="flex flex-col gap-1"><button type="button" data-move-image="${image.id}" data-dir="-1" class="rounded-lg border px-2 py-1 text-xs" ${index === 0 ? "disabled" : ""}>上移</button><button type="button" data-move-image="${image.id}" data-dir="1" class="rounded-lg border px-2 py-1 text-xs" ${index === imageRows.length - 1 ? "disabled" : ""}>下移</button></div>
       </div>`).join("");
-    const newMarkup = selectedFiles.length ? `
-      <div class="rounded-xl border border-dashed border-[#91A98D] bg-white p-3">
-        <p class="text-xs font-bold text-[#58775D]">新增的 ${selectedFiles.length} 張圖片</p>
-        <label class="text-xs mt-2 inline-flex items-center gap-2"><input type="radio" name="bpCover" value="new:0" ${checkedCover === "new:0" || (!checkedCover && !imageRows.some(x => x.is_cover)) ? "checked" : ""}> 將第一張新增圖片設為封面</label>
-      </div>` : "";
+    const newMarkup = selectedFiles.map((file, index) => {
+      const previewUrl = URL.createObjectURL(file);
+      newImagePreviewUrls.push(previewUrl);
+      const isSelectedCover = checkedCover === `new:${index}` || (!checkedCover && !imageRows.some(x => x.is_cover) && index === 0);
+      return `
+        <label class="flex items-center gap-3 rounded-xl border border-dashed border-[#91A98D] bg-white p-2">
+          <img src="${previewUrl}" alt="${esc(file.name)}" class="w-16 h-16 rounded-lg object-cover bg-[#F1F0E8]">
+          <span class="min-w-0 flex-1"><span class="block text-xs font-bold text-[#58775D]">新增圖片 ${index + 1}</span><span class="block text-xs text-[#827568] truncate">${esc(file.name)}</span><span class="block text-xs mt-1"><input type="radio" name="bpCover" value="new:${index}" ${isSelectedCover ? "checked" : ""}> 設為封面</span></span>
+        </label>`;
+    }).join("");
     imageManager.innerHTML = existingMarkup + newMarkup || '<p class="text-xs text-[#827568]">尚未加入圖片。</p>';
     imageManager.querySelectorAll("[data-move-image]").forEach(btn => btn.addEventListener("click", () => {
       const index = imageRows.findIndex(x => x.id === btn.dataset.moveImage);
