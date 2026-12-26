@@ -892,6 +892,7 @@
         if (item.enabled) { const firstDisabled = rules.findIndex(r => !r.enabled); if (firstDisabled === -1) rules.push(item); else rules.splice(firstDisabled, 0, item); } else rules.push(item);
         renderFieldsConfig(); updateAdviceCard();
       }));
+      startBtn.textContent = fields.some(f => !!f.lockedGrid) ? "重新計算未保留田地" : "開始搜索最佳佈局";
     }
 
     function attachDragHandlers(listEl, fIdx) {
