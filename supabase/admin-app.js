@@ -341,7 +341,8 @@ function renderTags() {
   });
   modal.querySelectorAll("[data-delete-tag]").forEach(btn => btn.addEventListener("click", async () => {
     const tag = data.tags.find(t => t.id === btn.dataset.deleteTag);
-    if (!confirm(`確定刪除標籤「${tag.name}」？此操作會移除所有藍圖上的這個標籤。`)) return;
+    const usageCount = tag.tag_links?.[0]?.count ?? 0;
+    if (!confirm(`確定刪除標籤「${tag.name}」？目前有 ${usageCount} 張藍圖使用此標籤，刪除後會移除這些標籤關聯，但不會刪除藍圖。`)) return;
     try { await adminDeleteTag(tag.id); await reload(); renderTags(); say("標籤已刪除。"); }
     catch(e) { say(e.message,true); }
   }));
