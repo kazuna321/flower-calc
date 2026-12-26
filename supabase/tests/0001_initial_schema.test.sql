@@ -1,4 +1,4 @@
--- Structural checks for the initial schema. These do not replace role-by-role RLS tests.
+-- Structural checks for the initial blueprint-only schema. These do not replace role-by-role RLS tests.
 begin;
 
 select plan(3);
