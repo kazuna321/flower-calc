@@ -184,6 +184,46 @@ async function openDetail(id) {
     history.replaceState(null,"",location.pathname+location.search+"#blueprint="+encodeURIComponent(id));
   } catch (error) { status("blueprintStatus","藍圖詳細資料載入失敗："+error.message,true); }
 }
+let imageViewer = null, viewerImages = [], viewerIndex = 0, viewerTouchStart = 0;
+function ensureImageViewer() {
+  if (imageViewer) return;
+  imageViewer = document.createElement("div");
+  imageViewer.className = "hidden fixed inset-0 z-[130] bg-black/95 p-3 sm:p-6 flex items-center justify-center";
+  imageViewer.setAttribute("role", "dialog");
+  imageViewer.setAttribute("aria-modal", "true");
+  imageViewer.setAttribute("aria-label", "藍圖圖片檢視");
+  imageViewer.innerHTML = '<button type="button" data-viewer-close class="absolute top-3 right-3 z-10 w-10 h-10 rounded-full bg-white/15 text-white text-2xl" aria-label="關閉圖片">×</button><button type="button" data-viewer-prev class="absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 text-white text-2xl" aria-label="上一張圖片">‹</button><figure class="w-full h-full flex flex-col items-center justify-center gap-3"><img data-viewer-image class="max-h-[82vh] max-w-full object-contain rounded-lg" alt=""><figcaption data-viewer-caption class="text-sm text-white/80 text-center"></figcaption></figure><button type="button" data-viewer-next class="absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 text-white text-2xl" aria-label="下一張圖片">›</button>';
+  document.body.appendChild(imageViewer);
+  imageViewer.querySelector("[data-viewer-close]").addEventListener("click", closeImageViewer);
+  imageViewer.addEventListener("click", event => { if (event.target === imageViewer) closeImageViewer(); });
+  imageViewer.querySelector("[data-viewer-prev]").addEventListener("click", () => moveViewer(-1));
+  imageViewer.querySelector("[data-viewer-next]").addEventListener("click", () => moveViewer(1));
+  imageViewer.addEventListener("touchstart", event => { viewerTouchStart = event.changedTouches[0]?.clientX || 0; }, { passive: true });
+  imageViewer.addEventListener("touchend", event => { const delta = (event.changedTouches[0]?.clientX || 0) - viewerTouchStart; if (Math.abs(delta) > 55) moveViewer(delta < 0 ? 1 : -1); }, { passive: true });
+}
+function renderImageViewer() {
+  if (!imageViewer || !viewerImages.length) return;
+  const image = viewerImages[viewerIndex];
+  imageViewer.querySelector("[data-viewer-image]").src = image.url;
+  imageViewer.querySelector("[data-viewer-image]").alt = image.alt_text || state.activeDetail?.title || "藍圖圖片";
+  imageViewer.querySelector("[data-viewer-caption]").textContent = viewerImages.length > 1 ? (viewerIndex + 1) + " / " + viewerImages.length : "藍圖圖片";
+  imageViewer.querySelector("[data-viewer-prev]").classList.toggle("hidden", viewerImages.length < 2);
+  imageViewer.querySelector("[data-viewer-next]").classList.toggle("hidden", viewerImages.length < 2);
+}
+function openImageViewer(images, index) {
+  viewerImages = images; viewerIndex = index; ensureImageViewer(); renderImageViewer();
+  imageViewer.classList.remove("hidden"); document.body.classList.add("overflow-hidden");
+  imageViewer.querySelector("[data-viewer-close]").focus();
+}
+function moveViewer(direction) {
+  if (!viewerImages.length) return;
+  viewerIndex = (viewerIndex + direction + viewerImages.length) % viewerImages.length; renderImageViewer();
+}
+function closeImageViewer() {
+  imageViewer?.classList.add("hidden");
+  if ($("blueprintDetailModal") && !$("blueprintDetailModal").classList.contains("hidden")) document.body.classList.add("overflow-hidden");
+  else document.body.classList.remove("overflow-hidden");
+}
 function renderDetail(row) {
   const host = $("blueprintDetailBody");
   const images = (row.images||[]).filter(img=>img.url);
@@ -191,7 +231,7 @@ function renderDetail(row) {
   const favorite = state.favoriteIds.has(row.id);
   $("blueprintDetailTitle").textContent = row.title;
   host.innerHTML = `
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${images.map(img=>`<img src="${esc(img.url)}" alt="${esc(img.alt_text||row.title)}" class="w-full aspect-[4/3] object-cover rounded-xl bg-[#E7EEDF]">`).join("") || '<div class="aspect-[4/3] rounded-xl bg-[#E7EEDF] flex items-center justify-center text-5xl">🌿</div>'}</div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${images.map((img,index)=>`<button type="button" data-detail-image="${index}" class="block w-full overflow-hidden rounded-xl focus:outline-none focus:ring-2 focus:ring-[#58775D]" aria-label="放大檢視第 ${index+1} 張圖片"><img src="${esc(img.url)}" alt="${esc(img.alt_text||row.title)}" loading="lazy" class="w-full aspect-[4/3] object-cover rounded-xl bg-[#E7EEDF]"></button>`).join("") || '<div class="aspect-[4/3] rounded-xl bg-[#E7EEDF] flex items-center justify-center text-5xl">🌿</div>'}</div>
     <div class="flex flex-wrap gap-2 mt-4 items-center"><span class="text-xs rounded-full bg-[#E7EEDF] px-3 py-1 text-[#58775D]">${esc(row.category?.name||"未分類")}</span>${tags.map(tag=>`<span class="text-xs rounded-full bg-white border border-[#D5DFD0] px-3 py-1 text-[#827568]">${esc(tag)}</span>`).join("")}</div>
     <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
       <div><span class="text-xs text-[#827568]">作者</span><p class="font-semibold text-[#414C3D]">${esc(row.author||"未提供")}</p></div>
@@ -204,6 +244,7 @@ function renderDetail(row) {
       <button type="button" id="detailShare" class="rounded-xl border border-[#91A98D] bg-white px-4 py-2.5 text-sm font-bold text-[#58775D]">分享此藍圖</button>
       ${safeHttpUrl(row.source_url) ? `<a href="${esc(safeHttpUrl(row.source_url))}" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-[#D5DFD0] bg-white px-4 py-2.5 text-sm font-bold text-[#58775D]">查看來源 ↗</a>` : ""}
     </div>`;
+  host.querySelectorAll("[data-detail-image]").forEach(btn => btn.addEventListener("click", () => openImageViewer(images, Number(btn.dataset.detailImage))));
   $("detailCopyCode")?.addEventListener("click",async()=>{
     try { await navigator.clipboard.writeText(row.blueprint_code); $("detailCopyCode").textContent="已複製"; }
     catch { status("blueprintStatus","無法自動複製，請手動選取代碼。",true); }
@@ -231,6 +272,7 @@ function renderDetail(row) {
   });
 }
 function closeDetail() {
+  closeImageViewer();
   $("blueprintDetailModal")?.classList.add("hidden");
   document.body.classList.remove("overflow-hidden");
   if (location.hash.startsWith("#blueprint=")) history.replaceState(null,"",location.pathname+location.search);
@@ -263,7 +305,7 @@ if ($("blueprintGrid") || $("favoriteGrid")) {
   $("favoriteSearch")?.addEventListener("input",renderFavorites);
   $("blueprintDetailClose")?.addEventListener("click",closeDetail);
   $("blueprintDetailModal")?.addEventListener("click",event=>{if(event.target.id==="blueprintDetailModal")closeDetail();});
-  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeDetail();});
+  document.addEventListener("keydown",event=>{ if (imageViewer && !imageViewer.classList.contains("hidden")) { if(event.key==="Escape") closeImageViewer(); else if(event.key==="ArrowLeft") moveViewer(-1); else if(event.key==="ArrowRight") moveViewer(1); return; } if(event.key==="Escape")closeDetail(); });
   document.querySelectorAll(".island-nav [data-page], [data-go-page]").forEach(button=>{
     button.addEventListener("click",()=>{
       const page=button.dataset.page||button.dataset.goPage;
