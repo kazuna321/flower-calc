@@ -64,6 +64,8 @@ export async function signUpWithEmail(email, password) {
   return await unwrap(api.auth.signUp({ email, password }));
 }
 
+const PENDING_FAVORITE_MERGE_KEY = "star-island-pending-favorite-merge";
+
 export async function signInWithEmail(email, password) {
   const api = requireClient();
   const { data: before } = await api.auth.getSession();
@@ -72,24 +74,63 @@ export async function signInWithEmail(email, password) {
     const rows = await unwrap(
       api.from("favorites").select("blueprint_id").eq("user_id", before.session.user.id)
     );
-    anonymousFavoriteIds = rows.map(row => row.blueprint_id);
+    anonymousFavoriteIds = [...new Set(rows.map(row => row.blueprint_id))];
   }
 
   const signedIn = await unwrap(api.auth.signInWithPassword({ email, password }));
 
-  // Merge only IDs read from the current anonymous user's own RLS-protected rows.
-  // Never accept an arbitrary source user ID from the browser.
+  // Keep a retryable copy before switching away from the anonymous session.
+  // The target user ID prevents pending favorites from being merged into another account.
   if (anonymousFavoriteIds.length) {
-    const rows = anonymousFavoriteIds.map(blueprint_id => ({
-      user_id: signedIn.user.id,
-      blueprint_id,
-    }));
-    await unwrap(api.from("favorites").upsert(rows, {
-      onConflict: "user_id,blueprint_id",
-      ignoreDuplicates: true,
-    }));
+    const pending = { userId: signedIn.user.id, blueprintIds: anonymousFavoriteIds };
+    try {
+      window.localStorage.setItem(PENDING_FAVORITE_MERGE_KEY, JSON.stringify(pending));
+      return { ...signedIn, favoriteMergePending: true };
+    } catch (storageError) {
+      // If browser storage is unavailable, still make a best-effort immediate merge.
+      try {
+        await unwrap(api.from("favorites").upsert(anonymousFavoriteIds.map(blueprint_id => ({
+          user_id: signedIn.user.id, blueprint_id,
+        })), { onConflict: "user_id,blueprint_id", ignoreDuplicates: true }));
+        return { ...signedIn, favoriteMergePending: false };
+      } catch (mergeError) {
+        return { ...signedIn, favoriteMergeError: mergeError.message || "收藏同步失敗，且無法保存重試資料。" };
+      }
+    }
   }
-  return signedIn;
+  return { ...signedIn, favoriteMergePending: false };
+}
+
+export async function retryPendingFavoriteMerge() {
+  const api = requireClient();
+  const { data } = await api.auth.getSession();
+  const user = data.session?.user;
+  if (!user || user.is_anonymous) return { status: "none" };
+
+  let pending;
+  try {
+    const raw = window.localStorage.getItem(PENDING_FAVORITE_MERGE_KEY);
+    if (!raw) return { status: "none" };
+    pending = JSON.parse(raw);
+  } catch (error) {
+    return { status: "error", message: "無法讀取待同步的收藏資料。" };
+  }
+
+  if (pending?.userId !== user.id || !Array.isArray(pending.blueprintIds)) {
+    return { status: "none" };
+  }
+  const blueprintIds = [...new Set(pending.blueprintIds.filter(id => typeof id === "string"))];
+  try {
+    if (blueprintIds.length) {
+      await unwrap(api.from("favorites").upsert(blueprintIds.map(blueprint_id => ({
+        user_id: user.id, blueprint_id,
+      })), { onConflict: "user_id,blueprint_id", ignoreDuplicates: true }));
+    }
+    window.localStorage.removeItem(PENDING_FAVORITE_MERGE_KEY);
+    return { status: "success", count: blueprintIds.length };
+  } catch (error) {
+    return { status: "error", message: error.message || "收藏同步失敗。" };
+  }
 }
 
 export async function signOut() {
