@@ -38,3 +38,12 @@ A public GitHub repository identified by Mumu as the upstream `planet_wiki` sour
 The upstream `public/data/furniture.json` currently contains 1,132 records, not 1,106. It includes entries marked unverified and records grouped as unlocked roads, materials, and other non-standard furniture-related items. It does not contain a buying-price field. The Mumu rendered catalogue does display buying prices for some entries, but that does not establish permission to bulk-copy the upstream dataset or its game-derived text.
 
 Accordingly, this project must not copy or redistribute the upstream JSON wholesale unless the upstream maintainer grants permission or a suitable license is confirmed. The 1,106-row CSV remains pending. The planned import should use a source whose redistribution terms are clear, or a data export explicitly authorized by its owner. Do not silently treat missing prices as free, and do not substitute selling prices for buying prices.
+
+
+## CozyGameData upstream review (2026-12-26)
+
+Mumu also identifies CozyGameData as an upstream source for live-version game data and text tables. The repository https://github.com/devilr33f/CozyGameData has a README that explicitly states: “No licence is granted for the game data: it belongs to its owners.” It describes the repository as an automated export of the Petit Planet live client, containing structured text/JSON configuration extracted from game files. Its README also limits the stated purpose to non-commercial reference, research, and community wiki/tooling; that purpose statement is not a redistribution license. The root listing contains no separate LICENSE file. A second public repository named CozyGameData was also found, but its root listing likewise has no LICENSE file.
+
+This makes CozyGameData unsuitable as a source from which this project may bulk-copy or redistribute furniture records, game text, or game-derived fields without separate permission from the relevant rights holders. The public availability of the files and the repository's non-commercial reference disclaimer do not grant that permission. Do not import the data or its images into this project unless written permission or a suitable license is confirmed.
+
+The project may continue to use independently authored schema, category labels, and manually entered facts only where their use is independently lawful and does not reproduce protected game text or a substantial part of an unlicensed dataset. When in doubt, leave the field blank or mark it unknown rather than copying it.
