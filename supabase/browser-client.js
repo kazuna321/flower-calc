@@ -141,7 +141,20 @@ export async function deleteMyAccount() {
 
   // The Edge Function derives the target user from the verified bearer token.
   // No user ID or privileged key is accepted from the browser.
-  const result = await unwrap(api.functions.invoke("delete-account", { method: "POST" }));
+  const { data: result, error: invokeError } = await api.functions.invoke("delete-account", { method: "POST" });
+  if (invokeError) {
+    let serverMessage = "";
+    try {
+      const response = invokeError.context;
+      if (response && typeof response.json === "function") {
+        const payload = await response.json();
+        serverMessage = payload?.error || "";
+      }
+    } catch {
+      // Fall back to the SDK error if the response body is unavailable.
+    }
+    throw new Error(serverMessage || friendlyError(invokeError));
+  }
 
   try {
     const pending = JSON.parse(window.localStorage.getItem(PENDING_FAVORITE_MERGE_KEY) || "null");
