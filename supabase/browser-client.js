@@ -203,6 +203,10 @@ export async function listMfaFactors() {
   return await unwrap(requireClient().auth.mfa.listFactors());
 }
 
+export async function unenrollMfa(factorId) {
+  return await unwrap(requireClient().auth.mfa.unenroll({ factorId }));
+}
+
 export async function challengeMfa(factorId) {
   return await unwrap(requireClient().auth.mfa.challenge({ factorId }));
 }
