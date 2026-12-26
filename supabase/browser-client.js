@@ -337,8 +337,46 @@ export async function deleteBlueprintImage(path) {
 }
 
 
+const PENDING_IMAGE_CLEANUP_KEY = "star-island-pending-image-cleanup";
+
+function queueImageCleanup(paths) {
+  try {
+    const existing = JSON.parse(window.localStorage.getItem(PENDING_IMAGE_CLEANUP_KEY) || "[]");
+    const safe = Array.isArray(existing) ? existing.filter(path => typeof path === "string") : [];
+    window.localStorage.setItem(PENDING_IMAGE_CLEANUP_KEY, JSON.stringify([...new Set([...safe, ...paths])]));
+  } catch {
+    // Cleanup remains private and can be retried manually if browser storage is unavailable.
+  }
+}
+
+async function retryPendingImageCleanup() {
+  const api = requireClient();
+  let paths;
+  try {
+    paths = JSON.parse(window.localStorage.getItem(PENDING_IMAGE_CLEANUP_KEY) || "[]");
+  } catch { return; }
+  if (!Array.isArray(paths) || !paths.length) return;
+  const remaining = [];
+  for (const path of [...new Set(paths.filter(item => typeof item === "string"))]) {
+    try {
+      const references = await unwrap(api.from("blueprint_images").select("id").eq("object_path", path).limit(1));
+      if (references.length) continue;
+      await unwrap(api.storage.from("catalog-images").remove([path]));
+    } catch {
+      remaining.push(path);
+    }
+  }
+  try {
+    if (remaining.length) window.localStorage.setItem(PENDING_IMAGE_CLEANUP_KEY, JSON.stringify(remaining));
+    else window.localStorage.removeItem(PENDING_IMAGE_CLEANUP_KEY);
+  } catch {
+    // Keep the pending list when storage is unavailable.
+  }
+}
+
 export async function adminListBlueprints() {
   const api = requireClient();
+  await retryPendingImageCleanup();
   const rows = await unwrap(api.from("blueprints").select(`
     id,title,author,source_url,blueprint_code,notes,category_id,status,created_at,updated_at,
     category:categories(id,name),
@@ -420,6 +458,7 @@ export async function adminDeleteBlueprint(id) {
     await unwrap(api.storage.from("catalog-images").remove(images.map(image => image.object_path)));
     return { deleted: true, cleanupPending: false };
   } catch (error) {
+    queueImageCleanup(images.map(image => image.object_path));
     return {
       deleted: true,
       cleanupPending: true,
@@ -465,7 +504,8 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
     } catch (error) {
       // A failed upload response can still leave an object behind if the request
       // reached Storage; attempt cleanup for both upload and metadata failures.
-      await deleteBlueprintImage(path).catch(() => {});
+      try { await deleteBlueprintImage(path); }
+      catch { queueImageCleanup([path]); }
       throw error;
     }
   }
@@ -485,15 +525,13 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
     throw new Error("公開藍圖需要至少一張圖片並指定封面；草稿或私人藍圖可以暫時沒有圖片。");
   }
 
-  // Clear the previous cover before assigning another one (partial unique index).
-  if (currentImages.some(image => image.is_cover)) {
-    await unwrap(api.from("blueprint_images").update({ is_cover: false })
-      .eq("blueprint_id", blueprintId).eq("is_cover", true));
-  }
-  if (chosenCover) {
-    await unwrap(api.from("blueprint_images").update({ is_cover: true })
-      .eq("id", chosenCover).eq("blueprint_id", blueprintId));
-  }
+  // Change the cover atomically. The database function suppresses the
+  // unpublish trigger only inside this transaction, so normal edits do not
+  // temporarily hide a public blueprint or erase its favorites.
+  await unwrap(api.rpc("admin_set_blueprint_cover", {
+    target_blueprint_id: blueprintId,
+    target_image_id: chosenCover,
+  }));
   for (let index = 0; index < orderedIds.length; index++) {
     await unwrap(api.from("blueprint_images").update({ sort_order: index })
       .eq("id", orderedIds[index]).eq("blueprint_id", blueprintId));
@@ -501,9 +539,10 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
   for (const imageId of removed) {
     const image = allImages.find(item => item.id === imageId);
     if (!image) continue;
-    // Keep the metadata row if Storage refuses deletion, so the admin can retry.
-    await deleteBlueprintImage(image.object_path);
+    // Remove the metadata reference first; failed Storage cleanup is queued.
     await unwrap(api.from("blueprint_images").delete().eq("id", imageId));
+    try { await deleteBlueprintImage(image.object_path); }
+    catch { queueImageCleanup([image.object_path]); }
   }
 
   await unwrap(api.from("blueprint_tags").delete().eq("blueprint_id", blueprintId));
