@@ -178,6 +178,23 @@
               + 新增田地
             </button>
           </div>
+          <div id="bulkFieldTools" class="hidden rounded-2xl border border-[#c8dce6] bg-[#f5fafc]/95 p-3 space-y-2">
+            <div class="text-[11px] font-bold text-[#58775D]">一鍵新增多塊田地</div>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="text-[10px] text-[#638091]">新增數量
+                <input id="bulkFieldCount" type="number" min="1" max="20" value="3" class="mt-1 w-full rounded-lg border border-[#b8d0dc] bg-white px-2 py-1.5 text-xs text-center" />
+              </label>
+              <label class="text-[10px] text-[#638091]">高度（列）
+                <input id="bulkFieldRows" type="number" min="3" max="20" value="7" class="mt-1 w-full rounded-lg border border-[#b8d0dc] bg-white px-2 py-1.5 text-xs text-center" />
+              </label>
+              <label class="text-[10px] text-[#638091]">寬度（行）
+                <input id="bulkFieldCols" type="number" min="3" max="20" value="7" class="mt-1 w-full rounded-lg border border-[#b8d0dc] bg-white px-2 py-1.5 text-xs text-center" />
+              </label>
+            </div>
+            <button id="bulkAddFieldsBtn" type="button" class="w-full rounded-xl bg-[#58775D] px-3 py-2 text-xs font-bold text-white hover:bg-[#45634A] transition">新增設定數量的田地</button>
+            <p class="text-[10px] leading-relaxed text-[#827568]">每塊田地會使用相同尺寸；可新增 1–20 塊，高度與寬度可分別設定為 3–20 格。</p>
+          </div>
+          </div>
           <p class="text-[11px] text-[#7a96a6]">依勾選順序編號，或按住左側 <span class="font-bold text-[#4c6b7c]">⋮⋮</span> 拖曳排序。</p>
           <div id="fieldsContainer" class="space-y-3"></div>
         </div>
@@ -605,6 +622,7 @@
     const showBorderToggle = document.getElementById("showBorderToggle");
     const fieldsSectionTitle = document.getElementById("fieldsSectionTitle");
     const addFieldBtn = document.getElementById("addFieldBtn");
+    const bulkFieldTools = document.getElementById("bulkFieldTools");
     const fieldsContainer = document.getElementById("fieldsContainer");
     const restartsInput = document.getElementById("restartsInput");
     const itersInput = document.getElementById("itersInput");
@@ -671,6 +689,7 @@
         modeMultiBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition text-[#638091] hover:text-[#1e3a4c]";
         multiAllocSection.classList.add("hidden");
         addFieldBtn.classList.add("hidden");
+        bulkFieldTools.classList.add("hidden");
         fieldsSectionTitle.textContent = "花田尺寸與主目標";
         if (fields.length > 1) fields = [fields[0]];
       } else {
@@ -678,6 +697,7 @@
         modeSingleBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition text-[#638091] hover:text-[#1e3a4c]";
         multiAllocSection.classList.remove("hidden");
         addFieldBtn.classList.remove("hidden");
+        bulkFieldTools.classList.remove("hidden");
         fieldsSectionTitle.textContent = "田地設定（可多塊）";
         if (fields.length < 2) {
           const sp = SPECIES_DB[currentSpeciesKey];
@@ -1116,6 +1136,21 @@
     }
 
     addFieldBtn.addEventListener("click", () => { fields.push(createFieldConfig(`田地 ${fields.length + 1}`, 7, 7)); renderFieldsConfig(); initPainterCanvas(); });
+    document.getElementById("bulkAddFieldsBtn").addEventListener("click", () => {
+      const count = Math.max(1, Math.min(20, parseInt(document.getElementById("bulkFieldCount").value, 10) || 1));
+      const rows = Math.max(3, Math.min(20, parseInt(document.getElementById("bulkFieldRows").value, 10) || 7));
+      const cols = Math.max(3, Math.min(20, parseInt(document.getElementById("bulkFieldCols").value, 10) || 7));
+      const remainingSlots = Math.max(0, 50 - fields.length);
+      const addCount = Math.min(count, remainingSlots);
+      if (!addCount) { alert("目前最多可設定 50 塊田地，請先刪除部分田地。"); return; }
+      for (let i = 0; i < addCount; i++) {
+        fields.push(createFieldConfig(`田地 ${fields.length + 1}`, rows, cols));
+      }
+      renderFieldsConfig();
+      initPainterCanvas();
+      renderEmptyResults();
+      if (addCount < count) alert(`目前最多可設定 50 塊田地，這次只新增了 ${addCount} 塊。`);
+    });
     showBorderToggle.addEventListener("change", () => { if (lastResult) renderAllResults(); });
     startBtn.addEventListener("click", startSearch);
     stopBtn.addEventListener("click", () => { if (worker) worker.terminate(); startBtn.disabled = false; stopBtn.classList.add("hidden"); statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#827568]"></span><span>已停止</span>`; });
