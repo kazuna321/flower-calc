@@ -100,8 +100,8 @@
   <h2 class="text-2xl font-black mt-2">藍圖圖鑑</h2>
   <p class="mt-2 text-sm leading-7 text-[#827568]">探索島嶼佈置靈感，收藏喜歡的藍圖。</p>
   <div class="mt-5 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-3">
-    <input id="blueprintSearch" type="search" placeholder="搜尋藍圖名稱、作者、備註、家具…" class="w-full rounded-xl border border-[#D5DFD0] bg-white px-4 py-3 text-sm">
-    <button id="blueprintRefresh" type="button" class="rounded-xl border border-[#91A98D] bg-white px-4 py-2.5 text-sm font-bold text-[#58775D]">重新載入</button>
+    <input id="blueprintSearch" type="search" placeholder="搜尋藍圖名稱、作者、備註或標籤…" aria-label="搜尋藍圖" class="w-full rounded-xl border border-[#D5DFD0] bg-white px-4 py-3 text-sm">
+    <div class="flex gap-2"><button id="blueprintClearFilters" type="button" class="flex-1 rounded-xl border border-[#D5DFD0] bg-white px-3 py-2.5 text-sm font-bold text-[#827568]">清除篩選</button><button id="blueprintRefresh" type="button" class="flex-1 rounded-xl border border-[#91A98D] bg-white px-3 py-2.5 text-sm font-bold text-[#58775D]">重新載入</button></div>
   </div>
   <div id="blueprintCategories" class="flex flex-wrap gap-2 mt-4"></div>
   <details class="mt-3 rounded-xl border border-[#E7EEDF] bg-[#FBFCF8] p-3">
