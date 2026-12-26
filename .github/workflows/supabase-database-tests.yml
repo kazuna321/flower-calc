@@ -58,6 +58,15 @@ jobs:
       - name: Run database tests
         run: supabase test db
 
+      - name: Verify Auth rows are included in a local data-only dump
+        shell: bash
+        run: |
+          supabase db query "INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at) VALUES ('00000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'auth-dump-smoke@example.invalid', 'not-a-real-password-hash', now(), now(), now());"
+          dump_file="$(mktemp)"
+          trap 'rm -f "$dump_file"' EXIT
+          supabase db dump --data-only --use-copy -f "$dump_file"
+          grep -Fq 'auth-dump-smoke@example.invalid' "$dump_file"
+
       - name: Stop local Supabase stack
         if: always()
         run: supabase stop
