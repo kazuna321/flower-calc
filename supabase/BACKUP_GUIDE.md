@@ -17,7 +17,7 @@ select * from auth.identities;
 
 這些 CSV 可能包含電子郵件、電話、使用者 metadata、登入識別資料，以及密碼雜湊欄位。它們是高度敏感資料，必須加密保存、限制存取，絕不可放到 GitHub、網站或聊天訊息中。CSV 清冊只作帳號盤點，不應取代完整資料庫備份，也不包含完整 MFA 因子、refresh token、Auth schema 及專案設定。
 
-### B. 完整 Auth schema 邏輯備份（進階；尚未驗證前不要自行還原）
+### B. Auth 資料匯出與跨專案還原（進階；尚未驗證前不要自行還原）
 
 Supabase 官方 KB 說明可透過 PostgreSQL 備份/還原流程遷移 Auth 資料；官方平台還原指南的 CLI 範例亦顯示，`data.sql` 會包含 Auth 資料（包括密碼雜湊、MFA factor secrets 與有效 refresh tokens），而 Auth schema 的定義由目標 Supabase 環境提供。這不代表任意版本間都能直接匯入，也不代表官方保證所有 Supabase Cloud 專案間的完整還原步驟相同。未來若要把它列為本專案可用的備份程序，必須先在另一個隔離、免費且獲授權的測試環境驗證資料匯出、匯入順序、schema 版本、登入、密碼、身份連結及管理員 TOTP MFA。不得在正式資料庫上試做。
 
@@ -37,7 +37,7 @@ Supabase 官方平台還原指南指出，CLI 的 `data.sql` 可包含 MFA facto
 在獲得正式專案與測試專案的明確授權後，才可進行以下演練。不得使用真實使用者資料建立測試副本；應使用專門建立的測試帳號、測試身份及測試收藏。演練必須在隔離的新專案或完全本機的獨立 Supabase 環境進行，不能對正式資料庫執行匯入。
 
 1. 記錄來源端 `auth.users`、`auth.identities`、`auth.mfa_factors` 的筆數，以及測試帳號 UUID；不要把密碼雜湊、TOTP secret、refresh token 或完整資料列貼進紀錄。
-2. 使用 Supabase 官方 Auth migration 指引選擇完整 auth schema 匯出/匯入方式。官方目前沒有一鍵通用腳本；在確認目標 Auth schema 版本與匯入順序之前，不執行資料匯入。
+2. 使用 Supabase 官方備份/還原指引選擇資料匯出/匯入方式。CLI 的 `data.sql` 可包含 Auth 資料列，但 `schema.sql` 不會重建 Supabase 管理的 Auth schema 定義；目標端必須有相容的 Supabase Auth schema。官方沒有一鍵通用的「只遷移 Auth」腳本；在確認目標 Auth schema 版本、匯入順序及權限之前，不執行資料匯入。
 3. 匯入後比對三類資料筆數及測試帳號 UUID；確認原本的 `public.favorites.user_id` 與 `public.user_roles.user_id` 仍指向相同 Auth UUID。
 4. 使用專用測試帳號驗證電子郵件/密碼登入。若 signing key 不同，預期舊 session/token 失效，必須重新登入；不得為了保留舊 token 而隨意複製或重用 signing key。
 5. 若測試管理員 TOTP 因子有遷移，驗證該因子是否仍列為 verified，並實際完成 challenge/verify，確認 session 升級至 `aal2`，再驗證管理員 RLS 與圖片存取權限。
@@ -72,7 +72,9 @@ supabase db dump --remote="REPLACE_WITH_DATABASE_CONNECTION_STRING" -f data.sql 
 三個檔案的用途：
 - roles.sql：資料庫角色匯出。
 - schema.sql：自建 schema 的資料表、函式、觸發器、RLS 等定義；Supabase 管理的 auth/storage schema 定義不會由此檔案重建。
-- data.sql：資料列備份；依官方平台還原指南，包含 Auth 使用者資料（例如密碼雜湊、MFA factor secrets、有效 refresh tokens）及 Storage metadata 資料。Storage 圖片實體檔案仍須依下一節另行複製。
+- data.sql：資料列備份；依官方平台還原指南，可包含 Auth 使用者資料（例如密碼雜湊、MFA factor secrets、有效 refresh tokens）及 Storage metadata。Storage 圖片實體檔案仍須依下一節另行複製。
+
+**重要安全提醒：** `data.sql` 可能包含密碼雜湊、MFA 秘密與有效 refresh tokens，應視同登入憑證保護。只保存於管理員控制、加密且限制存取的位置；不得上傳 GitHub、雲端公開資料夾或傳送到聊天。還原驗證完成後，依你的保留政策安全刪除不再需要的臨時副本。
 
 請勿將這三個檔案視為已經完成跨專案還原驗證。匯出後檢查三個檔案都存在且不是空檔，記錄執行日期、專案識別碼與 CLI 版本。不要把密碼寫進備份紀錄。官方參考：[平台專案還原指南](https://supabase.com/docs/guides/self-hosting/restore-from-platform)。
 
@@ -100,7 +102,7 @@ supabase storage cp --experimental --remote=REPLACE_WITH_PROJECT_REF -r ss:///ca
 - CLI 版本。
 - schema.sql、data.sql、roles.sql 是否成功產生。
 - Storage 圖片複製是否完成、檔案數量與總大小。
-- Auth 資料雖可由 CLI data dump 匯出，但跨專案還原與 TOTP MFA 尚未在本專案驗證。
+- Auth 資料雖可由 CLI data dump 匯出，但目標 Auth schema 相容性、跨專案還原與 TOTP MFA 尚未在本專案驗證。
 - 執行者與任何錯誤訊息摘要。
 
 建議目錄結構：
