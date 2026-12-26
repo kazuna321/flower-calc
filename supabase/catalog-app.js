@@ -183,7 +183,7 @@ async function openDetail(id) {
     history.replaceState(null,"",location.pathname+location.search+"#blueprint="+encodeURIComponent(id));
   } catch (error) { status("blueprintStatus","藍圖詳細資料載入失敗："+error.message,true); }
 }
-let imageViewer = null, viewerImages = [], viewerIndex = 0, viewerTouchStart = 0;
+let imageViewer = null, viewerImages = [], viewerIndex = 0, viewerTouchStart = 0, viewerReturnFocus = null;
 function ensureImageViewer() {
   if (imageViewer) return;
   imageViewer = document.createElement("div");
@@ -210,6 +210,7 @@ function renderImageViewer() {
   imageViewer.querySelector("[data-viewer-next]").classList.toggle("hidden", viewerImages.length < 2);
 }
 function openImageViewer(images, index) {
+  viewerReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   viewerImages = images; viewerIndex = index; ensureImageViewer(); renderImageViewer();
   imageViewer.classList.remove("hidden"); document.body.classList.add("overflow-hidden");
   imageViewer.querySelector("[data-viewer-close]").focus();
@@ -219,9 +220,12 @@ function moveViewer(direction) {
   viewerIndex = (viewerIndex + direction + viewerImages.length) % viewerImages.length; renderImageViewer();
 }
 function closeImageViewer() {
-  imageViewer?.classList.add("hidden");
+  if (!imageViewer || imageViewer.classList.contains("hidden")) return;
+  imageViewer.classList.add("hidden");
   if ($("blueprintDetailModal") && !$("blueprintDetailModal").classList.contains("hidden")) document.body.classList.add("overflow-hidden");
   else document.body.classList.remove("overflow-hidden");
+  if (viewerReturnFocus?.isConnected) viewerReturnFocus.focus();
+  viewerReturnFocus = null;
 }
 function renderDetail(row) {
   const host = $("blueprintDetailBody");
@@ -304,7 +308,7 @@ if ($("blueprintGrid") || $("favoriteGrid")) {
   $("favoriteSearch")?.addEventListener("input",renderFavorites);
   $("blueprintDetailClose")?.addEventListener("click",closeDetail);
   $("blueprintDetailModal")?.addEventListener("click",event=>{if(event.target.id==="blueprintDetailModal")closeDetail();});
-  document.addEventListener("keydown",event=>{ if (imageViewer && !imageViewer.classList.contains("hidden")) { if(event.key==="Escape") closeImageViewer(); else if(event.key==="ArrowLeft") moveViewer(-1); else if(event.key==="ArrowRight") moveViewer(1); return; } if(event.key==="Escape")closeDetail(); });
+  document.addEventListener("keydown",event=>{ if (imageViewer && !imageViewer.classList.contains("hidden")) { if(event.key==="Escape") closeImageViewer(); else if(event.key==="ArrowLeft") moveViewer(-1); else if(event.key==="ArrowRight") moveViewer(1); else if(event.key==="Tab") { const focusable=[...imageViewer.querySelectorAll("button:not([disabled]):not(.hidden)")]; const first=focusable[0], last=focusable[focusable.length-1]; if(event.shiftKey && document.activeElement===first){event.preventDefault();last?.focus();} else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first?.focus();} } return; } if(event.key==="Escape")closeDetail(); });
   document.querySelectorAll(".island-nav [data-page], [data-go-page]").forEach(button=>{
     button.addEventListener("click",()=>{
       const page=button.dataset.page||button.dataset.goPage;
