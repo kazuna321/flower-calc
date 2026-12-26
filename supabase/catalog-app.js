@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const state = {
   category: "", tags: new Set(), search: "", offset: 0, limit: 24,
   rows: [], favorites: [], favoriteIds: new Set(), categories: [], tagsList: [],
-  loading: false, loadRequestId: 0, hasMore: true, activeDetail: null, favoriteCategory: "", favoriteTags: new Set()
+  loading: false, loadRequestId: 0, favoriteRequestId: 0, detailRequestId: 0, hasMore: true, activeDetail: null, favoriteCategory: "", favoriteTags: new Set()
 };
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -158,6 +158,7 @@ async function loadBlueprints(reset = false) {
   }
 }
 async function refreshFavorites() {
+  const requestId = ++state.favoriteRequestId;
   if (!isSupabaseConfigured) {
     status("favoriteStatus","雲端資料庫尚未設定。完成免費 Supabase 設定後，匿名收藏與跨裝置同步即可使用。");
     return;
@@ -165,16 +166,18 @@ async function refreshFavorites() {
   status("favoriteStatus","正在載入收藏……");
   try {
     await ensureAnonymousSession();
+    if (requestId !== state.favoriteRequestId) return;
     const links = await listFavorites();
     const rows = await Promise.all(links.map(async link => {
       const detail = await getPublicBlueprintDetail(link.blueprint_id);
       return detail ? { ...detail, favorited_at: link.created_at } : null;
     }));
+    if (requestId !== state.favoriteRequestId) return;
     state.favorites = rows.filter(Boolean);
     state.favoriteIds = new Set(state.favorites.map(row=>row.id));
     renderFavorites();
   } catch (error) {
-    status("favoriteStatus","收藏載入失敗：" + error.message,true);
+    if (requestId === state.favoriteRequestId) status("favoriteStatus","收藏載入失敗：" + error.message,true);
   }
 }
 function renderFavorites() {
@@ -195,15 +198,17 @@ function renderFavorites() {
 }
 async function openDetail(id) {
   if (!isSupabaseConfigured) return;
+  const requestId = ++state.detailRequestId;
   try {
     const row = await getPublicBlueprintDetail(id);
+    if (requestId !== state.detailRequestId) return;
     if (!row) { status("blueprintStatus","這筆藍圖目前無法公開瀏覽。",true); return; }
     state.activeDetail = row;
     renderDetail(row);
     $("blueprintDetailModal").classList.remove("hidden");
     document.body.classList.add("overflow-hidden");
     history.replaceState(null,"",location.pathname+location.search+"#blueprint="+encodeURIComponent(id));
-  } catch (error) { status("blueprintStatus","藍圖詳細資料載入失敗："+error.message,true); }
+  } catch (error) { if (requestId === state.detailRequestId) status("blueprintStatus","藍圖詳細資料載入失敗："+error.message,true); }
 }
 let imageViewer = null, viewerImages = [], viewerIndex = 0, viewerTouchStart = 0, viewerReturnFocus = null;
 function ensureImageViewer() {
@@ -308,6 +313,7 @@ function renderDetail(row) {
   });
 }
 function closeDetail() {
+  state.detailRequestId++;
   closeImageViewer();
   $("blueprintDetailModal")?.classList.add("hidden");
   document.body.classList.remove("overflow-hidden");
