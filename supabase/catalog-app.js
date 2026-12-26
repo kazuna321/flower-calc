@@ -130,7 +130,7 @@ async function loadBlueprints(reset = false) {
     const term = state.search.trim().toLocaleLowerCase();
     const filtered = term ? batch.filter(row => {
       const text = [row.title,row.author,row.notes,...(row.tag_links||[]).map(x=>x.tag?.name),
-        ...(row.furniture_links||[]).map(x=>x.furniture?.name)].join(" ").toLocaleLowerCase();
+      ].join(" ").toLocaleLowerCase();
       return text.includes(term);
     }) : batch;
     state.rows = reset ? filtered : [...state.rows, ...filtered];
@@ -171,7 +171,7 @@ function renderFavorites() {
     (!state.favoriteTags.size || (row.tag_links||[]).some(link=>state.favoriteTags.has(link.tag?.id))) &&
     [row.title,row.author,row.notes,
       ...(row.tag_links||[]).map(x=>x.tag?.name),
-      ...(row.furniture_links||[]).map(x=>x.furniture?.name)].join(" ").toLocaleLowerCase().includes(term)
+      ].join(" ").toLocaleLowerCase().includes(term)
   );
   host.innerHTML = rows.length ? rows.map(row=>cardMarkup(row,true)).join("") :
     '<div class="col-span-full rounded-2xl border border-dashed border-[#D5DFD0] bg-[#FBFCF8] p-8 text-center text-sm text-[#827568]">還沒有收藏符合條件的藍圖。到藍圖圖鑑看看吧！</div>';
@@ -204,7 +204,6 @@ function renderDetail(row) {
     </div>
     ${row.blueprint_code ? `<div class="mt-4 rounded-xl bg-white border border-[#E7EEDF] p-3"><div class="text-xs text-[#827568]">藍圖代碼</div><div class="font-mono font-bold text-[#414C3D] mt-1">${esc(row.blueprint_code)}</div><button type="button" id="detailCopyCode" class="mt-2 text-xs font-bold text-[#58775D]">複製代碼</button></div>` : ""}
     ${row.notes ? `<div class="mt-4"><h3 class="font-bold text-[#414C3D]">備註</h3><p class="text-sm leading-7 whitespace-pre-wrap text-[#827568] mt-1">${esc(row.notes)}</p></div>` : ""}
-    ${row.furniture_links?.length ? `<div class="mt-4"><h3 class="font-bold text-[#414C3D]">所需家具</h3><ul class="mt-2 space-y-2">${row.furniture_links.map(link=>`<li class="rounded-xl bg-white border border-[#E7EEDF] px-3 py-2 flex justify-between gap-3 text-sm"><span>${esc(link.furniture?.name||"家具")}</span><span class="font-bold text-[#58775D]">× ${Number(link.quantity)}</span></li>`).join("")}</ul></div>` : ""}
     <div class="flex flex-wrap gap-2 mt-5">
       <button type="button" id="detailFavorite" class="rounded-xl px-4 py-2.5 text-sm font-bold ${favorite?"bg-[#F8E9E6] text-[#A34E48]":"bg-[#58775D] text-white"}">${favorite?"♥ 已收藏":"♡ 收藏藍圖"}</button>
       <button type="button" id="detailShare" class="rounded-xl border border-[#91A98D] bg-white px-4 py-2.5 text-sm font-bold text-[#58775D]">分享此藍圖</button>

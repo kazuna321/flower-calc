@@ -166,7 +166,6 @@ export async function listPublicBlueprints({ search = "", categoryId = "", tagId
     category:categories(id,name),
     images:blueprint_images(id,object_path,alt_text,sort_order,is_cover),
     tag_links:blueprint_tags(tag:tags(id,name)),
-    furniture_links:blueprint_furniture(quantity,furniture:furniture(id,code,name,unit_price,currency,is_active))
   `, { count: "exact" }).eq("status", "public")
     .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);
@@ -175,15 +174,11 @@ export async function listPublicBlueprints({ search = "", categoryId = "", tagId
   if (matchingIds) query = query.in("id", matchingIds);
   if (search.trim()) {
     const term = search.trim().replace(/[,%()]/g, " ");
-    const [tagRows, furnitureRows] = await Promise.all([
-      unwrap(api.from("tags").select("id").ilike("name", `%${term}%`)),
-      unwrap(api.from("furniture").select("id").ilike("name", `%${term}%`))
-    ]);
-    const [tagLinks, furnitureLinks] = await Promise.all([
-      tagRows.length ? unwrap(api.from("blueprint_tags").select("blueprint_id").in("tag_id", tagRows.map(x => x.id))) : [],
-      furnitureRows.length ? unwrap(api.from("blueprint_furniture").select("blueprint_id").in("furniture_id", furnitureRows.map(x => x.id))) : []
-    ]);
-    const extraIds = [...new Set([...tagLinks, ...furnitureLinks].map(x => x.blueprint_id))];
+    const tagRows = await unwrap(api.from("tags").select("id").ilike("name", `%${term}%`));
+    const tagLinks = tagRows.length
+      ? await unwrap(api.from("blueprint_tags").select("blueprint_id").in("tag_id", tagRows.map(x => x.id)))
+      : [];
+    const extraIds = [...new Set(tagLinks.map(x => x.blueprint_id))];
     const conditions = [
       `title.ilike.%${term}%`, `author.ilike.%${term}%`, `notes.ilike.%${term}%`
     ];
@@ -220,7 +215,6 @@ export async function getPublicBlueprintDetail(blueprintId) {
     category:categories(id,name),
     images:blueprint_images(id,object_path,alt_text,sort_order,is_cover),
     tag_links:blueprint_tags(tag:tags(id,name)),
-    furniture_links:blueprint_furniture(quantity,furniture:furniture(id,code,name,unit_price,currency,is_active))
   `).eq("id", blueprintId).eq("status", "public").limit(1));
   if (!rows.length) return null;
   const row = rows[0];
@@ -256,22 +250,6 @@ export async function setFavorite(blueprintId, shouldFavorite) {
   return true;
 }
 
-export async function getFurnitureCategories() {
-  return await unwrap(
-    requireClient().from("categories").select("id,name,slug,sort_order")
-      .eq("scope", "furniture").eq("is_active", true).order("sort_order")
-  );
-}
-
-export async function listActiveFurniture({ search = "", categoryId = "" } = {}) {
-  let query = requireClient().from("furniture")
-    .select("id,code,name,category_id,unit_price,currency,image_path,category:categories(name)")
-    .eq("is_active", true).order("name");
-  if (categoryId) query = query.eq("category_id", categoryId);
-  if (search.trim()) query = query.ilike("name", `%${search.trim()}%`);
-  return await unwrap(query);
-}
-
 // Upload only compressed image blobs to the private bucket. The caller must create
 // blueprint metadata first and use a unique object path for each image.
 export async function uploadBlueprintImage(path, blob, contentType = "image/webp") {
@@ -292,7 +270,6 @@ export async function adminListBlueprints() {
     category:categories(id,name),
     images:blueprint_images(id,object_path,alt_text,sort_order,is_cover),
     tag_links:blueprint_tags(tag_id),
-    furniture_links:blueprint_furniture(furniture_id,quantity)
   `).order("updated_at", { ascending: false }));
   return await Promise.all(rows.map(async row => {
     const images = await Promise.all((row.images || []).map(async item => {
@@ -319,12 +296,6 @@ export async function adminListCategories(scope) {
 
 export async function adminListTags() {
   return await unwrap(requireClient().from("tags").select("id,name").order("name"));
-}
-
-export async function adminListFurniture() {
-  return await unwrap(requireClient().from("furniture")
-    .select("id,code,name,category_id,subcategory,set_name,acquisition_method,unit_price,currency,image_path,is_active,category:categories(name)")
-    .order("code"));
 }
 
 export async function adminSaveCategory({ id, scope, name, slug, sort_order = 0, is_active = true }) {
@@ -362,19 +333,6 @@ export async function adminDeleteTag(id) {
   return await unwrap(requireClient().from("tags").delete().eq("id", id));
 }
 
-export async function adminSaveFurniture({ id, name, category_id, subcategory = null, set_name = null, acquisition_method = null, unit_price = null, currency = "other", is_active = true }) {
-  const api = requireClient();
-  const values = {
-    name: name.trim(), category_id, subcategory, set_name, acquisition_method,
-    unit_price: unit_price === "" || unit_price === null ? null : Number(unit_price),
-    currency, is_active,
-  };
-  const query = id
-    ? api.from("furniture").update(values).eq("id", id).select().single()
-    : api.from("furniture").insert(values).select().single();
-  return await unwrap(query);
-}
-
 export async function adminDeleteBlueprint(id) {
   const api = requireClient();
   const images = await unwrap(api.from("blueprint_images").select("object_path").eq("blueprint_id", id));
@@ -384,30 +342,7 @@ export async function adminDeleteBlueprint(id) {
   }
 }
 
-export async function adminImportFurnitureRows(rows, chunkSize = 50) {
-  const api = requireClient();
-  const inserted = [];
-  const failures = [];
-  for (let start = 0; start < rows.length; start += chunkSize) {
-    const chunk = rows.slice(start, start + chunkSize);
-    const { data, error } = await api.from("furniture").insert(chunk).select("id,code,name");
-    if (error) {
-      failures.push({ names: chunk.map(row => row.name), message: error.message });
-    } else {
-      inserted.push(...data);
-    }
-  }
-  return { inserted, failures };
-}
-
-export async function adminDeleteFurniture(id) {
-  const api = requireClient();
-  const usage = await unwrap(api.from("blueprint_furniture").select("blueprint_id").eq("furniture_id", id).limit(1));
-  if (usage.length) throw new Error("這件家具仍被藍圖使用，請先停用，不可直接刪除。");
-  await unwrap(api.from("furniture").delete().eq("id", id));
-}
-
-export async function adminSaveBlueprint({ id, title, author, source_url, blueprint_code, notes, category_id, status, tagIds = [], furnitureItems = [], newImages = [], imageOrder = [], coverImageId = null, deleteImageIds = [] }) {
+export async function adminSaveBlueprint({ id, title, author, source_url, blueprint_code, notes, category_id, status, tagIds = [], newImages = [], imageOrder = [], coverImageId = null, deleteImageIds = [] }) {
   const api = requireClient();
   const values = {
     title: title.trim(),
@@ -486,16 +421,6 @@ export async function adminSaveBlueprint({ id, title, author, source_url, bluepr
   if (tagIds.length) {
     await unwrap(api.from("blueprint_tags").insert(tagIds.map(tag_id => ({
       blueprint_id: blueprintId, tag_id,
-    }))));
-  }
-
-  await unwrap(api.from("blueprint_furniture").delete().eq("blueprint_id", blueprintId));
-  const validFurniture = furnitureItems.filter(item => item.furniture_id && Number(item.quantity) > 0);
-  if (validFurniture.length) {
-    await unwrap(api.from("blueprint_furniture").insert(validFurniture.map(item => ({
-      blueprint_id: blueprintId,
-      furniture_id: item.furniture_id,
-      quantity: Number(item.quantity),
     }))));
   }
 

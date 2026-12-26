@@ -93,8 +93,8 @@
 
     </header>
 
-    <nav class="island-nav" aria-label="主要導覽"><button type="button" class="active" data-page="home">🏡 首頁</button><button type="button" data-page="flower">🌸 花朵雜交</button><button type="button" data-page="blueprints">📖 藍圖圖鑑</button><button type="button" data-page="favorites">♡ 我的收藏</button><button type="button" data-page="furniture">🪑 家具與成本</button><button type="button" data-page="account">⚙️ 帳號與設定</button></nav>
-<section id="pageHome" class="island-page space-y-5"><div class="island-page-card"><div class="island-page-kicker">WELCOME TO 星嶼資料庫</div><h2 class="text-2xl sm:text-3xl font-black mt-2 text-[#414C3D]">把喜歡的島嶼靈感，收藏成自己的圖鑑。</h2><p class="mt-3 text-sm leading-7 text-[#827568] max-w-2xl">在這裡整理島嶼藍圖、收藏喜歡的設計，並計算建造所需家具。</p></div><div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"><button class="island-page-link" data-go-page="flower">🌸 <span class="block mt-2">花朵雜交計算器</span><span class="block text-xs font-normal text-[#827568] mt-1">花朵培育與雜交規劃</span></button><button class="island-page-link" data-go-page="blueprints">📖 <span class="block mt-2">瀏覽藍圖圖鑑</span><span class="block text-xs font-normal text-[#827568] mt-1">尋找島嶼佈置靈感</span></button><button class="island-page-link" data-go-page="favorites">♡ <span class="block mt-2">查看我的收藏</span><span class="block text-xs font-normal text-[#827568] mt-1">整理喜歡的藍圖</span></button><button class="island-page-link" data-go-page="furniture">🪑 <span class="block mt-2">家具與成本</span><span class="block text-xs font-normal text-[#827568] mt-1">查看家具資料與材料估算</span></button><button class="island-page-link" data-go-page="account">⚙️ <span class="block mt-2">帳號與設定</span><span class="block text-xs font-normal text-[#827568] mt-1">管理收藏同步與帳號</span></button></div><p class="text-center text-xs text-[#827568]">目前為資料庫建置階段，尚未連接帳號或雲端資料。</p></section>
+    <nav class="island-nav" aria-label="主要導覽"><button type="button" class="active" data-page="home">🏡 首頁</button><button type="button" data-page="flower">🌸 花朵雜交</button><button type="button" data-page="blueprints">📖 藍圖圖鑑</button><button type="button" data-page="favorites">♡ 我的收藏</button><button type="button" data-page="account">⚙️ 帳號與設定</button></nav>
+<section id="pageHome" class="island-page space-y-5"><div class="island-page-card"><div class="island-page-kicker">WELCOME TO 星嶼資料庫</div><h2 class="text-2xl sm:text-3xl font-black mt-2 text-[#414C3D]">把喜歡的島嶼靈感，收藏成自己的圖鑑。</h2><p class="mt-3 text-sm leading-7 text-[#827568] max-w-2xl">在這裡瀏覽島嶼藍圖、收藏喜歡的設計，並探索花朵雜交。</p></div><div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"><button class="island-page-link" data-go-page="flower">🌸 <span class="block mt-2">花朵雜交計算器</span><span class="block text-xs font-normal text-[#827568] mt-1">花朵培育與雜交規劃</span></button><button class="island-page-link" data-go-page="blueprints">📖 <span class="block mt-2">瀏覽藍圖圖鑑</span><span class="block text-xs font-normal text-[#827568] mt-1">尋找島嶼佈置靈感</span></button><button class="island-page-link" data-go-page="favorites">♡ <span class="block mt-2">查看我的收藏</span><span class="block text-xs font-normal text-[#827568] mt-1">整理喜歡的藍圖</span></button><button class="island-page-link" data-go-page="account">⚙️ <span class="block mt-2">帳號與設定</span><span class="block text-xs font-normal text-[#827568] mt-1">管理收藏同步與帳號</span></button></div><p class="text-center text-xs text-[#827568]">目前為資料庫建置階段，尚未連接帳號或雲端資料。</p></section>
 <section id="pageBlueprints" class="island-page island-page-card hidden">
   <div class="island-page-kicker">BLUEPRINT LIBRARY</div>
   <h2 class="text-2xl font-black mt-2">藍圖圖鑑</h2>
@@ -121,27 +121,6 @@
   <details class="mt-3 rounded-xl border border-[#E7EEDF] bg-[#FBFCF8] p-3"><summary class="cursor-pointer text-sm font-bold text-[#58775D]">標籤篩選</summary><div id="favoriteTags" class="flex flex-wrap gap-2 mt-3"></div></details>
   <p id="favoriteStatus" class="text-sm text-[#827568] mt-4" role="status" aria-live="polite">尚未載入收藏。</p>
   <div id="favoriteGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mt-4"></div>
-</section>
-<section id="pageFurniture" class="island-page island-page-card hidden">
-  <div class="island-page-kicker">FURNITURE & COST</div>
-  <h2 class="text-2xl font-black mt-2">家具與成本</h2>
-  <p class="mt-2 text-sm leading-7 text-[#827568]">選擇多張藍圖，合併計算家具數量與成本。不同貨幣分開統計，未知價格不會被當成免費。</p>
-  <div class="mt-5 rounded-2xl border border-[#E7EEDF] bg-[#FBFCF8] p-4">
-    <div class="flex items-center justify-between gap-3"><h3 class="font-bold text-[#414C3D]">選擇藍圖</h3><span id="costSelectedCount" class="text-xs font-bold text-[#58775D]">已選 0 張</span></div>
-    <input id="costBlueprintSearch" type="search" placeholder="搜尋藍圖名稱、作者、備註、家具…" class="mt-3 w-full rounded-xl border border-[#D5DFD0] bg-white px-4 py-3 text-sm">
-    <div id="costCategories" class="flex flex-wrap gap-2 mt-3"></div>
-    <details class="mt-3 rounded-xl border border-[#E7EEDF] bg-white p-3"><summary class="cursor-pointer text-sm font-bold text-[#58775D]">標籤篩選</summary><div id="costTags" class="flex flex-wrap gap-2 mt-3"></div></details>
-    <p id="costSelectionStatus" class="text-xs text-[#827568] mt-3" role="status" aria-live="polite">尚未載入藍圖。</p>
-    <div id="costBlueprintGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 mt-4"></div>
-    <div class="flex flex-wrap items-center justify-between gap-3 mt-4"><button id="costClearSelection" type="button" class="rounded-xl border border-[#D5DFD0] bg-white px-4 py-2.5 text-sm font-bold text-[#58775D]">清除選擇</button><button id="costCalculate" type="button" class="rounded-xl bg-[#58775D] px-5 py-2.5 text-sm font-bold text-white">開始計算</button></div>
-  </div>
-  <div id="costResults" class="hidden mt-6">
-    <div class="flex items-center justify-between gap-3"><h3 class="text-lg font-black text-[#414C3D]">合併計算結果</h3><span id="costTypeCount" class="text-xs text-[#827568]"></span></div>
-    <div id="costUnknownWarning" class="hidden mt-3 rounded-xl border border-[#E9C6C2] bg-[#FFF4F1] p-3 text-sm text-[#A34E48]"><span id="costUnknownWarningText"></span> <a href="#unknownPriceFurniture" class="font-bold underline ml-1">查看待補價格家具</a></div>
-    <div id="costTotals" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4"></div>
-    <div id="costKnownItems" class="mt-4 space-y-2"></div>
-    <section id="unknownPriceFurniture" class="hidden mt-6"><h4 class="font-bold text-[#A34E48]">待補價格家具</h4><div id="costUnknownItems" class="space-y-2 mt-3"></div></section>
-  </div>
 </section>
 <section id="pageAccount" class="island-page island-page-card hidden"><div class="island-page-kicker">ACCOUNT & SETTINGS</div><h2 class="text-2xl font-black mt-2">帳號與設定</h2><p class="mt-3 text-sm leading-7 text-[#827568]">公開藍圖可直接瀏覽；收藏會先以匿名帳號保存，之後可綁定電子郵件或登入既有帳號同步。</p><div id="accountPanel" class="mt-5"></div></section>
     <!-- ===================================================================== -->
@@ -1249,8 +1228,8 @@
     });
     document.getElementById("flowerExportBtn").addEventListener("click", handleFlowerExport);
     document.getElementById("flowerImportBtn").addEventListener("click", handleFlowerImport);
-    const sitePages={home:document.getElementById("pageHome"),blueprints:document.getElementById("pageBlueprints"),favorites:document.getElementById("pageFavorites"),furniture:document.getElementById("pageFurniture"),flower:document.getElementById("toolFlowerView"),account:document.getElementById("pageAccount")};
-    function showSitePage(key){if(!sitePages[key])return;Object.entries(sitePages).forEach(([name,page])=>page.classList.toggle("hidden",name!==key));document.querySelectorAll(".island-nav [data-page]").forEach(btn=>{const active=btn.dataset.page===key;btn.classList.toggle("active",active);if(active)btn.setAttribute("aria-current","page");else btn.removeAttribute("aria-current");});const labels={home:["星嶼資料庫","開發中小工具"],blueprints:["藍圖圖鑑","探索島嶼佈置靈感"],favorites:["我的收藏","收藏喜歡的島嶼藍圖"],furniture:["家具與成本","整理家具資料與建造成本"],flower:["花朵雜交計算器","花朵培育與雜交規劃工具"],account:["帳號與設定","管理收藏同步與帳號"]};document.getElementById("headerTitle").textContent=labels[key][0];document.getElementById("headerSub").textContent=labels[key][1];window.scrollTo({top:0,behavior:"smooth"});}
+    const sitePages={home:document.getElementById("pageHome"),blueprints:document.getElementById("pageBlueprints"),favorites:document.getElementById("pageFavorites"),flower:document.getElementById("toolFlowerView"),account:document.getElementById("pageAccount")};
+    function showSitePage(key){if(!sitePages[key])return;Object.entries(sitePages).forEach(([name,page])=>page.classList.toggle("hidden",name!==key));document.querySelectorAll(".island-nav [data-page]").forEach(btn=>{const active=btn.dataset.page===key;btn.classList.toggle("active",active);if(active)btn.setAttribute("aria-current","page");else btn.removeAttribute("aria-current");});const labels={home:["星嶼資料庫","開發中小工具"],blueprints:["藍圖圖鑑","探索島嶼佈置靈感"],favorites:["我的收藏","收藏喜歡的島嶼藍圖"],flower:["花朵雜交計算器","花朵培育與雜交規劃工具"],account:["帳號與設定","管理收藏同步與帳號"]};document.getElementById("headerTitle").textContent=labels[key][0];document.getElementById("headerSub").textContent=labels[key][1];window.scrollTo({top:0,behavior:"smooth"});}
     document.querySelectorAll(".island-nav [data-page]").forEach(btn=>btn.addEventListener("click",()=>showSitePage(btn.dataset.page)));document.querySelectorAll("[data-go-page]").forEach(btn=>btn.addEventListener("click",()=>showSitePage(btn.dataset.goPage)));showSitePage("home");
   </script>
 <div id="blueprintDetailModal" class="hidden fixed inset-0 z-[100] bg-black/50 p-3 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="blueprintDetailTitle">
@@ -1262,7 +1241,6 @@
   <script src="./supabase-config.js"></script>
   <script type="module" src="./supabase/browser-app.js"></script>
   <script type="module" src="./supabase/catalog-app.js"></script>
-  <script type="module" src="./supabase/cost-app.js"></script>
   <script type="module" src="./supabase/admin-app.js"></script>
 </body>
 </html>
